@@ -1,0 +1,536 @@
+package com.tpoll.ilhaviva;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/** Estado e regras do jogo Ilha Viva: Sobrevivência (protótipo original). */
+public class Game {
+    public static final int MENU = 0, PLAY = 1, PAUSED = 2, OVER = 3, WIN = 4;
+    public int state = MENU;
+
+    // Mundo
+    public static final float ISLE2_Z = -130f;
+    public float px = 0f, pz = 14f, py = 0f;      // jogador
+    public float vy = 0f;
+    public boolean grounded = true;
+    public float facing = (float) Math.PI;        // olhando para -Z (mar/ilhas)
+    public float camYaw = 0f, camPitch = 0.42f;
+    public float walkCycle = 0f, speedNow = 0f;
+    public boolean inBoat = false;
+    public float boatX = 3f, boatZ = -23f, boatYaw = (float) Math.PI, boatSpeed = 0f;
+
+    // Sobrevivência
+    public float vida = 100f, fome = 82f, sede = 78f;
+    public int cocos = 0, madeira = 0, peixeCru = 0, peixeCozido = 0, conchas = 0;
+    public int totalCocosPegos = 0;
+
+    // Progresso
+    public int objetivo = 0; // 0 cocos,1 fogueira,2 peixe,3 canoa,4 navegar,5 conchas,6 sinal,7 fim
+    public boolean fogueiraPronta = false, canoaPronta = false, sinalAceso = false;
+    public float dayTime = 0.32f; // 0..1, ciclo de 240s
+    public float tempoJogo = 0f;
+    public String toast = "";
+    public float toastT = 0f;
+    public String prompt = "";
+    public int contexto = 0; // 0 nenhum 1 coco 2 palmeira 3 fogueira 4 canoa 5 pescar 6 sinal 7 desembarcar
+    public float shakeT = 0f;
+
+    // Pesca
+    public int pescaEstado = 0; // 0 nao, 1 esperando, 2 fisgou
+    public float pescaT = 0f;
+
+    // Entradas (preenchidas pelo HUD)
+    public float joyX = 0f, joyY = 0f;
+
+    public static class Palm { public float x, z, h, lean, rot; public int hp = 3; public float regrow = 0f, shake = 0f; }
+    public static class Rock { public float x, z, s, rot; }
+    public static class Item { public float x, z; public boolean ativo = true; public float respawn = 0f; public float fase; }
+    public static class Particle { public float x,y,z,vx,vy,vz,life,maxLife,r,g,b,size,grav; }
+
+    public final List<Palm> palms = new ArrayList<Palm>();
+    public final List<Rock> rocks = new ArrayList<Rock>();
+    public final List<Item> coconutItems = new ArrayList<Item>();
+    public final List<Item> shells = new ArrayList<Item>();
+    public final List<Particle> particles = new ArrayList<Particle>();
+
+    public final float fireX = 2.5f, fireZ = 8f;          // fogueira ilha 1
+    public final float signalX = 0f, signalZ = ISLE2_Z + 4f; // sinal ilha 2
+
+    private ToneGenerator tone;
+    private final Context ctx;
+    private float saveT = 0f, fireParticleT = 0f;
+    private final Random rnd = new Random(42);
+
+    public Game(Context ctx) {
+        this.ctx = ctx;
+        buildWorld();
+        py = terrainHeight(px, pz);
+        try { tone = new ToneGenerator(AudioManager.STREAM_MUSIC, 55); } catch (Exception e) { tone = null; }
+    }
+
+    public static float terrainHeight(float x, float z) {
+        float d1 = (float) Math.sqrt(x * x + z * z);
+        float h1 = 5.6f * (float) Math.exp(-Math.pow(d1 / 20.0, 2)) - 1.25f;
+        float dx = x, dz = z - ISLE2_Z;
+        float d2 = (float) Math.sqrt(dx * dx + dz * dz);
+        float h2 = 4.6f * (float) Math.exp(-Math.pow(d2 / 14.0, 2)) - 1.25f;
+        return Math.max(-2.4f, Math.max(h1, h2));
+    }
+
+    private void buildWorld() {
+        Random r = new Random(7);
+        // Palmeiras ilha 1
+        for (int i = 0; i < 30; i++) {
+            float a = r.nextFloat() * 6.283f, d = 6f + r.nextFloat() * 17f;
+            float x = (float) Math.cos(a) * d, z = (float) Math.sin(a) * d;
+            if (dist(x, z, fireX, fireZ) < 4 || dist(x, z, 0, 14) < 4) continue;
+            if (terrainHeight(x, z) < 0.25f) continue;
+            Palm p = new Palm(); p.x = x; p.z = z; p.h = 4.6f + r.nextFloat() * 1.8f;
+            p.lean = (r.nextFloat() - 0.5f) * 0.5f; p.rot = r.nextFloat() * 6.283f;
+            palms.add(p);
+        }
+        // Palmeiras ilha 2
+        for (int i = 0; i < 18; i++) {
+            float a = r.nextFloat() * 6.283f, d = 4f + r.nextFloat() * 12f;
+            float x = (float) Math.cos(a) * d, z = ISLE2_Z + (float) Math.sin(a) * d;
+            if (dist(x, z, signalX, signalZ) < 4) continue;
+            if (terrainHeight(x, z) < 0.25f) continue;
+            Palm p = new Palm(); p.x = x; p.z = z; p.h = 4.2f + r.nextFloat() * 1.8f;
+            p.lean = (r.nextFloat() - 0.5f) * 0.5f; p.rot = r.nextFloat() * 6.283f;
+            palms.add(p);
+        }
+        for (int i = 0; i < 26; i++) {
+            float a = r.nextFloat() * 6.283f, d = 8f + r.nextFloat() * 20f;
+            Rock rk = new Rock(); rk.x = (float) Math.cos(a) * d; rk.z = (float) Math.sin(a) * d;
+            rk.s = 0.5f + r.nextFloat() * 1.3f; rk.rot = r.nextFloat() * 6.283f; rocks.add(rk);
+        }
+        for (int i = 0; i < 20; i++) {
+            float a = r.nextFloat() * 6.283f, d = 5f + r.nextFloat() * 14f;
+            Rock rk = new Rock(); rk.x = (float) Math.cos(a) * d; rk.z = ISLE2_Z + (float) Math.sin(a) * d;
+            rk.s = 0.5f + r.nextFloat() * 1.5f; rk.rot = r.nextFloat() * 6.283f; rocks.add(rk);
+        }
+        // Cocos no chão perto de palmeiras da ilha 1 (e alguns na 2)
+        int n = 0;
+        for (Palm p : palms) {
+            if (n >= 12) break;
+            if (r.nextFloat() < 0.45f) continue;
+            Item it = new Item();
+            it.x = p.x + (r.nextFloat() - 0.5f) * 3f; it.z = p.z + (r.nextFloat() - 0.5f) * 3f;
+            it.fase = r.nextFloat() * 6.283f;
+            if (terrainHeight(it.x, it.z) > 0.05f) { coconutItems.add(it); n++; }
+        }
+        // Conchas brilhantes ilha 2
+        for (int i = 0; i < 5; i++) {
+            float a = i * 1.256f + 0.5f, d = 7f + (i % 3) * 3.5f;
+            Item it = new Item();
+            it.x = (float) Math.cos(a) * d; it.z = ISLE2_Z + (float) Math.sin(a) * d;
+            it.fase = i * 1.3f; shells.add(it);
+        }
+    }
+
+    static float dist(float x1, float z1, float x2, float z2) {
+        float dx = x1 - x2, dz = z1 - z2;
+        return (float) Math.sqrt(dx * dx + dz * dz);
+    }
+
+    public void beep(int freqMs) {
+        if (tone == null) return;
+        try { tone.startTone(ToneGenerator.TONE_PROP_BEEP, freqMs); } catch (Exception e) { }
+    }
+
+    public void showToast(String s) { toast = s; toastT = 3.2f; }
+
+    public void newGame() {
+        px = 0; pz = 14; py = terrainHeight(px, pz); vy = 0; facing = (float) Math.PI;
+        camYaw = 0; inBoat = false; boatX = 3; boatZ = -23; boatYaw = (float) Math.PI;
+        vida = 100; fome = 82; sede = 78;
+        cocos = madeira = peixeCru = peixeCozido = conchas = totalCocosPegos = 0;
+        objetivo = 0; fogueiraPronta = canoaPronta = sinalAceso = false;
+        dayTime = 0.32f; tempoJogo = 0; pescaEstado = 0;
+        for (Item it : coconutItems) { it.ativo = true; it.respawn = 0; }
+        for (Item it : shells) it.ativo = true;
+        for (Palm p : palms) { p.hp = 3; p.regrow = 0; }
+        particles.clear();
+        state = PLAY;
+        showToast("Explore a ilha! Siga o objetivo no topo.");
+        save();
+    }
+
+    public boolean hasSave() {
+        return ctx.getSharedPreferences("ilha", Context.MODE_PRIVATE).getBoolean("tem", false);
+    }
+
+    public void save() {
+        SharedPreferences.Editor e = ctx.getSharedPreferences("ilha", Context.MODE_PRIVATE).edit();
+        e.putBoolean("tem", true);
+        e.putFloat("px", px); e.putFloat("pz", pz); e.putFloat("vida", vida);
+        e.putFloat("fome", fome); e.putFloat("sede", sede); e.putFloat("dia", dayTime);
+        e.putInt("cocos", cocos); e.putInt("madeira", madeira);
+        e.putInt("peixeCru", peixeCru); e.putInt("peixeCozido", peixeCozido);
+        e.putInt("conchas", conchas); e.putInt("objetivo", objetivo);
+        e.putInt("totalCocos", totalCocosPegos);
+        e.putBoolean("fogueira", fogueiraPronta); e.putBoolean("canoa", canoaPronta);
+        e.putBoolean("barco", inBoat); e.putFloat("bx", boatX); e.putFloat("bz", boatZ);
+        e.apply();
+    }
+
+    public void load() {
+        SharedPreferences s = ctx.getSharedPreferences("ilha", Context.MODE_PRIVATE);
+        if (!s.getBoolean("tem", false)) { newGame(); return; }
+        px = s.getFloat("px", 0); pz = s.getFloat("pz", 14);
+        vida = s.getFloat("vida", 100); fome = s.getFloat("fome", 82); sede = s.getFloat("sede", 78);
+        dayTime = s.getFloat("dia", 0.32f);
+        cocos = s.getInt("cocos", 0); madeira = s.getInt("madeira", 0);
+        peixeCru = s.getInt("peixeCru", 0); peixeCozido = s.getInt("peixeCozido", 0);
+        conchas = s.getInt("conchas", 0); objetivo = s.getInt("objetivo", 0);
+        totalCocosPegos = s.getInt("totalCocos", 0);
+        fogueiraPronta = s.getBoolean("fogueira", false);
+        canoaPronta = s.getBoolean("canoa", false);
+        inBoat = s.getBoolean("barco", false);
+        boatX = s.getFloat("bx", 3); boatZ = s.getFloat("bz", -23);
+        py = inBoat ? 0.25f : terrainHeight(px, pz);
+        state = PLAY;
+        showToast("Progresso carregado. Bom jogo!");
+    }
+
+    public String objetivoTexto() {
+        switch (objetivo) {
+            case 0: return "Objetivo: pegue 3 cocos (" + Math.min(3, totalCocosPegos) + "/3)";
+            case 1: return fogueiraPronta ? "Objetivo: monte a fogueira"
+                    : "Objetivo: junte 5 madeiras e monte a fogueira no círculo de pedras (" + Math.min(5, madeira) + "/5)";
+            case 2: return peixeCru > 0 ? "Objetivo: cozinhe o peixe na fogueira"
+                    : "Objetivo: pesque na beira da água (AÇÃO perto do mar)";
+            case 3: return "Objetivo: junte 4 madeiras e conserte a canoa na praia (" + Math.min(4, madeira) + "/4)";
+            case 4: return "Objetivo: navegue até a segunda ilha (ao norte)";
+            case 5: return "Objetivo: pegue 3 conchas brilhantes (" + Math.min(3, conchas) + "/3)";
+            case 6: return "Objetivo: acenda o sinal na fogueira da ilha 2";
+            default: return "Você venceu!";
+        }
+    }
+
+    private void burst(float x, float y, float z, float r, float g, float b, int n, float power) {
+        for (int i = 0; i < n && particles.size() < 320; i++) {
+            Particle p = new Particle();
+            p.x = x; p.y = y; p.z = z;
+            p.vx = (rnd.nextFloat() - 0.5f) * power; p.vz = (rnd.nextFloat() - 0.5f) * power;
+            p.vy = 1.5f + rnd.nextFloat() * power * 0.7f;
+            p.maxLife = p.life = 0.55f + rnd.nextFloat() * 0.5f;
+            p.r = r; p.g = g; p.b = b; p.size = 0.09f + rnd.nextFloat() * 0.1f; p.grav = 6f;
+            particles.add(p);
+        }
+    }
+
+    public void jump() {
+        if (state != PLAY || inBoat) return;
+        if (grounded) { vy = 5.6f; grounded = false; beep(60); }
+    }
+
+    public void eat() {
+        if (state != PLAY) return;
+        if (peixeCozido > 0) { peixeCozido--; fome = Math.min(100, fome + 55); vida = Math.min(100, vida + 8); showToast("Peixe cozido: delícia! +fome"); }
+        else if (cocos > 0) { cocos--; fome = Math.min(100, fome + 24); sede = Math.min(100, sede + 22); showToast("Coco comido. +fome +sede"); }
+        else if (peixeCru > 0) { peixeCru--; fome = Math.min(100, fome + 12); vida = Math.max(1, vida - 4); showToast("Peixe cru... melhor cozinhar. +pouca fome"); }
+        else { showToast("Nada para comer. Pegue cocos ou pesque."); return; }
+        beep(90); burst(px, py + 1.4f, pz, 0.4f, 1f, 0.4f, 10, 2f);
+    }
+
+    public void drink() {
+        if (state != PLAY) return;
+        float h = terrainHeight(px, pz);
+        if (cocos > 0) { cocos--; sede = Math.min(100, sede + 38); fome = Math.min(100, fome + 6); showToast("Água de coco! +sede"); }
+        else if (!inBoat && h < 0.45f) { sede = Math.min(100, sede + 16); showToast("Bebeu água da beira. +sede"); }
+        else { showToast("Sem água. Pegue um coco."); return; }
+        beep(90); burst(px, py + 1.4f, pz, 0.35f, 0.7f, 1f, 10, 2f);
+    }
+
+    private Palm nearestPalm() {
+        Palm best = null; float bd = 3.4f;
+        for (Palm p : palms) { float d = dist(px, pz, p.x, p.z); if (d < bd) { bd = d; best = p; } }
+        return best;
+    }
+
+    public void action() {
+        if (state != PLAY) return;
+        // Pesca em andamento tem prioridade
+        if (pescaEstado == 2) {
+            pescaEstado = 0; peixeCru++;
+            showToast("Pegou um peixe! Cozinhe na fogueira.");
+            beep(160); burst(px, py + 1f, pz, 0.5f, 0.85f, 1f, 18, 3.5f);
+            checkObjective(); return;
+        }
+        if (pescaEstado == 1) { pescaEstado = 0; showToast("Espantou o peixe... tente de novo."); return; }
+
+        if (inBoat) {
+            // Desembarcar perto de uma ilha
+            if (terrainHeight(boatX, boatZ) > -1.1f) {
+                inBoat = false;
+                px = boatX; pz = boatZ + (boatZ < -60 ? -2.5f : 2.5f);
+                if (terrainHeight(px, pz) < -0.4f) pz = boatZ;
+                py = Math.max(terrainHeight(px, pz), 0f);
+                showToast("Desembarcou.");
+                if (objetivo == 4 && pz < -90) { objetivo = 5; showToast("Segunda ilha! Pegue as conchas brilhantes."); }
+                beep(110);
+            } else showToast("Chegue perto da praia para desembarcar.");
+            return;
+        }
+
+        // Coco no chão
+        for (Item it : coconutItems) {
+            if (it.ativo && dist(px, pz, it.x, it.z) < 2.6f) {
+                it.ativo = false; it.respawn = 35f; cocos++; totalCocosPegos++;
+                showToast("Coco pego! (" + cocos + " na mochila)");
+                beep(120); burst(it.x, terrainHeight(it.x, it.z) + 0.6f, it.z, 0.55f, 0.9f, 0.35f, 14, 2.5f);
+                checkObjective(); return;
+            }
+        }
+        // Concha
+        for (Item it : shells) {
+            if (it.ativo && dist(px, pz, it.x, it.z) < 2.6f) {
+                it.ativo = false; conchas++;
+                showToast("Concha brilhante! (" + conchas + "/3)");
+                beep(180); burst(it.x, terrainHeight(it.x, it.z) + 0.8f, it.z, 1f, 0.85f, 0.4f, 20, 3f);
+                checkObjective(); return;
+            }
+        }
+        // Sinal ilha 2
+        if (dist(px, pz, signalX, signalZ) < 3.6f && objetivo >= 6 && !sinalAceso) {
+            sinalAceso = true; objetivo = 7; state = WIN;
+            burst(signalX, terrainHeight(signalX, signalZ) + 2f, signalZ, 1f, 0.6f, 0.2f, 60, 5f);
+            beep(300); save(); return;
+        }
+        // Fogueira ilha 1
+        if (dist(px, pz, fireX, fireZ) < 3.6f) {
+            if (!fogueiraPronta) {
+                if (madeira >= 5) {
+                    madeira -= 5; fogueiraPronta = true;
+                    showToast("Fogueira montada! Agora pesque um peixe.");
+                    beep(200); burst(fireX, terrainHeight(fireX, fireZ) + 1f, fireZ, 1f, 0.55f, 0.15f, 30, 3.5f);
+                    if (objetivo < 2) objetivo = 2;
+                } else showToast("Precisa de 5 madeiras (" + madeira + "/5). Corte coqueiros com AÇÃO.");
+                return;
+            }
+            if (peixeCru > 0) {
+                peixeCru--; peixeCozido++;
+                showToast("Peixe cozido! Aperte COMER.");
+                beep(200); burst(fireX, terrainHeight(fireX, fireZ) + 1.2f, fireZ, 1f, 0.7f, 0.3f, 18, 2.5f);
+                checkObjective(); return;
+            }
+            showToast("Fogueira acesa. Traga um peixe cru para cozinhar.");
+            return;
+        }
+        // Canoa
+        if (dist(px, pz, boatX, boatZ) < 4.2f) {
+            if (!canoaPronta) {
+                if (madeira >= 4) {
+                    madeira -= 4; canoaPronta = true;
+                    showToast("Canoa consertada! Aperte AÇÃO de novo para navegar.");
+                    beep(200); burst(boatX, 0.8f, boatZ, 0.8f, 0.6f, 0.35f, 24, 3f);
+                    if (objetivo < 4) objetivo = 4;
+                } else showToast("A canoa precisa de 4 madeiras (" + madeira + "/4).");
+                return;
+            }
+            inBoat = true; px = boatX; pz = boatZ; py = 0.25f;
+            showToast("Navegando! Mire na ilha ao norte.");
+            beep(140); return;
+        }
+        // Cortar palmeira
+        Palm p = nearestPalm();
+        if (p != null && p.hp > 0) {
+            p.hp--; p.shake = 0.45f; shakeT = 0.12f;
+            burst(p.x, terrainHeight(p.x, p.z) + 1.2f, p.z, 0.65f, 0.45f, 0.25f, 12, 2.5f);
+            beep(70);
+            if (p.hp <= 0) {
+                madeira += 2; p.regrow = 45f;
+                showToast("+2 madeiras! (" + madeira + " no total)");
+                burst(p.x, terrainHeight(p.x, p.z) + 2.5f, p.z, 0.4f, 0.85f, 0.35f, 22, 3.5f);
+            } else showToast("Cortando... (" + p.hp + " golpes restantes)");
+            return;
+        }
+        if (p != null && p.hp <= 0) { showToast("Esse coqueiro precisa crescer de novo."); return; }
+        // Pescar na beira
+        float h = terrainHeight(px, pz);
+        if (h < 0.55f) {
+            pescaEstado = 1; pescaT = 1.6f + rnd.nextFloat() * 2.2f;
+            showToast("Pescando... espere o peixe fisgar!");
+            beep(80); return;
+        }
+        showToast("Nada por perto. Chegue num coco, coqueiro, fogueira, canoa ou beira do mar.");
+    }
+
+    private void checkObjective() {
+        if (objetivo == 0 && totalCocosPegos >= 3) { objetivo = 1; showToast("Boa! Agora junte madeira e monte a fogueira."); }
+        else if (objetivo == 2 && peixeCozido > 0) { objetivo = 3; showToast("Barriga cheia em breve! Agora conserte a canoa."); }
+        else if (objetivo == 5 && conchas >= 3) { objetivo = 6; showToast("Conchas pegas! Acenda o sinal na fogueira da ilha."); }
+        save();
+    }
+
+    public void update(float dt) {
+        if (toastT > 0) toastT -= dt;
+        if (shakeT > 0) shakeT -= dt;
+        // Partículas sempre (menu também fica vivo)
+        for (int i = particles.size() - 1; i >= 0; i--) {
+            Particle p = particles.get(i);
+            p.life -= dt;
+            if (p.life <= 0) { particles.remove(i); continue; }
+            p.vy -= p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+            if (p.y < 0.05f) { p.y = 0.05f; p.vy = 0; }
+        }
+        if (state != PLAY) return;
+
+        tempoJogo += dt;
+        dayTime = (dayTime + dt / 240f) % 1f;
+
+        // Sobrevivência
+        fome = Math.max(0, fome - dt * 0.32f);
+        sede = Math.max(0, sede - dt * 0.45f);
+        if (fome <= 0 || sede <= 0) vida -= dt * 1.1f;
+        else if (fome > 35 && sede > 35) vida = Math.min(100, vida + dt * 0.7f);
+        if (vida <= 0) { vida = 0; state = OVER; beep(400); save(); return; }
+
+        // Pesca
+        if (pescaEstado == 1) {
+            pescaT -= dt;
+            if (pescaT <= 0) { pescaEstado = 2; pescaT = 0.95f; showToast("FISGOU! Aperte AÇÃO agora!"); beep(220); }
+        } else if (pescaEstado == 2) {
+            pescaT -= dt;
+            if (pescaT <= 0) { pescaEstado = 0; showToast("O peixe escapou... tente de novo."); }
+        }
+
+        // Respawn / regrow
+        for (Item it : coconutItems) if (!it.ativo) { it.respawn -= dt; if (it.respawn <= 0) it.ativo = true; }
+        for (Palm p : palms) {
+            if (p.shake > 0) p.shake -= dt;
+            if (p.hp <= 0) { p.regrow -= dt; if (p.regrow <= 0) p.hp = 3; }
+        }
+
+        // Fogo gera partículas
+        fireParticleT -= dt;
+        if (fireParticleT <= 0) {
+            fireParticleT = 0.09f;
+            if (fogueiraPronta) spawnFire(fireX, terrainHeight(fireX, fireZ), fireZ);
+            if (sinalAceso) spawnFire(signalX, terrainHeight(signalX, signalZ), signalZ);
+        }
+
+        // Movimento
+        float fx = (float) Math.sin(camYaw), fz = (float) -Math.cos(camYaw);
+        float rx = -fz, rz = fx;
+        float mx = rx * joyX + fx * (-joyY);
+        float mz = rz * joyX + fz * (-joyY);
+        float len = (float) Math.sqrt(mx * mx + mz * mz);
+        if (len > 1f) { mx /= len; mz /= len; len = 1f; }
+
+        if (inBoat) {
+            float target = len * 7.5f;
+            boatSpeed += (target - boatSpeed) * Math.min(1f, dt * 1.6f);
+            if (len > 0.12f) {
+                float wantYaw = (float) Math.atan2(mx, mz);
+                boatYaw = turnToward(boatYaw, wantYaw, dt * 1.8f);
+            }
+            float nx = boatX + (float) Math.sin(boatYaw) * boatSpeed * dt;
+            float nz = boatZ + (float) Math.cos(boatYaw) * boatSpeed * dt;
+            if (terrainHeight(nx, nz) < -0.55f) { boatX = nx; boatZ = nz; }
+            else boatSpeed *= 0.4f;
+            boatX = clamp(boatX, -70, 70); boatZ = clamp(boatZ, -175, 55);
+            px = boatX; pz = boatZ; py = 0.25f; facing = boatYaw;
+            speedNow = boatSpeed;
+            if (objetivo == 4 && boatZ < -105) showToast("Quase lá! Encoste na praia e aperte AÇÃO.");
+        } else {
+            float speed = 6.2f * len;
+            speedNow = speed;
+            if (len > 0.08f) {
+                float nx = px + mx * speed * dt;
+                float nz = pz + mz * speed * dt;
+                // Não entrar em água funda a pé
+                if (terrainHeight(nx, nz) > -0.55f) { px = nx; pz = nz; }
+                else if (terrainHeight(nx, pz) > -0.55f) px = nx;
+                else if (terrainHeight(px, nz) > -0.55f) pz = nz;
+                facing = turnToward(facing, (float) Math.atan2(mx, mz), dt * 12f);
+                walkCycle += dt * speed * 1.9f;
+                if (pescaEstado != 0) pescaEstado = 0;
+            }
+            // Colisão simples com palmeiras e pedras grandes
+            for (Palm p : palms) pushOut(p.x, p.z, 0.55f);
+            for (Rock rk : rocks) if (rk.s > 0.9f) pushOut(rk.x, rk.z, rk.s * 0.75f);
+            px = clamp(px, -60, 60); pz = clamp(pz, -165, 45);
+            float ground = Math.max(terrainHeight(px, pz), -0.35f);
+            if (!grounded || py > ground + 0.01f) {
+                vy -= 15f * dt; py += vy * dt;
+                if (py <= ground) { py = ground; vy = 0; grounded = true; burst(px, py + 0.15f, pz, 0.9f, 0.85f, 0.65f, 6, 1.6f); }
+            } else { py = ground; grounded = true; }
+        }
+
+        updatePrompt();
+
+        saveT += dt;
+        if (saveT > 6f) { saveT = 0; save(); }
+    }
+
+    private void spawnFire(float x, float y, float z) {
+        if (particles.size() > 300) return;
+        Particle p = new Particle();
+        p.x = x + (rnd.nextFloat() - 0.5f) * 0.7f; p.z = z + (rnd.nextFloat() - 0.5f) * 0.7f;
+        p.y = y + 0.45f;
+        p.vx = (rnd.nextFloat() - 0.5f) * 0.4f; p.vz = (rnd.nextFloat() - 0.5f) * 0.4f;
+        p.vy = 1.4f + rnd.nextFloat() * 1.1f;
+        p.maxLife = p.life = 0.7f + rnd.nextFloat() * 0.5f;
+        p.r = 1f; p.g = 0.45f + rnd.nextFloat() * 0.35f; p.b = 0.12f;
+        p.size = 0.16f + rnd.nextFloat() * 0.14f; p.grav = -1.2f;
+        particles.add(p);
+    }
+
+    private void pushOut(float x, float z, float r) {
+        float dx = px - x, dz = pz - z;
+        float d2 = dx * dx + dz * dz;
+        if (d2 < r * r && d2 > 0.0001f) {
+            float d = (float) Math.sqrt(d2);
+            px = x + dx / d * r; pz = z + dz / d * r;
+        }
+    }
+
+    static float clamp(float v, float a, float b) { return Math.max(a, Math.min(b, v)); }
+
+    static float turnToward(float cur, float want, float maxStep) {
+        float diff = want - cur;
+        while (diff > Math.PI) diff -= 2 * Math.PI;
+        while (diff < -Math.PI) diff += 2 * Math.PI;
+        if (diff > maxStep) diff = maxStep;
+        if (diff < -maxStep) diff = -maxStep;
+        return cur + diff;
+    }
+
+    private void updatePrompt() {
+        prompt = ""; contexto = 0;
+        if (pescaEstado == 2) { prompt = "AÇÃO: puxar o peixe!"; contexto = 5; return; }
+        if (pescaEstado == 1) { prompt = "Esperando o peixe..."; contexto = 5; return; }
+        if (inBoat) {
+            if (terrainHeight(boatX, boatZ) > -1.1f) { prompt = "AÇÃO: desembarcar"; contexto = 7; }
+            else prompt = "Navegue com o joystick";
+            return;
+        }
+        for (Item it : coconutItems) if (it.ativo && dist(px, pz, it.x, it.z) < 2.6f) { prompt = "AÇÃO: pegar coco"; contexto = 1; return; }
+        for (Item it : shells) if (it.ativo && dist(px, pz, it.x, it.z) < 2.6f) { prompt = "AÇÃO: pegar concha brilhante"; contexto = 1; return; }
+        if (dist(px, pz, signalX, signalZ) < 3.6f && objetivo >= 6) { prompt = "AÇÃO: acender o sinal!"; contexto = 6; return; }
+        if (dist(px, pz, fireX, fireZ) < 3.6f) {
+            prompt = !fogueiraPronta ? "AÇÃO: montar fogueira (5 madeiras)"
+                    : (peixeCru > 0 ? "AÇÃO: cozinhar peixe" : "Fogueira acesa");
+            contexto = 3; return;
+        }
+        if (dist(px, pz, boatX, boatZ) < 4.2f) {
+            prompt = canoaPronta ? "AÇÃO: entrar na canoa" : "AÇÃO: consertar canoa (4 madeiras)";
+            contexto = 4; return;
+        }
+        Palm p = nearestPalm();
+        if (p != null) { prompt = p.hp > 0 ? "AÇÃO: cortar madeira do coqueiro" : "Coqueiro crescendo..."; contexto = 2; return; }
+        if (terrainHeight(px, pz) < 0.55f) { prompt = "AÇÃO: pescar"; contexto = 5; }
+    }
+
+    public void release() {
+        save();
+        if (tone != null) { try { tone.release(); } catch (Exception e) { } tone = null; }
+    }
+}

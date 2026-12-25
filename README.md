@@ -1,0 +1,90 @@
+# 🌴 Ilha Viva: Sobrevivência
+
+Jogo survival 3D para celular (Android), em Java puro + OpenGL ES 2.0, sem bibliotecas externas.
+
+> Protótipo **original**, inspirado na exploração de ilhas do Pacífico. Não usa personagens, nomes ou assets de nenhuma franquia.
+
+Você é uma exploradora numa ilha deserta. Colete recursos, cuide da fome e da sede, monte sua fogueira, conserte a canoa e navegue até a segunda ilha para acender o sinal de resgate.
+
+## Como jogar
+
+- **Joystick esquerdo** — mover (relativo à câmera)
+- **Arrastar o lado direito da tela** — girar a câmera
+- **AÇÃO** — interagir: pegar coco/concha, cortar madeira, montar fogueira, cozinhar, pescar, entrar na canoa, desembarcar, acender o sinal
+- **PULAR** — pular
+- **COMER** — comer peixe cozido, coco ou peixe cru
+- **BEBER** — beber água de coco ou da beira do mar
+
+## Mecânicas
+
+- Barras de **Vida, Fome e Sede** que caem com o tempo
+- Pegar **cocos** (comida e bebida) e cortar **madeira** dos coqueiros (3 golpes, com partículas e tremida)
+- **Pesca** com timing: aperte AÇÃO quando o peixe fisgar
+- **Fogueira** (5 madeiras) para cozinhar peixe — cozido alimenta muito mais que cru
+- **Canoa** (4 madeiras para consertar) e navegação livre pelo mar até a segunda ilha
+- **Conchas brilhantes** colecionáveis e sinal de fogo para vencer
+- **Ciclo dia/noite** (~4 min): céu, sol, entardecer, noite com luz da fogueira
+- Mar animado com ondas e brilho, palmeiras, pedras, grama, flores, nuvens, neblina e marcador de objetivo
+- Progresso **salvo automaticamente** (continuar ao reabrir o app)
+
+## Objetivos
+
+1. Pegue 3 cocos
+2. Junte 5 madeiras e monte a fogueira
+3. Pesque e cozinhe 1 peixe
+4. Junte 4 madeiras e conserte a canoa
+5. Navegue até a segunda ilha
+6. Pegue 3 conchas brilhantes
+7. Acenda o sinal na fogueira da ilha 2 🔥
+
+## Baixar e instalar
+
+Baixe o APK (link de download na conversa/release) e abra no celular Android 7.0+. O Android vai pedir permissão para instalar de fontes desconhecidas — é normal para APK fora da Play Store.
+
+## Atualizações dentro do jogo (v1.1+)
+
+A partir da **v1.1**, o jogo se atualiza sozinho: ao abrir, ele verifica se
+tem versão nova (arquivo `version.json` no repositório do GitHub), avisa
+"Nova versão disponível!", baixa o APK mostrando a porcentagem e abre a tela
+de instalação do Android — é só tocar em **Instalar** (o Android não deixa
+instalar sem essa confirmação fora da Play Store). Também tem o botão
+**⟳ Atualização** no menu e na pausa para verificar na mão.
+
+Quem tem a v1.0 precisa instalar a v1.1 manualmente uma última vez; depois
+disso, nunca mais precisa baixar APK na mão. Passo a passo para publicar
+versões novas em [RELEASE.md](RELEASE.md).
+
+> ⚠️ Todos os builds precisam ser assinados com o **mesmo `debug.keystore`**
+> desta pasta. Se a chave mudar, a atualização não instala por cima da versão
+> anterior. Nunca apague nem regenere a keystore.
+>
+> O jogo agora pede permissão de internet — usada **só** para verificar e
+> baixar atualizações. Sem internet, o jogo funciona normal.
+
+## Compilar
+
+Requer JDK 17 e Android SDK (platform 34 + build-tools 34) em `~/workspace/tools/` (ajuste os caminhos no `build.sh` se necessário):
+
+```bash
+./build.sh   # gera ~/workspace/your_files/ilha-viva-survival.apk
+```
+
+Build manual, sem Gradle: `aapt2` + `javac` + `d8` + `zipalign` + `apksigner`.
+
+## Estrutura
+
+- `src/com/tpoll/ilhaviva/Game.java` — regras, survival, objetivos, pesca, canoa, save
+- `src/com/tpoll/ilhaviva/Renderer.java` — render 3D OpenGL ES 2.0 (terreno, mar, palmeiras, ciclo do dia)
+- `src/com/tpoll/ilhaviva/HudView.java` — HUD e controles touch
+- `src/com/tpoll/ilhaviva/MainActivity.java` — tela cheia landscape
+- `src/com/tpoll/ilhaviva/UpdateChecker.java` — atualização dentro do jogo (verifica, baixa, instala)
+- `src/com/tpoll/ilhaviva/ApkProvider.java` — entrega o APK baixado ao instalador do Android
+- `version.json` — versão mais recente publicada (o jogo lê este arquivo no GitHub)
+
+## Limitações conhecidas / próximos passos
+
+- Gráficos **estilizados**, não realistas: realismo de verdade pediria Unity/Godot com modelos 3D, texturas e iluminação avançada
+- Sem inimigos/animais, sem multiplayer, uma única exploradora
+- Ideias: chuva/tempestade, tubarões na travessia, construir abrigo, mais ilhas, inventário visual, sons de verdade
+
+> Nota: o ícone `res/drawable/ic_launcher.png` é um arquivo binário e não está neste repositório (o push usado aceita só texto UTF-8). Para compilar a partir daqui, gere um PNG simples nesse caminho ou troque o `android:icon` do manifest.

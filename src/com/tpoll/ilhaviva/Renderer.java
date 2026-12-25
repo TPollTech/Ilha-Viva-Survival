@@ -1,0 +1,702 @@
+package com.tpoll.ilhaviva;
+
+import android.opengl.GLES20;
+import android.opengl.GLSurfaceView;
+import android.opengl.Matrix;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
+import java.nio.ShortBuffer;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+import javax.microedition.khronos.egl.EGLConfig;
+import javax.microedition.khronos.opengles.GL10;
+
+/** Render 3D estilizado em OpenGL ES 2.0: ilhas, mar animado, palmeiras, ciclo do dia. */
+public class Renderer implements GLSurfaceView.Renderer {
+    private final Game game;
+    private int prog, progWater;
+    private int aPos, aNor, aCol, uMVP, uModel, uLightDir, uAmbient, uFogColor, uFogDensity,
+            uCamPos, uFirePos, uFireI, uAlpha, uTint;
+    private int wPos, wMVP, wTime, wCamPos, wFogColor, wFogDensity, wSunDir, wTint;
+    private final float[] proj = new float[16], view = new float[16], vp = new float[16],
+            model = new float[16], mvp = new float[16], tmp = new float[16];
+    private Mesh terrain, grassMesh, water, cube, sphere, cone;
+    private java.util.List<Mesh> palmsMeshes, rocksMeshes;
+    private long lastNs = 0;
+    private float time = 0f;
+    private int width = 1, height = 1;
+
+    private static class Mesh {
+        FloatBuffer vb; ShortBuffer ib; int count;
+        Mesh(float[] verts, short[] idx) {
+            vb = ByteBuffer.allocateDirect(verts.length * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+            vb.put(verts); vb.position(0);
+            ib = ByteBuffer.allocateDirect(idx.length * 2).order(ByteOrder.nativeOrder()).asShortBuffer();
+            ib.put(idx); ib.position(0);
+            count = idx.length;
+        }
+    }
+
+    /** Construtor de geometria: posição(3) normal(3) cor(3). */
+    private static class Builder {
+        final List<Float> v = new ArrayList<Float>();
+        final List<Short> idx = new ArrayList<Short>();
+        int base = 0;
+        void vert(float x, float y, float z, float nx, float ny, float nz, float r, float g, float b) {
+            v.add(x); v.add(y); v.add(z); v.add(nx); v.add(ny); v.add(nz); v.add(r); v.add(g); v.add(b);
+        }
+        void tri(int a, int b, int c) { idx.add((short) (base + a)); idx.add((short) (base + b)); idx.add((short) (base + c)); }
+        void quad(float[] p1, float[] p2, float[] p3, float[] p4, float r, float g, float b) {
+            float[] n = normal(p1, p2, p3);
+            vert(p1[0], p1[1], p1[2], n[0], n[1], n[2], r, g, b);
+            vert(p2[0], p2[1], p2[2], n[0], n[1], n[2], r, g, b);
+            vert(p3[0], p3[1], p3[2], n[0], n[1], n[2], r, g, b);
+            vert(p4[0], p4[1], p4[2], n[0], n[1], n[2], r, g, b);
+            tri(0, 1, 2); tri(0, 2, 3); base += 4;
+        }
+        void triShape(float[] p1, float[] p2, float[] p3, float r, float g, float b) {
+            float[] n = normal(p1, p2, p3);
+            vert(p1[0], p1[1], p1[2], n[0], n[1], n[2], r, g, b);
+            vert(p2[0], p2[1], p2[2], n[0], n[1], n[2], r, g, b);
+            vert(p3[0], p3[1], p3[2], n[0], n[1], n[2], r, g, b);
+            tri(0, 1, 2); base += 3;
+        }
+        static float[] normal(float[] a, float[] b, float[] c) {
+            float ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+            float vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+            float nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+            float l = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+            if (l < 0.0001f) return new float[]{0, 1, 0};
+            return new float[]{nx / l, ny / l, nz / l};
+        }
+        Mesh build() {
+            float[] verts = new float[v.size()];
+            for (int i = 0; i < v.size(); i++) verts[i] = v.get(i);
+            short[] ii = new short[idx.size()];
+            for (int i = 0; i < idx.size(); i++) ii[i] = idx.get(i);
+            return new Mesh(verts, ii);
+        }
+    }
+
+    public Renderer(Game game) { this.game = game; }
+
+    private static final String VS =
+        "attribute vec3 aPos; attribute vec3 aNor; attribute vec3 aCol;\n" +
+        "uniform mat4 uMVP; uniform mat4 uModel;\n" +
+        "varying vec3 vCol; varying vec3 vNor; varying vec3 vWorld;\n" +
+        "void main(){ vec4 w = uModel * vec4(aPos,1.0); vWorld = w.xyz;\n" +
+        " vNor = normalize(mat3(uModel) * aNor); vCol = aCol;\n" +
+        " gl_Position = uMVP * vec4(aPos,1.0); }\n";
+    private static final String FS =
+        "precision mediump float;\n" +
+        "varying vec3 vCol; varying vec3 vNor; varying vec3 vWorld;\n" +
+        "uniform vec3 uLightDir; uniform float uAmbient; uniform vec3 uFogColor; uniform float uFogDensity;\n" +
+        "uniform vec3 uCamPos; uniform vec3 uFirePos; uniform float uFireI; uniform float uAlpha; uniform vec3 uTint;\n" +
+        "void main(){ vec3 n = normalize(vNor);\n" +
+        " float diff = max(dot(n, normalize(uLightDir)), 0.0);\n" +
+        " vec3 col = vCol * uTint * (uAmbient + diff * 0.85);\n" +
+        " vec3 fd = uFirePos - vWorld; float fd2 = dot(fd, fd);\n" +
+        " float fire = uFireI * max(dot(n, normalize(fd)), 0.0) / (1.0 + fd2 * 0.14);\n" +
+        " col += vCol * vec3(1.0, 0.55, 0.22) * fire;\n" +
+        " float dist = length(uCamPos - vWorld);\n" +
+        " float fog = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);\n" +
+        " col = mix(col, uFogColor, clamp(fog, 0.0, 1.0));\n" +
+        " gl_FragColor = vec4(col, uAlpha); }\n";
+    private static final String VS_W =
+        "attribute vec3 aPos;\n" +
+        "uniform mat4 uMVP; uniform float uTime;\n" +
+        "varying vec3 vWorld;\n" +
+        "void main(){ vec3 p = aPos;\n" +
+        " p.y += sin(p.x * 0.35 + uTime * 1.6) * 0.09 + cos(p.z * 0.3 + uTime * 1.25) * 0.09;\n" +
+        " vWorld = p; gl_Position = uMVP * vec4(p, 1.0); }\n";
+    private static final String FS_W =
+        "precision mediump float;\n" +
+        "varying vec3 vWorld;\n" +
+        "uniform float uTime; uniform vec3 uCamPos; uniform vec3 uFogColor; uniform float uFogDensity;\n" +
+        "uniform vec3 uSunDir; uniform vec3 uTint;\n" +
+        "void main(){\n" +
+        " float wave = sin(vWorld.x * 0.9 + uTime * 2.0) * sin(vWorld.z * 0.8 - uTime * 1.6);\n" +
+        " float sparkle = smoothstep(0.86, 1.0, wave) * 0.55;\n" +
+        " vec3 deep = vec3(0.02, 0.32, 0.52); vec3 shallow = vec3(0.15, 0.72, 0.78);\n" +
+        " float shore = 1.0 - smoothstep(12.0, 34.0, min(length(vWorld.xz), length(vWorld.xz - vec2(0.0,-130.0))));\n" +
+        " vec3 col = mix(deep, shallow, shore * 0.75 + wave * 0.08) * uTint;\n" +
+        " col += vec3(1.0, 0.97, 0.88) * sparkle * max(uSunDir.y, 0.0);\n" +
+        " float dist = length(uCamPos - vWorld);\n" +
+        " float fog = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);\n" +
+        " col = mix(col, uFogColor, clamp(fog, 0.0, 1.0));\n" +
+        " gl_FragColor = vec4(col, 0.86); }\n";
+
+    private int compile(int type, String src) {
+        int s = GLES20.glCreateShader(type);
+        GLES20.glShaderSource(s, src); GLES20.glCompileShader(s);
+        return s;
+    }
+    private int program(String vs, String fs) {
+        int p = GLES20.glCreateProgram();
+        GLES20.glAttachShader(p, compile(GLES20.GL_VERTEX_SHADER, vs));
+        GLES20.glAttachShader(p, compile(GLES20.GL_FRAGMENT_SHADER, fs));
+        GLES20.glLinkProgram(p);
+        return p;
+    }
+
+    @Override public void onSurfaceCreated(GL10 gl, EGLConfig cfg) {
+        prog = program(VS, FS);
+        aPos = GLES20.glGetAttribLocation(prog, "aPos");
+        aNor = GLES20.glGetAttribLocation(prog, "aNor");
+        aCol = GLES20.glGetAttribLocation(prog, "aCol");
+        uMVP = GLES20.glGetUniformLocation(prog, "uMVP");
+        uModel = GLES20.glGetUniformLocation(prog, "uModel");
+        uLightDir = GLES20.glGetUniformLocation(prog, "uLightDir");
+        uAmbient = GLES20.glGetUniformLocation(prog, "uAmbient");
+        uFogColor = GLES20.glGetUniformLocation(prog, "uFogColor");
+        uFogDensity = GLES20.glGetUniformLocation(prog, "uFogDensity");
+        uCamPos = GLES20.glGetUniformLocation(prog, "uCamPos");
+        uFirePos = GLES20.glGetUniformLocation(prog, "uFirePos");
+        uFireI = GLES20.glGetUniformLocation(prog, "uFireI");
+        uAlpha = GLES20.glGetUniformLocation(prog, "uAlpha");
+        uTint = GLES20.glGetUniformLocation(prog, "uTint");
+
+        progWater = program(VS_W, FS_W);
+        wPos = GLES20.glGetAttribLocation(progWater, "aPos");
+        wMVP = GLES20.glGetUniformLocation(progWater, "uMVP");
+        wTime = GLES20.glGetUniformLocation(progWater, "uTime");
+        wCamPos = GLES20.glGetUniformLocation(progWater, "uCamPos");
+        wFogColor = GLES20.glGetUniformLocation(progWater, "uFogColor");
+        wFogDensity = GLES20.glGetUniformLocation(progWater, "uFogDensity");
+        wSunDir = GLES20.glGetUniformLocation(progWater, "uSunDir");
+        wTint = GLES20.glGetUniformLocation(progWater, "uTint");
+
+        terrain = buildTerrain();
+        palmsMeshes = buildPalms();
+        rocksMeshes = buildRocks();
+        grassMesh = buildGrass();
+        water = buildWater();
+        cube = buildCube();
+        sphere = buildSphere(10, 8);
+        cone = buildCone();
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST);
+        lastNs = System.nanoTime();
+    }
+
+    @Override public void onSurfaceChanged(GL10 gl, int w, int h) {
+        width = w; height = h;
+        GLES20.glViewport(0, 0, w, h);
+        Matrix.perspectiveM(proj, 0, 62f, (float) w / Math.max(1, h), 0.1f, 420f);
+    }
+
+    // ---------- geometria estática ----------
+    private Mesh buildTerrain() {
+        Builder b = new Builder();
+        float x0 = -48, x1 = 48, z0 = -168, z1 = 48, step = 3f;
+        int nx = (int) ((x1 - x0) / step), nz = (int) ((z1 - z0) / step);
+        Random r = new Random(3);
+        float[][] noise = new float[nx + 1][nz + 1];
+        for (int i = 0; i <= nx; i++) for (int j = 0; j <= nz; j++) noise[i][j] = r.nextFloat() * 0.08f;
+        for (int i = 0; i < nx; i++) for (int j = 0; j < nz; j++) {
+            float xa = x0 + i * step, xb = xa + step, za = z0 + j * step, zb = za + step;
+            float[] p1 = {xa, Game.terrainHeight(xa, za), za};
+            float[] p2 = {xb, Game.terrainHeight(xb, za), za};
+            float[] p3 = {xb, Game.terrainHeight(xb, zb), zb};
+            float[] p4 = {xa, Game.terrainHeight(xa, zb), zb};
+            float h = (p1[1] + p3[1]) / 2f;
+            float[] c = terrainColor(h, noise[i][j]);
+            b.quad(p1, p4, p3, p2, c[0], c[1], c[2]);
+        }
+        return b.build();
+    }
+    private float[] terrainColor(float h, float n) {
+        if (h < -0.5f) return new float[]{0.55f + n, 0.48f + n, 0.32f};
+        if (h < 0.35f) return new float[]{0.93f, 0.82f + n, 0.58f};          // areia
+        if (h < 1.1f) return new float[]{0.55f + n, 0.72f, 0.34f};           // grama clara
+        if (h < 2.6f) return new float[]{0.24f, 0.58f + n, 0.28f};           // grama
+        return new float[]{0.16f, 0.46f + n, 0.24f};                          // topo
+    }
+
+    private java.util.List<Mesh> buildPalms() {
+        java.util.List<Mesh> out = new ArrayList<Mesh>();
+        Builder b = new Builder();
+        for (Game.Palm p : game.palms) {
+            float gy = Game.terrainHeight(p.x, p.z);
+            float leanX = (float) Math.sin(p.rot) * p.lean, leanZ = (float) Math.cos(p.rot) * p.lean;
+            float px = p.x, py = gy, pz = p.z;
+            int segs = 5;
+            for (int s = 0; s < segs; s++) {
+                float t0 = (float) s / segs, t1 = (float) (s + 1) / segs;
+                float xA = p.x + leanX * t0 * t0 * p.h * 0.55f, zA = p.z + leanZ * t0 * t0 * p.h * 0.55f, yA = gy + p.h * t0;
+                float xB = p.x + leanX * t1 * t1 * p.h * 0.55f, zB = p.z + leanZ * t1 * t1 * p.h * 0.55f, yB = gy + p.h * t1;
+                float rA = 0.24f - t0 * 0.1f, rB = 0.24f - t1 * 0.1f;
+                float shade = 0.5f + (s % 2) * 0.09f;
+                addCylinder(b, xA, yA, zA, rA, xB, yB, zB, rB, shade, shade * 0.72f, shade * 0.45f);
+                px = xB; py = yB; pz = zB;
+            }
+            // Folhas
+            for (int i = 0; i < 8; i++) {
+                float a = p.rot + i * 0.785f;
+                float dx = (float) Math.cos(a), dz = (float) Math.sin(a);
+                float len = 2.5f + (i % 3) * 0.35f;
+                float[] base = {px, py + 0.15f, pz};
+                float[] mid = {px + dx * len * 0.55f, py + 0.75f, pz + dz * len * 0.55f};
+                float[] tip = {px + dx * len, py - 0.55f, pz + dz * len};
+                float[] side = {-dz * 0.34f, 0, dx * 0.34f};
+                float g = 0.5f + (i % 3) * 0.08f;
+                b.triShape(new float[]{base[0] + side[0], base[1], base[2] + side[2]}, mid,
+                        new float[]{base[0] - side[0], base[1], base[2] - side[2]}, 0.14f, g, 0.24f);
+                b.triShape(new float[]{mid[0] + side[0] * 0.7f, mid[1], mid[2] + side[2] * 0.7f}, tip,
+                        new float[]{mid[0] - side[0] * 0.7f, mid[1], mid[2] - side[2] * 0.7f}, 0.17f, g + 0.06f, 0.27f);
+            }
+            // Cocos no topo
+            for (int i = 0; i < 3; i++) {
+                float a = p.rot + i * 2.1f;
+                addSphereAt(b, px + (float) Math.cos(a) * 0.35f, py - 0.15f, pz + (float) Math.sin(a) * 0.35f,
+                        0.22f, 0.35f, 0.55f, 0.22f);
+            }
+            if (b.base > 18000) { out.add(b.build()); b = new Builder(); }
+        }
+        out.add(b.build());
+        return out;
+    }
+
+    private void addCylinder(Builder b, float x1, float y1, float z1, float r1,
+                             float x2, float y2, float z2, float r2, float cr, float cg, float cb) {
+        int sides = 7;
+        for (int i = 0; i < sides; i++) {
+            float a1 = i * 6.283f / sides, a2 = (i + 1) * 6.283f / sides;
+            float[] p1 = {x1 + (float) Math.cos(a1) * r1, y1, z1 + (float) Math.sin(a1) * r1};
+            float[] p2 = {x1 + (float) Math.cos(a2) * r1, y1, z1 + (float) Math.sin(a2) * r1};
+            float[] p3 = {x2 + (float) Math.cos(a2) * r2, y2, z2 + (float) Math.sin(a2) * r2};
+            float[] p4 = {x2 + (float) Math.cos(a1) * r2, y2, z2 + (float) Math.sin(a1) * r2};
+            b.quad(p1, p2, p3, p4, cr, cg, cb);
+        }
+    }
+
+    private void addSphereAt(Builder b, float cx, float cy, float cz, float r, float cr, float cg, float cb) {
+        int lat = 6, lon = 8;
+        for (int i = 0; i < lat; i++) {
+            float t1 = (float) Math.PI * i / lat, t2 = (float) Math.PI * (i + 1) / lat;
+            for (int j = 0; j < lon; j++) {
+                float a1 = 6.283f * j / lon, a2 = 6.283f * (j + 1) / lon;
+                float[] p1 = sph(cx, cy, cz, r, t1, a1), p2 = sph(cx, cy, cz, r, t1, a2);
+                float[] p3 = sph(cx, cy, cz, r, t2, a2), p4 = sph(cx, cy, cz, r, t2, a1);
+                b.quad(p1, p2, p3, p4, cr, cg, cb);
+            }
+        }
+    }
+    private float[] sph(float cx, float cy, float cz, float r, float t, float a) {
+        return new float[]{cx + r * (float) (Math.sin(t) * Math.cos(a)), cy + r * (float) Math.cos(t),
+                cz + r * (float) (Math.sin(t) * Math.sin(a))};
+    }
+
+    private java.util.List<Mesh> buildRocks() {
+        java.util.List<Mesh> out = new ArrayList<Mesh>();
+        Builder b = new Builder();
+        Random r = new Random(11);
+        for (Game.Rock rk : game.rocks) {
+            float gy = Math.max(Game.terrainHeight(rk.x, rk.z), -0.7f);
+            float g = 0.42f + r.nextFloat() * 0.18f;
+            // pedra = esfera achatada e irregular (2 esferas)
+            addSphereAt(b, rk.x, gy + rk.s * 0.32f, rk.z, rk.s, g, g, g * 1.04f);
+            addSphereAt(b, rk.x + rk.s * 0.55f, gy + rk.s * 0.2f, rk.z + rk.s * 0.3f, rk.s * 0.6f, g * 0.9f, g * 0.9f, g * 0.94f);
+            if (b.base > 18000) { out.add(b.build()); b = new Builder(); }
+        }
+        // Círculos de pedras das fogueiras
+        addFireRing(b, game.fireX, game.fireZ);
+        addFireRing(b, game.signalX, game.signalZ);
+        out.add(b.build());
+        return out;
+    }
+    private void addFireRing(Builder b, float cx, float cz) {
+        float gy = Game.terrainHeight(cx, cz);
+        for (int i = 0; i < 9; i++) {
+            float a = i * 0.698f;
+            addSphereAt(b, cx + (float) Math.cos(a) * 1.05f, gy + 0.18f, cz + (float) Math.sin(a) * 1.05f,
+                    0.3f, 0.45f, 0.45f, 0.48f);
+        }
+    }
+
+    private Mesh buildGrass() {
+        Builder b = new Builder();
+        Random r = new Random(23);
+        for (int i = 0; i < 700; i++) {
+            float island = r.nextFloat() < 0.68f ? 0f : Game.ISLE2_Z;
+            float a = r.nextFloat() * 6.283f, d = r.nextFloat() * (island == 0 ? 23f : 16f);
+            float x = (float) Math.cos(a) * d, z = island + (float) Math.sin(a) * d;
+            float h = Game.terrainHeight(x, z);
+            if (h < 0.45f) continue;
+            float s = 0.35f + r.nextFloat() * 0.4f;
+            float g = 0.5f + r.nextFloat() * 0.25f;
+            float rot = r.nextFloat() * 6.283f;
+            for (int k = 0; k < 2; k++) {
+                float dx = (float) Math.cos(rot + k * 1.57f) * s * 0.5f;
+                float dz = (float) Math.sin(rot + k * 1.57f) * s * 0.5f;
+                b.triShape(new float[]{x - dx, h, z - dz}, new float[]{x, h + s, z},
+                        new float[]{x + dx, h, z + dz}, 0.2f, g, 0.26f);
+            }
+            if (r.nextFloat() < 0.06f) // florzinha
+                addSphereAt(b, x, h + s * 0.85f, z, 0.11f, 0.95f, 0.45f, 0.6f);
+        }
+        return b.build();
+    }
+
+    private Mesh buildWater() {
+        Builder b = new Builder();
+        float x0 = -190, x1 = 190, z0 = -300, z1 = 150, step = 10f;
+        for (float x = x0; x < x1; x += step) for (float z = z0; z < z1; z += step) {
+            b.quad(new float[]{x, 0, z}, new float[]{x, 0, z + step},
+                    new float[]{x + step, 0, z + step}, new float[]{x + step, 0, z}, 1, 1, 1);
+        }
+        return b.build();
+    }
+
+    private Mesh buildCube() {
+        Builder b = new Builder();
+        float[][][] faces = {
+            {{-0.5f,-0.5f,0.5f},{0.5f,-0.5f,0.5f},{0.5f,0.5f,0.5f},{-0.5f,0.5f,0.5f}},
+            {{0.5f,-0.5f,-0.5f},{-0.5f,-0.5f,-0.5f},{-0.5f,0.5f,-0.5f},{0.5f,0.5f,-0.5f}},
+            {{-0.5f,-0.5f,-0.5f},{-0.5f,-0.5f,0.5f},{-0.5f,0.5f,0.5f},{-0.5f,0.5f,-0.5f}},
+            {{0.5f,-0.5f,0.5f},{0.5f,-0.5f,-0.5f},{0.5f,0.5f,-0.5f},{0.5f,0.5f,0.5f}},
+            {{-0.5f,0.5f,0.5f},{0.5f,0.5f,0.5f},{0.5f,0.5f,-0.5f},{-0.5f,0.5f,-0.5f}},
+            {{-0.5f,-0.5f,-0.5f},{0.5f,-0.5f,-0.5f},{0.5f,-0.5f,0.5f},{-0.5f,-0.5f,0.5f}},
+        };
+        for (float[][] f : faces) b.quad(f[0], f[1], f[2], f[3], 1, 1, 1);
+        return b.build();
+    }
+
+    private Mesh buildSphere(int lon, int lat) {
+        Builder b = new Builder();
+        for (int i = 0; i < lat; i++) {
+            float t1 = (float) Math.PI * i / lat, t2 = (float) Math.PI * (i + 1) / lat;
+            for (int j = 0; j < lon; j++) {
+                float a1 = 6.283f * j / lon, a2 = 6.283f * (j + 1) / lon;
+                b.quad(sph(0, 0, 0, 0.5f, t1, a1), sph(0, 0, 0, 0.5f, t1, a2),
+                        sph(0, 0, 0, 0.5f, t2, a2), sph(0, 0, 0, 0.5f, t2, a1), 1, 1, 1);
+            }
+        }
+        return b.build();
+    }
+
+    private Mesh buildCone() {
+        Builder b = new Builder();
+        int sides = 10;
+        for (int i = 0; i < sides; i++) {
+            float a1 = i * 6.283f / sides, a2 = (i + 1) * 6.283f / sides;
+            b.triShape(new float[]{(float) Math.cos(a1) * 0.5f, -0.5f, (float) Math.sin(a1) * 0.5f},
+                    new float[]{0, 0.5f, 0},
+                    new float[]{(float) Math.cos(a2) * 0.5f, -0.5f, (float) Math.sin(a2) * 0.5f}, 1, 1, 1);
+        }
+        return b.build();
+    }
+
+    // ---------- desenho ----------
+    private float sunX, sunY, sunZ, ambient;
+    private float[] sky = new float[3], fog = new float[3], tint = new float[3];
+
+    private void computeDay() {
+        float t = game.dayTime; // 0 amanhecer, 0.25 meio-dia, 0.5 entardecer, 0.75 meia-noite
+        float ang = t * 6.283f;
+        sunX = (float) Math.cos(ang) * 0.8f;
+        sunY = (float) Math.sin(ang);
+        sunZ = 0.35f;
+        float day = clamp01(sunY * 1.6f + 0.25f);
+        float dusk = clamp01(1f - Math.abs(sunY) * 3.2f);
+        // céu: noite -> dia, com toque laranja no entardecer
+        sky[0] = lerp(0.03f, 0.36f, day) + dusk * 0.45f;
+        sky[1] = lerp(0.05f, 0.66f, day) + dusk * 0.18f;
+        sky[2] = lerp(0.14f, 0.92f, day) - dusk * 0.1f;
+        fog[0] = lerp(0.05f, 0.62f, day) + dusk * 0.3f;
+        fog[1] = lerp(0.08f, 0.78f, day) + dusk * 0.12f;
+        fog[2] = lerp(0.18f, 0.9f, day);
+        tint[0] = lerp(0.32f, 1f, day) + dusk * 0.12f;
+        tint[1] = lerp(0.36f, 1f, day);
+        tint[2] = lerp(0.55f, 1f, day);
+        ambient = lerp(0.34f, 0.52f, day);
+    }
+    private float clamp01(float v) { return Math.max(0, Math.min(1, v)); }
+    private float lerp(float a, float b, float t) { return a + (b - a) * t; }
+
+    private float camX, camY, camZ;
+
+    @Override public void onDrawFrame(GL10 gl) {
+        long now = System.nanoTime();
+        float dt = Math.min(0.05f, (now - lastNs) / 1e9f);
+        lastNs = now;
+        time += dt;
+        synchronized (game) { game.update(dt); }
+        computeDay();
+
+        // Câmera atrás do jogador (ou órbita lenta no menu)
+        float tx, ty, tz, yaw, pitch, dist;
+        if (game.state == Game.MENU) {
+            tx = 0; ty = 3f; tz = 0; yaw = time * 0.07f; pitch = 0.5f; dist = 34f;
+        } else {
+            tx = game.px; ty = game.py + 1.7f; tz = game.pz;
+            yaw = game.camYaw; pitch = game.camPitch; dist = game.inBoat ? 15f : 11.5f;
+        }
+        float fx = (float) Math.sin(yaw), fz = (float) -Math.cos(yaw);
+        camX = tx - fx * dist * (float) Math.cos(pitch);
+        camZ = tz - fz * dist * (float) Math.cos(pitch);
+        camY = ty + dist * (float) Math.sin(pitch);
+        float minY = Game.terrainHeight(camX, camZ) + 1.2f;
+        if (camY < minY) camY = minY;
+        if (camY < 1.4f) camY = 1.4f;
+        Matrix.setLookAtM(view, 0, camX, camY, camZ, tx, ty, tz, 0, 1, 0);
+        Matrix.multiplyMM(vp, 0, proj, 0, view, 0);
+
+        GLES20.glClearColor(sky[0], sky[1], sky[2], 1f);
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
+
+        GLES20.glUseProgram(prog);
+        GLES20.glUniform3f(uLightDir, sunX, Math.max(0.12f, sunY), sunZ);
+        GLES20.glUniform1f(uAmbient, ambient);
+        GLES20.glUniform3f(uFogColor, fog[0], fog[1], fog[2]);
+        GLES20.glUniform1f(uFogDensity, 0.0042f);
+        GLES20.glUniform3f(uCamPos, camX, camY, camZ);
+        GLES20.glUniform3f(uTint, tint[0], tint[1], tint[2]);
+        GLES20.glUniform1f(uAlpha, 1f);
+        // Luz da fogueira mais próxima / sinal
+        float fireI = 0f; float fxp = game.fireX, fyp = Game.terrainHeight(game.fireX, game.fireZ) + 1f, fzp = game.fireZ;
+        float night = 1f - clamp01(sunY * 1.6f + 0.25f);
+        if (game.fogueiraPronta) fireI = 0.55f + night * 1.5f + (float) Math.sin(time * 11f) * 0.12f;
+        if (game.sinalAceso && game.pz < -80) {
+            fxp = game.signalX; fzp = game.signalZ; fyp = Game.terrainHeight(fxp, fzp) + 1.4f;
+            fireI = 0.8f + night * 1.8f;
+        }
+        GLES20.glUniform3f(uFirePos, fxp, fyp, fzp);
+        GLES20.glUniform1f(uFireI, fireI);
+
+        drawMesh(terrain, identity());
+        for (Mesh m : palmsMeshes) drawMesh(m, identity());
+        for (Mesh m : rocksMeshes) drawMesh(m, identity());
+        GLES20.glDisable(GLES20.GL_CULL_FACE);
+        drawMesh(grassMesh, identity());
+        drawSunMoonClouds();
+        drawItems();
+        drawCanoe();
+        drawFires();
+        if (game.state != Game.MENU) drawPlayer();
+        drawParticles();
+
+        // Água transparente por último
+        GLES20.glEnable(GLES20.GL_BLEND);
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+        GLES20.glDepthMask(false);
+        GLES20.glUseProgram(progWater);
+        Matrix.setIdentityM(model, 0);
+        Matrix.multiplyMM(mvp, 0, vp, 0, model, 0);
+        GLES20.glUniformMatrix4fv(wMVP, 1, false, mvp, 0);
+        GLES20.glUniform1f(wTime, time);
+        GLES20.glUniform3f(wCamPos, camX, camY, camZ);
+        GLES20.glUniform3f(wFogColor, fog[0], fog[1], fog[2]);
+        GLES20.glUniform1f(wFogDensity, 0.0042f);
+        GLES20.glUniform3f(wSunDir, sunX, sunY, sunZ);
+        GLES20.glUniform3f(wTint, tint[0], tint[1], tint[2]);
+        water.vb.position(0);
+        GLES20.glEnableVertexAttribArray(wPos);
+        GLES20.glVertexAttribPointer(wPos, 3, GLES20.GL_FLOAT, false, 36, water.vb);
+        GLES20.glDrawElements(GLES20.GL_TRIANGLES, water.count, GLES20.GL_UNSIGNED_SHORT, water.ib);
+        GLES20.glDisableVertexAttribArray(wPos);
+        GLES20.glDepthMask(true);
+        GLES20.glDisable(GLES20.GL_BLEND);
+    }
+
+    private float[] identity() { Matrix.setIdentityM(model, 0); return model; }
+
+    private void drawMesh(Mesh m, float[] modelM) {
+        Matrix.multiplyMM(mvp, 0, vp, 0, modelM, 0);
+        GLES20.glUniformMatrix4fv(uMVP, 1, false, mvp, 0);
+        GLES20.glUniformMatrix4fv(uModel, 1, false, modelM, 0);
+        m.vb.position(0);
+        GLES20.glEnableVertexAttribArray(aPos);
+        GLES20.glVertexAttribPointer(aPos, 3, GLES20.GL_FLOAT, false, 36, m.vb);
+        m.vb.position(3);
+        GLES20.glEnableVertexAttribArray(aNor);
+        GLES20.glVertexAttribPointer(aNor, 3, GLES20.GL_FLOAT, false, 36, m.vb);
+        m.vb.position(6);
+        GLES20.glEnableVertexAttribArray(aCol);
+        GLES20.glVertexAttribPointer(aCol, 3, GLES20.GL_FLOAT, false, 36, m.vb);
+        GLES20.glDrawElements(GLES20.GL_TRIANGLES, m.count, GLES20.GL_UNSIGNED_SHORT, m.ib);
+        GLES20.glDisableVertexAttribArray(aPos);
+        GLES20.glDisableVertexAttribArray(aNor);
+        GLES20.glDisableVertexAttribArray(aCol);
+    }
+
+    /** Desenha um primitivo colorido (cube/sphere/cone) com posição/rotação/escala. */
+    private void drawPrim(Mesh m, float x, float y, float z, float sx, float sy, float sz,
+                          float rotY, float rotX, float r, float g, float b) {
+        // cor via tint temporário: multiplica vértice branco
+        GLES20.glUniform3f(uTint, tint[0] * r, tint[1] * g, tint[2] * b);
+        Matrix.setIdentityM(model, 0);
+        Matrix.translateM(model, 0, x, y, z);
+        if (rotY != 0) Matrix.rotateM(model, 0, rotY * 57.2958f, 0, 1, 0);
+        if (rotX != 0) Matrix.rotateM(model, 0, rotX * 57.2958f, 1, 0, 0);
+        Matrix.scaleM(model, 0, sx, sy, sz);
+        drawMesh(m, model);
+        GLES20.glUniform3f(uTint, tint[0], tint[1], tint[2]);
+    }
+
+    private void drawSunMoonClouds() {
+        // Sol / lua
+        float sx = camX + sunX * 260f, sy = Math.max(-30f, sunY * 260f), sz = camZ + sunZ * 260f - 120f;
+        if (sunY > -0.12f) drawPrim(sphere, sx, sy + 30f, sz, 26, 26, 26, 0, 0, 1.35f, 1.2f, 0.75f);
+        else drawPrim(sphere, camX - sunX * 240f, 150f, camZ - 160f, 15, 15, 15, 0, 0, 0.95f, 0.97f, 1.05f);
+        // Nuvens
+        for (int i = 0; i < 9; i++) {
+            float cx = ((i * 67f + time * 1.1f) % 340f) - 170f;
+            float cz = -40f - i * 22f;
+            float cy = 42f + (i % 3) * 7f;
+            float s = 9f + (i % 4) * 3f;
+            drawPrim(sphere, cx, cy, cz, s * 1.9f, s * 0.42f, s, 0, 0, 1.05f, 1.05f, 1.08f);
+            drawPrim(sphere, cx + s * 0.7f, cy + 1.2f, cz + 2f, s * 1.2f, s * 0.38f, s * 0.8f, 0, 0, 1.0f, 1.0f, 1.04f);
+        }
+    }
+
+    private void drawItems() {
+        for (Game.Item it : game.coconutItems) {
+            if (!it.ativo) continue;
+            float y = Game.terrainHeight(it.x, it.z);
+            float bob = (float) Math.sin(time * 2.4f + it.fase) * 0.07f;
+            drawPrim(sphere, it.x, y + 0.3f + bob, it.z, 0.55f, 0.55f, 0.55f, it.fase, 0, 0.4f, 0.62f, 0.25f);
+            drawPrim(sphere, it.x, y + 0.52f + bob, it.z, 0.2f, 0.18f, 0.2f, 0, 0, 0.25f, 0.4f, 0.18f);
+        }
+        for (Game.Item it : game.shells) {
+            if (!it.ativo) continue;
+            float y = Game.terrainHeight(it.x, it.z);
+            float bob = (float) Math.sin(time * 3f + it.fase) * 0.16f;
+            float glow = 1.15f + (float) Math.sin(time * 4f + it.fase) * 0.35f;
+            drawPrim(sphere, it.x, y + 0.65f + bob, it.z, 0.85f, 0.5f, 0.85f, time * 1.6f + it.fase, 0,
+                    1.1f * glow, 0.8f * glow, 0.95f * glow);
+            drawPrim(cone, it.x, y + 0.95f + bob, it.z, 0.5f, 0.55f, 0.5f, time * 1.6f + it.fase, 0,
+                    1.15f * glow, 0.9f * glow, 0.55f * glow);
+        }
+        // Marcador do objetivo (feixe de luz suave)
+        float[] tgt = objectiveTarget();
+        if (tgt != null && game.state == Game.PLAY) {
+            float y = Math.max(Game.terrainHeight(tgt[0], tgt[1]), 0f);
+            GLES20.glEnable(GLES20.GL_BLEND);
+            GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+            GLES20.glUniform1f(uAlpha, 0.22f + (float) Math.sin(time * 3f) * 0.07f);
+            drawPrim(cube, tgt[0], y + 5f, tgt[1], 0.7f, 10f, 0.7f, time, 0, 1.2f, 1.05f, 0.45f);
+            GLES20.glUniform1f(uAlpha, 1f);
+            GLES20.glDisable(GLES20.GL_BLEND);
+        }
+    }
+
+    private float[] objectiveTarget() {
+        switch (game.objetivo) {
+            case 0:
+                for (Game.Item it : game.coconutItems) if (it.ativo) return new float[]{it.x, it.z};
+                return null;
+            case 1: return new float[]{game.fireX, game.fireZ};
+            case 2: return game.peixeCru > 0 ? new float[]{game.fireX, game.fireZ} : new float[]{0f, -22f};
+            case 3: case 4: return game.inBoat ? new float[]{0f, Game.ISLE2_Z + 16f} : new float[]{game.boatX, game.boatZ};
+            case 5:
+                for (Game.Item it : game.shells) if (it.ativo) return new float[]{it.x, it.z};
+                return null;
+            case 6: return new float[]{game.signalX, game.signalZ};
+            default: return null;
+        }
+    }
+
+    private void drawCanoe() {
+        float x = game.boatX, z = game.boatZ;
+        float y = 0.12f + (float) Math.sin(time * 1.7f + x * 0.2f) * 0.07f;
+        float yaw = game.boatYaw;
+        float rock = (float) Math.sin(time * 1.4f) * 0.05f;
+        // casco
+        drawPrim(cube, x, y + 0.28f, z, 1.25f, 0.55f, 4.6f, yaw, rock, 0.52f, 0.34f, 0.18f);
+        drawPrim(cube, x, y + 0.5f, z, 1.05f, 0.3f, 4.2f, yaw, rock, 0.66f, 0.45f, 0.26f);
+        float fx = (float) Math.sin(yaw), fz = (float) Math.cos(yaw);
+        drawPrim(cone, x + fx * 2.55f, y + 0.42f, z + fz * 2.55f, 1.15f, 0.7f, 1.4f, yaw, 1.35f, 0.58f, 0.38f, 0.2f);
+        drawPrim(cone, x - fx * 2.55f, y + 0.42f, z - fz * 2.55f, 1.15f, 0.7f, 1.4f, yaw, -1.35f, 0.58f, 0.38f, 0.2f);
+        // banco + vela simples quando consertada
+        drawPrim(cube, x - fx * 0.6f, y + 0.68f, z - fz * 0.6f, 1.0f, 0.14f, 0.5f, yaw, 0, 0.75f, 0.55f, 0.32f);
+        if (game.canoaPronta) {
+            drawPrim(cube, x + fx * 0.7f, y + 1.9f, z + fz * 0.7f, 0.12f, 2.6f, 0.12f, yaw, 0, 0.5f, 0.35f, 0.2f);
+            drawPrim(cube, x + fx * 0.15f, y + 2.0f, z + fz * 0.15f, 0.06f, 1.9f, 1.5f, yaw, 0, 0.96f, 0.9f, 0.78f);
+        }
+    }
+
+    private void drawFireAt(float x, float z, boolean lit, float scale) {
+        float y = Game.terrainHeight(x, z);
+        // troncos
+        for (int i = 0; i < 4; i++) {
+            float a = i * 1.57f + 0.4f;
+            drawPrim(cube, x + (float) Math.cos(a) * 0.3f, y + 0.22f, z + (float) Math.sin(a) * 0.3f,
+                    0.22f, 0.22f, 1.15f, a, 0.25f, 0.42f, 0.27f, 0.15f);
+        }
+        if (!lit) return;
+        float flick = 1f + (float) Math.sin(time * 13f + x) * 0.16f + (float) Math.sin(time * 23f) * 0.08f;
+        drawPrim(cone, x, y + 0.85f * scale, z, 1.15f * scale * flick, 1.7f * scale * flick, 1.15f * scale * flick,
+                time * 2f, 0, 1.25f, 0.5f, 0.14f);
+        drawPrim(cone, x, y + 0.95f * scale, z, 0.7f * scale * flick, 1.25f * scale * flick, 0.7f * scale * flick,
+                -time * 2.6f, 0, 1.35f, 0.85f, 0.3f);
+        drawPrim(cone, x, y + 0.8f * scale, z, 0.38f * scale, 0.8f * scale * flick, 0.38f * scale,
+                time * 3.4f, 0, 1.4f, 1.2f, 0.65f);
+    }
+
+    private void drawFires() {
+        drawFireAt(game.fireX, game.fireZ, game.fogueiraPronta, 1f);
+        drawFireAt(game.signalX, game.signalZ, game.sinalAceso, 1.5f);
+        // vara de pesca
+        if (game.pescaEstado != 0) {
+            float fx = (float) Math.sin(game.facing), fz = (float) Math.cos(game.facing);
+            float bend = game.pescaEstado == 2 ? 0.5f : 0.12f;
+            drawPrim(cube, game.px + fx * 0.9f, game.py + 1.55f, game.pz + fz * 0.9f,
+                    0.07f, 0.07f, 2.4f, game.facing, -0.55f - bend, 0.5f, 0.38f, 0.22f);
+            float splash = game.pescaEstado == 2 ? 0.5f + (float) Math.sin(time * 18f) * 0.2f : 0.22f;
+            drawPrim(sphere, game.px + fx * 3.4f, 0.08f, game.pz + fz * 3.4f, splash, 0.16f, splash, 0, 0, 0.9f, 0.97f, 1f);
+        }
+    }
+
+    private void drawPlayer() {
+        float x = game.px, z = game.pz;
+        float bob = game.inBoat ? 0f : Math.abs((float) Math.sin(game.walkCycle)) * 0.09f * Math.min(1f, game.speedNow / 4f);
+        float y = game.py + bob + (game.inBoat ? 0.55f : 0f);
+        float yaw = game.facing;
+        float swing = game.inBoat ? 0f : (float) Math.sin(game.walkCycle) * 0.75f * Math.min(1f, game.speedNow / 5f);
+        float fx = (float) Math.sin(yaw), fz = (float) Math.cos(yaw);
+        float rx = fz, rz = -fx;
+        // sombra
+        GLES20.glEnable(GLES20.GL_BLEND);
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+        GLES20.glUniform1f(uAlpha, 0.3f);
+        float gy = Math.max(Game.terrainHeight(x, z), 0.02f);
+        drawPrim(sphere, x, gy + 0.06f, z, 1.15f, 0.1f, 1.15f, 0, 0, 0.05f, 0.05f, 0.05f);
+        GLES20.glUniform1f(uAlpha, 1f);
+        GLES20.glDisable(GLES20.GL_BLEND);
+        // pernas
+        if (!game.inBoat) {
+            drawPrim(cube, x + rx * 0.17f + fx * swing * 0.32f, y + 0.42f, z + rz * 0.17f + fz * swing * 0.32f,
+                    0.24f, 0.85f, 0.24f, yaw, swing * 0.55f, 0.62f, 0.42f, 0.3f);
+            drawPrim(cube, x - rx * 0.17f - fx * swing * 0.32f, y + 0.42f, z - rz * 0.17f - fz * swing * 0.32f,
+                    0.24f, 0.85f, 0.24f, yaw, -swing * 0.55f, 0.62f, 0.42f, 0.3f);
+        }
+        // saia/shorts + torso
+        drawPrim(cone, x, y + 0.95f, z, 0.85f, 0.55f, 0.85f, yaw, 3.14159f, 0.85f, 0.4f, 0.22f);
+        drawPrim(cube, x, y + 1.32f, z, 0.62f, 0.72f, 0.4f, yaw, 0, 0.08f, 0.62f, 0.62f);
+        // braços
+        float paddle = game.inBoat && game.speedNow > 0.6f ? (float) Math.sin(time * 4.2f) * 0.8f : -swing;
+        drawPrim(cube, x + rx * 0.44f + fx * paddle * 0.25f, y + 1.3f, z + rz * 0.44f + fz * paddle * 0.25f,
+                0.2f, 0.78f, 0.2f, yaw, paddle * 0.6f, 0.62f, 0.42f, 0.3f);
+        drawPrim(cube, x - rx * 0.44f - fx * paddle * 0.25f, y + 1.3f, z - rz * 0.44f - fz * paddle * 0.25f,
+                0.2f, 0.78f, 0.2f, yaw, -paddle * 0.6f, 0.62f, 0.42f, 0.3f);
+        // cabeça + cabelo + flor
+        drawPrim(sphere, x, y + 1.98f, z, 0.58f, 0.62f, 0.58f, yaw, 0, 0.68f, 0.47f, 0.33f);
+        drawPrim(sphere, x - fx * 0.07f, y + 2.12f, z - fz * 0.07f, 0.64f, 0.55f, 0.64f, yaw, 0, 0.16f, 0.1f, 0.08f);
+        drawPrim(cube, x - fx * 0.3f, y + 1.62f, z - fz * 0.3f, 0.5f, 0.85f, 0.18f, yaw, 0.12f, 0.16f, 0.1f, 0.08f);
+        drawPrim(sphere, x + rx * 0.3f + fx * 0.12f, y + 2.22f, z + rz * 0.3f + fz * 0.12f,
+                0.2f, 0.2f, 0.2f, 0, 0, 1f, 0.45f, 0.65f);
+        // olhos
+        drawPrim(sphere, x + fx * 0.27f + rx * 0.12f, y + 2.0f, z + fz * 0.27f + rz * 0.12f, 0.09f, 0.11f, 0.09f, 0, 0, 0.08f, 0.06f, 0.06f);
+        drawPrim(sphere, x + fx * 0.27f - rx * 0.12f, y + 2.0f, z + fz * 0.27f - rz * 0.12f, 0.09f, 0.11f, 0.09f, 0, 0, 0.08f, 0.06f, 0.06f);
+    }
+
+    private void drawParticles() {
+        for (Game.Particle p : game.particles) {
+            float a = Math.max(0f, p.life / p.maxLife);
+            drawPrim(cube, p.x, p.y, p.z, p.size * 2, p.size * 2, p.size * 2, p.life * 6f, p.life * 4f,
+                    p.r * (0.5f + a), p.g * (0.5f + a), p.b * (0.5f + a));
+        }
+    }
+}

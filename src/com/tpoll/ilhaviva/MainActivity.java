@@ -1,0 +1,51 @@
+package com.tpoll.ilhaviva;
+
+import android.app.Activity;
+import android.opengl.GLSurfaceView;
+import android.os.Bundle;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+
+public class MainActivity extends Activity {
+    private GLSurfaceView glView;
+    private Game game;
+    private UpdateChecker updater;
+
+    @Override protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        game = new Game(this);
+        glView = new GLSurfaceView(this);
+        glView.setEGLContextClientVersion(2);
+        glView.setRenderer(new Renderer(game));
+        glView.setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
+        updater = new UpdateChecker(this, game);
+        FrameLayout root = new FrameLayout(this);
+        root.addView(glView);
+        root.addView(new HudView(this, game, updater));
+        setContentView(root);
+        updater.checkOnLaunch(); // em segundo plano, não trava o jogo
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        if (game != null) {
+            synchronized (game) {
+                if (game.state == Game.PLAY) game.state = Game.PAUSED;
+                game.save();
+            }
+        }
+        if (glView != null) glView.onPause();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (glView != null) glView.onResume();
+        if (updater != null) updater.onResumeRetry();
+    }
+
+    @Override protected void onDestroy() {
+        if (game != null) game.release();
+        super.onDestroy();
+    }
+}
