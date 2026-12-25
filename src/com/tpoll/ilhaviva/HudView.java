@@ -21,7 +21,9 @@ public class HudView extends View {
     private int pressedBtn = -1;
 
     // botões: 0 AÇÃO 1 PULAR 2 COMER 3 BEBER 4 pausa
-    private final RectF[] btns = new RectF[5];
+    private final RectF[] btns = new RectF[6];
+    private final RectF[] menuBtns = new RectF[7];
+    private final RectF[] craftBtns = new RectF[5];
     private final RectF btnMain = new RectF(), btnSecond = new RectF();
     private final RectF btnUpdate = new RectF();
     private final RectF tmpRect = new RectF();
@@ -41,6 +43,20 @@ public class HudView extends View {
         btns[2].set(w - r * 2.5f, h - r * 4.9f, w - r * 0.7f, h - r * 3.1f);            // COMER
         btns[3].set(w - r * 4.7f, h - r * 4.7f, w - r * 2.9f, h - r * 2.9f);            // BEBER
         btns[4].set(w - r * 1.5f, r * 0.35f, w - r * 0.35f, r * 1.5f);                  // pausa
+        btns[5].set(r * 0.35f, h * 0.40f, r * 2.6f, h * 0.40f + r * 1.25f);              // construir
+        for (int i = 0; i < menuBtns.length; i++) {
+            if (menuBtns[i] == null) menuBtns[i] = new RectF();
+            float mw = Math.min(w * 0.40f, 440f), mh = Math.min(h * 0.105f, 80f);
+            int col = i % 2, row = i / 2;
+            float mx = w / 2f + (col == 0 ? -mw - 12f : 12f);
+            if (i == 6) mx = w / 2f - mw / 2f;
+            menuBtns[i].set(mx, h * 0.40f + row * (mh + 14f), mx + mw, h * 0.40f + row * (mh + 14f) + mh);
+        }
+        for (int i = 0; i < craftBtns.length; i++) {
+            if (craftBtns[i] == null) craftBtns[i] = new RectF();
+            float cw = Math.min(w * 0.52f, 620f), ch = Math.min(h * 0.115f, 86f);
+            craftBtns[i].set(w / 2f - cw / 2f, h * 0.30f + i * (ch + 12f), w / 2f + cw / 2f, h * 0.30f + i * (ch + 12f) + ch);
+        }
         float bw = Math.min(w * 0.42f, 460f), bh = Math.min(h * 0.13f, 92f);
         btnMain.set(w / 2f - bw / 2, h * 0.56f, w / 2f + bw / 2, h * 0.56f + bh);
         btnSecond.set(w / 2f - bw / 2, h * 0.56f + bh * 1.25f, w / 2f + bw / 2, h * 0.56f + bh * 2.25f);
@@ -66,14 +82,15 @@ public class HudView extends View {
         // Mochila (pulsa quando pega item)
         float pulse = game.pulseT > 0 ? 1f + (game.pulseT / 0.45f) * 0.16f : 1f;
         paint.setColor(0xAA06222E);
-        float bw2 = u * 62 * pulse, bh2 = u * 5.2f * pulse;
+        float bw2 = u * 78 * pulse, bh2 = u * 5.2f * pulse;
         c.drawRoundRect(new RectF(u * 2, u * 15.2f, u * 2 + bw2, u * 15.2f + bh2), u * 2, u * 2, paint);
         paint.setColor(0xFFFFFFFF);
         paint.setTextSize(u * 3.6f * pulse);
         paint.setTextAlign(Paint.Align.LEFT);
-        c.drawText("🥥 " + game.cocos + "  🪵 " + game.madeira + "  🐟 " + game.peixeCru
-                + "  🍽 " + game.peixeCozido + "  🦀 " + game.caranguejos
-                + "  💧 " + game.garrafas + "  🐚 " + game.conchas, u * 3.4f, u * 15.2f + bh2 * 0.78f, paint);
+        c.drawText("🥥 " + game.cocos + "  🪵 " + game.madeira + "  🍃 " + game.folhas
+                + "  🐟 " + game.peixeCru + "  🍽 " + game.peixeCozido + "  🦀 " + game.caranguejos
+                + "  💧 " + game.garrafas + "  🐚 " + game.conchas + "  💎 " + game.cristais,
+                u * 3.4f, u * 15.2f + bh2 * 0.78f, paint);
 
         // Objetivo
         String obj = game.objetivoTexto();
@@ -91,7 +108,8 @@ public class HudView extends View {
         float dt = game.dayTime;
         String hora = (dt > 0.02f && dt < 0.48f) ? "☀ Dia" : (dt >= 0.48f && dt < 0.58f ? "🌅 Entardecer" : "🌙 Noite");
         paint.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(hora, w - u * 13f, u * 6.2f, paint);
+        c.drawText(hora + "  " + game.climaTexto(), w - u * 13f, u * 6.2f, paint);
+        drawMinimap(c, w, h, u);
 
         // Prompt de contexto
         if (game.prompt.length() > 0) {
@@ -152,12 +170,81 @@ public class HudView extends View {
         drawBtn(c, btns[2], "COMER", 0xE622C55E, u, pressedBtn == 2);
         drawBtn(c, btns[3], "BEBER", 0xE638BDF8, u, pressedBtn == 3);
         drawBtn(c, btns[4], "❚❚", 0xAA06222E, u, pressedBtn == 4);
+        drawBtn(c, btns[5], "⚒ Construir", 0xE67C4D12, u * 0.92f, pressedBtn == 5);
 
-        if (game.state == Game.PAUSED) drawOverlay(c, w, h, u, "Pausado", "Continuar", "Recomeçar do zero");
+        if (game.state == Game.CRAFT) drawCraft(c, w, h, u);
+        else if (game.state == Game.PAUSED) drawPause(c, w, h, u);
         else if (game.state == Game.OVER) drawOverlay(c, w, h, u, "Você não sobreviveu...", "Tentar de novo", "Menu");
-        else if (game.state == Game.WIN) drawOverlay(c, w, h, u, "🔥 Sinal aceso! Você venceu!",
-                "Jogar de novo", "Menu");
+        else if (game.state == Game.WIN) drawOverlay(c, w, h, u, "🗼 Farol aceso! Você venceu!",
+                "Continuar explorando", "Menu");
         postInvalidateDelayed(50);
+    }
+
+    private void drawMinimap(Canvas c, int w, int h, float u) {
+        float r = u * 13f, cx = w - r - u * 2f, cy = u * 22f;
+        paint.setColor(0x880B3D5C);
+        c.drawCircle(cx, cy, r, paint);
+        paint.setColor(0xFF9ADBE8); paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(u * 0.45f);
+        c.drawCircle(cx, cy, r, paint);
+        paint.setStyle(Paint.Style.FILL);
+        // mundo x[-45,95] z[-225,35] -> mapa (norte pra cima)
+        float[][] ilhas = {{0,0,15},{0,-130,11},{58,-198,12}};
+        paint.setColor(0xFF7ED957);
+        for (float[] il : ilhas) {
+            float mx = cx + (il[0] - 25f) / 150f * r * 2f;
+            float my = cy + (il[1] + 95f) / 270f * r * 2f;
+            c.drawCircle(mx, my, il[2] / 150f * r * 2f, paint);
+        }
+        dot(c, cx, cy, r, game.boatX, game.boatZ, 0xFFFFFFFF, u * 0.9f);
+        if (game.fogueiraPronta) dot(c, cx, cy, r, game.fireX, game.fireZ, 0xFFFF8A3D, u * 0.9f);
+        if (game.cabanaPronta) dot(c, cx, cy, r, game.cabanaX, game.cabanaZ, 0xFFFFD166, u * 0.9f);
+        dot(c, cx, cy, r, game.px, game.pz, 0xFFFFE600, u * 1.25f);
+        paint.setColor(0xFFFFFFFF); paint.setTextSize(u * 3.2f); paint.setTextAlign(Paint.Align.CENTER);
+        c.drawText("N", cx, cy - r - u * 0.8f, paint);
+    }
+    private void dot(Canvas c, float cx, float cy, float r, float wx, float wz, int color, float rad) {
+        float mx = cx + (wx - 25f) / 150f * r * 2f;
+        float my = cy + (wz + 95f) / 270f * r * 2f;
+        paint.setColor(color);
+        c.drawCircle(Math.max(cx - r, Math.min(cx + r, mx)), Math.max(cy - r, Math.min(cy + r, my)), rad, paint);
+    }
+
+    private void drawPause(Canvas c, int w, int h, float u) {
+        paint.setColor(0x9906222E); c.drawRect(0, 0, w, h, paint);
+        paint.setTextAlign(Paint.Align.CENTER); paint.setColor(0xFFFFFFFF); paint.setTextSize(u * 7f);
+        c.drawText("Pausado", w / 2f, h * 0.17f, paint);
+        paint.setTextSize(u * 4.1f); paint.setColor(0xFFFFE9A8);
+        c.drawText("🎒 Mochila: 🥥" + game.cocos + " 🪵" + game.madeira + " 🍃" + game.folhas
+                + " 🐟" + game.peixeCru + " 🍽" + game.peixeCozido + " 🦀" + game.caranguejos
+                + " 💧" + game.garrafas + " 🐚" + game.conchas + " 💎" + game.cristais, w / 2f, h * 0.27f, paint);
+        paint.setTextSize(u * 3.8f); paint.setColor(0xFFFFFFFF);
+        c.drawText((game.temTocha ? "🔦 Tocha " : "") + (game.temLanca ? "🎣 Lança " : "")
+                + (game.cabanaPronta ? "🏠 Cabana " : "") + (game.redePronta ? "🌙 Rede" : ""), w / 2f, h * 0.345f, paint);
+        String[] labels = {"▶ Continuar", "⚒ Construir", game.somOn ? "🔊 Som: ligado" : "🔇 Som: desligado",
+                game.qualidade == 1 ? "✨ Gráficos: alto" : "✨ Gráficos: baixo",
+                "⟳ Atualização", "↺ Recomeçar", "Menu"};
+        for (int i = 0; i < labels.length; i++)
+            drawBtn(c, menuBtns[i], labels[i], i == 0 ? 0xE622C55E : 0xE60EA5B7, u * 1.05f, false);
+    }
+
+    private void drawCraft(Canvas c, int w, int h, float u) {
+        paint.setColor(0x9906222E); c.drawRect(0, 0, w, h, paint);
+        paint.setTextAlign(Paint.Align.CENTER); paint.setColor(0xFFFFFFFF); paint.setTextSize(u * 6.4f);
+        c.drawText("⚒ Construir", w / 2f, h * 0.16f, paint);
+        paint.setTextSize(u * 4f); paint.setColor(0xFFFFE9A8);
+        c.drawText("Você tem: 🪵 " + game.madeira + " madeiras • 🍃 " + game.folhas + " folhas", w / 2f, h * 0.235f, paint);
+        String[] labels = {
+            game.temTocha ? (game.tochaAcesa ? "🔦 Apagar a tocha" : "🔦 Acender a tocha") : "🔦 Tocha (1 🪵 + 1 🍃)",
+            game.temLanca ? "🎣 Lança de pesca ✔" : "🎣 Lança de pesca (2 🪵)",
+            game.cabanaPronta ? "🏠 Cabana ✔" : "🏠 Cabana (10 🪵 + 5 🍃)",
+            game.redePronta ? "🌙 Rede ✔" : "🌙 Rede pra dormir (3 🪵 + 4 🍃)",
+            "← Voltar"};
+        for (int i = 0; i < labels.length; i++)
+            drawBtn(c, craftBtns[i], labels[i], i == 4 ? 0xE60EA5B7 : 0xE67C4D12, u * 1.08f, false);
+        if (game.toastT > 0 && game.toast.length() > 0) {
+            paint.setTextSize(u * 4.1f); paint.setColor(0xFFFFFFFF);
+            c.drawText(game.toast, w / 2f, h * 0.95f, paint);
+        }
     }
 
     private void drawBar(Canvas c, float x, float y, float w, float h, float frac, int color, String label) {
@@ -198,7 +285,7 @@ public class HudView extends View {
         paint.setTextSize(u * 3.8f);
         paint.setColor(0xFFFFFFFF);
         c.drawText("Derrube coqueiros, cave na areia, monte a fogueira,", w / 2f, h * 0.42f, paint);
-        c.drawText("pesque, conserte a canoa e chegue na segunda ilha!", w / 2f, h * 0.475f, paint);
+        c.drawText("pesque, navegue entre 3 ilhas e acenda o farol!", w / 2f, h * 0.475f, paint);
         drawBtn(c, btnUpdate, "⟳ Atualização", 0xAA06222E, u, false);
         drawBtn(c, btnMain, game.hasSave() ? "▶ Continuar" : "▶ Jogar", 0xE622C55E, u * 1.25f, false);
         if (game.hasSave()) drawBtn(c, btnSecond, "Novo jogo", 0xE60EA5B7, u * 1.25f, false);
@@ -243,15 +330,32 @@ public class HudView extends View {
                     else if (game.hasSave() && btnSecond.contains(x, y)) game.newGame();
                     return true;
                 }
-                if (game.state == Game.PAUSED || game.state == Game.OVER || game.state == Game.WIN) {
-                    if (game.state == Game.PAUSED && btnUpdate.contains(x, y)) updater.checkManual();
-                    else if (btnMain.contains(x, y)) {
-                        if (game.state == Game.PAUSED) game.state = Game.PLAY;
-                        else game.newGame();
-                    } else if (btnSecond.contains(x, y)) {
-                        if (game.state == Game.PAUSED) game.newGame();
-                        else game.state = Game.MENU;
+                if (game.state == Game.CRAFT) {
+                    for (int i = 0; i < craftBtns.length; i++) if (craftBtns[i].contains(x, y)) {
+                        if (i == 4) game.state = Game.PLAY; else game.craft(i);
+                        break;
                     }
+                    return true;
+                }
+                if (game.state == Game.PAUSED) {
+                    for (int i = 0; i < menuBtns.length; i++) if (menuBtns[i].contains(x, y)) {
+                        if (i == 0) game.state = Game.PLAY;
+                        else if (i == 1) game.state = Game.CRAFT;
+                        else if (i == 2) { game.somOn = !game.somOn; game.som.setMuted(!game.somOn); game.save(); }
+                        else if (i == 3) { game.qualidade = game.qualidade == 1 ? 0 : 1; game.save();
+                            game.showToast(game.qualidade == 1 ? "Gráficos no alto ✨" : "Gráficos no baixo (mais leve)"); }
+                        else if (i == 4) updater.checkManual();
+                        else if (i == 5) game.newGame();
+                        else game.state = Game.MENU;
+                        break;
+                    }
+                    return true;
+                }
+                if (game.state == Game.OVER || game.state == Game.WIN) {
+                    if (btnMain.contains(x, y)) {
+                        if (game.state == Game.WIN) { game.state = Game.PLAY; game.showToast("Explore livremente! 🌴"); }
+                        else game.newGame();
+                    } else if (btnSecond.contains(x, y)) game.state = Game.MENU;
                     return true;
                 }
                 // Botões primeiro
@@ -264,6 +368,7 @@ public class HudView extends View {
                         else if (i == 2) game.eat();
                         else if (i == 3) game.drink();
                         else if (i == 4) { game.state = Game.PAUSED; game.save(); }
+                        else if (i == 5) { game.state = Game.CRAFT; }
                         return true;
                     }
                 }

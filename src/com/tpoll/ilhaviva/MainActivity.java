@@ -25,6 +25,8 @@ public class MainActivity extends Activity {
         root.addView(glView);
         root.addView(new HudView(this, game, updater));
         setContentView(root);
+        game.som.setMuted(!game.somOn);
+        game.som.start();
         updater.checkOnLaunch(); // em segundo plano, não trava o jogo
     }
 
@@ -37,11 +39,13 @@ public class MainActivity extends Activity {
             }
         }
         if (glView != null) glView.onPause();
+        if (game != null) game.som.stop();
     }
 
     @Override protected void onResume() {
         super.onResume();
         if (glView != null) glView.onResume();
+        if (game != null) { game.som.setMuted(!game.somOn); game.som.start(); }
         if (updater != null) updater.onResumeRetry();
     }
 

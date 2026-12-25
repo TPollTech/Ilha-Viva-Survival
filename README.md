@@ -4,7 +4,9 @@ Jogo survival 3D para celular (Android), em Java puro + OpenGL ES 2.0, sem bibli
 
 > Protótipo **original**, inspirado na exploração de ilhas do Pacífico. Não usa personagens, nomes ou assets de nenhuma franquia.
 
-Você é uma exploradora numa ilha deserta. Colete recursos, cuide da fome e da sede, monte sua fogueira, conserte a canoa e navegue até a segunda ilha para acender o sinal de resgate.
+Você é uma exploradora em ilhas desertas. Colete recursos, cuide da fome e da sede, monte fogueira e cabana, conserte a canoa, navegue entre **3 ilhas**, desvie de tubarões e tempestades e acenda o farol.
+
+📋 Veja o [checklist de melhorias](MELHORIAS.md) — o que já foi feito e o que vem depois.
 
 ## Como jogar
 
@@ -44,6 +46,8 @@ Você é uma exploradora numa ilha deserta. Colete recursos, cuide da fome e da 
 5. Navegue até a segunda ilha
 6. Pegue 3 conchas brilhantes
 7. Acenda o sinal na fogueira da ilha 2 🔥
+8. Navegue até a ilha do farol (nordeste) e pegue 3 cristais 💎
+9. Acenda o farol no topo da terceira ilha 🗼
 
 ## Baixar e instalar
 
@@ -92,11 +96,30 @@ Build manual, sem Gradle: `aapt2` + `javac` + `d8` + `zipalign` + `apksigner`.
 ## Limitações conhecidas / próximos passos
 
 - Gráficos **estilizados**, não realistas: realismo de verdade pediria Unity/Godot com modelos 3D, texturas e iluminação avançada
-- Sem inimigos/animais, sem multiplayer, uma única exploradora
-- Ideias: chuva/tempestade, tubarões na travessia, construir abrigo, mais ilhas, inventário visual, sons de verdade
+- Sem multiplayer, uma única exploradora
+- Próximas ideias no [MELHORIAS.md](MELHORIAS.md)
 
 > Nota: o ícone `res/drawable/ic_launcher.png` é um arquivo binário e não está neste repositório (o push usado aceita só texto UTF-8). Para compilar a partir daqui, gere um PNG simples nesse caminho ou troque o `android:icon` do manifest.
 
 ## v1.3
 - Corrigido o jogo fechando sozinho (concorrência entre thread de desenho e toque, som liberado com segurança, save saneado, diálogos de atualização protegidos).
 - Boneca nova com volume: rosto completo, cabelo longo com balanço, flor, colar de conchas, braços e pernas articulados (cotovelo/joelho) e animações suaves de andar, correr, pular, cortar, cavar, pescar e remar.
+
+## v1.4 — o jogo engrandeceu
+
+- **Terceira ilha (ilha do farol)**: pico com craterinha, pedras escuras, flores
+  vermelhas, cristais 💎 e farol com feixe de luz; a jornada continua depois do sinal
+- **Clima dinâmico**: sol, nublado, chuva e tempestade com vento, relâmpago,
+  trovão, canoa derivando e indicador no HUD
+- **Tubarões** circulando no mar fundo: batem na canoa se ficar por lá
+- **Construir (botão ⚒)**: folhas de palmeira 🍃 como recurso novo; tocha com
+  luz à noite, lança de pesca, **cabana** (recupera vida e protege da chuva)
+  e **rede** pra dormir e pular a noite
+- **Vida animal**: caranguejos andando e fugindo na praia, tartaruga nadando,
+  pássaros em círculos e peixe pulando
+- **Sons procedurais**: mar, vento, passos, splash, gaivota e trovão
+  (botão de som na pausa)
+- **Minimapa**, mochila e configurações (som/qualidade) na pausa, estrelas
+  à noite, pegadas na areia
+- Atualizador mais robusto: confere tamanho e validade do APK baixado e
+  tenta de novo sozinho se o download vier incompleto

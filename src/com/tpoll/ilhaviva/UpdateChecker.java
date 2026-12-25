@@ -17,6 +17,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.zip.ZipFile;
 import org.json.JSONObject;
 
 /**
@@ -84,12 +85,13 @@ public class UpdateChecker {
                     final String remoteName = json.optString("versionName", "");
                     final String apkUrl = json.optString("apkUrl", DEFAULT_APK_URL);
                     final String notes = json.optString("notes", "");
+                    final long remoteSize = json.optLong("size", 0);
                     final int localCode = localVersionCode();
                     activity.runOnUiThread(new Runnable() {
                         @Override public void run() {
                             if (remoteCode > localCode) {
                                 if (manual || !dismissedThisSession) {
-                                    showUpdateDialog(remoteName, notes, apkUrl);
+                                    showUpdateDialog(remoteName, notes, apkUrl, remoteSize);
                                 }
                             } else if (manual) {
                                 toast("Você já tem a versão mais nova. 🌴");
@@ -114,7 +116,7 @@ public class UpdateChecker {
         return !activity.isFinishing()
                 && !(android.os.Build.VERSION.SDK_INT >= 17 && activity.isDestroyed());
     }
-    private void showUpdateDialog(String versionName, String notes, final String apkUrl) {
+    private void showUpdateDialog(String versionName, String notes, final String apkUrl, final long expectedSize) {
         if (!alive()) return;
         synchronized (game) {
             if (game.state == Game.PLAY) { game.state = Game.PAUSED; game.save(); }
@@ -125,7 +127,7 @@ public class UpdateChecker {
                 .setTitle("Atualização do Ilha Viva")
                 .setMessage(msg)
                 .setPositiveButton("Atualizar agora", new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int w) { download(apkUrl); }
+                    @Override public void onClick(DialogInterface d, int w) { download(apkUrl, expectedSize); }
                 })
                 .setNegativeButton("Depois", new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
@@ -135,7 +137,7 @@ public class UpdateChecker {
                 .show();
     }
 
-    private void download(final String apkUrl) {
+    private void download(final String apkUrl, final long expectedSize) {
         if (!alive()) return;
         downloadCancelled = false;
         final TextView label = new TextView(activity);
@@ -154,12 +156,14 @@ public class UpdateChecker {
                 .show();
         new Thread(new Runnable() {
             @Override public void run() {
+                for (int tentativa = 1; tentativa <= 2; tentativa++) {
                 try {
                     File base = activity.getExternalFilesDir(null);
                     if (base == null) base = activity.getCacheDir();
                     File dir = new File(base, "updates");
                     if (!dir.exists()) dir.mkdirs();
                     final File out = new File(dir, "update.apk");
+                    if (out.exists()) out.delete();
                     HttpURLConnection conn = open(apkUrl);
                     int total = conn.getContentLength();
                     InputStream in = conn.getInputStream();
@@ -191,22 +195,63 @@ public class UpdateChecker {
                         }
                     }
                     fos.flush(); fos.close(); in.close(); conn.disconnect();
+                    // Conferir o download ANTES de instalar (evita "app não instalado")
+                    long esperado = expectedSize > 0 ? expectedSize : total;
+                    boolean tamanhoOk = esperado <= 0 || done == esperado;
+                    boolean apkOk = tamanhoOk && isValidApk(out);
+                    if (!apkOk) {
+                        out.delete();
+                        if (tentativa == 1 && !downloadCancelled) {
+                            activity.runOnUiThread(new Runnable() {
+                                @Override public void run() {
+                                    label.setText("Download veio incompleto. Tentando de novo...");
+                                }
+                            });
+                            continue;
+                        }
+                        activity.runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                dialog.dismiss();
+                                toast("O download veio incompleto. Confere a internet e tenta de novo.");
+                            }
+                        });
+                        return;
+                    }
                     activity.runOnUiThread(new Runnable() {
                         @Override public void run() {
                             dialog.dismiss();
                             install(out);
                         }
                     });
+                    return;
                 } catch (Exception e) {
+                    if (tentativa == 1 && !downloadCancelled) continue;
                     activity.runOnUiThread(new Runnable() {
                         @Override public void run() {
                             dialog.dismiss();
-                            toast("Não consegui baixar a atualização. Tenta de novo depois.");
+                            toast("Não consegui baixar a atualização. Confere a internet e tenta de novo.");
                         }
                     });
+                    return;
+                }
                 }
             }
         }).start();
+    }
+
+    /** APK válido = zip com manifest e código dentro, tamanho razoável. */
+    private boolean isValidApk(File f) {
+        ZipFile zip = null;
+        try {
+            if (f == null || !f.exists() || f.length() < 20000) return false;
+            zip = new ZipFile(f);
+            return zip.getEntry("AndroidManifest.xml") != null
+                    && zip.getEntry("classes.dex") != null;
+        } catch (Exception e) {
+            return false;
+        } finally {
+            if (zip != null) try { zip.close(); } catch (Exception e) { }
+        }
     }
 
     private void install(File apk) {

@@ -24,7 +24,7 @@ public class Renderer implements GLSurfaceView.Renderer {
             model = new float[16], mvp = new float[16], tmp = new float[16],
             baseM = new float[16], localM = new float[16];
     private final float[] tgtReuse = new float[2];
-    private Mesh terrain, grassMesh, water, cube, sphere, cone;
+    private Mesh terrain, grassMesh, water, cube, sphere, cone, starMesh;
     private java.util.List<Mesh> palmMeshes, rocksMeshes; // 1 mesh por palmeira (pra poder cair)
     private long lastNs = 0;
     private float time = 0f;
@@ -122,7 +122,7 @@ public class Renderer implements GLSurfaceView.Renderer {
         " float wave = sin(vWorld.x * 0.9 + uTime * 2.0) * sin(vWorld.z * 0.8 - uTime * 1.6);\n" +
         " float sparkle = smoothstep(0.86, 1.0, wave) * 0.55;\n" +
         " vec3 deep = vec3(0.02, 0.32, 0.52); vec3 shallow = vec3(0.15, 0.72, 0.78);\n" +
-        " float shore = 1.0 - smoothstep(12.0, 34.0, min(length(vWorld.xz), length(vWorld.xz - vec2(0.0,-130.0))));\n" +
+        " float shore = 1.0 - smoothstep(12.0, 34.0, min(min(length(vWorld.xz), length(vWorld.xz - vec2(0.0,-130.0))), length(vWorld.xz - vec2(58.0,-198.0))));\n" +
         " vec3 col = mix(deep, shallow, shore * 0.75 + wave * 0.08) * uTint;\n" +
         " col += vec3(1.0, 0.97, 0.88) * sparkle * max(uSunDir.y, 0.0);\n" +
         " float dist = length(uCamPos - vWorld);\n" +
@@ -178,6 +178,7 @@ public class Renderer implements GLSurfaceView.Renderer {
         cube = buildCube();
         sphere = buildSphere(10, 8);
         cone = buildCone();
+        starMesh = buildStars();
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
         lastNs = System.nanoTime();
     }
@@ -191,7 +192,7 @@ public class Renderer implements GLSurfaceView.Renderer {
     // ---------- geometria estática ----------
     private Mesh buildTerrain() {
         Builder b = new Builder();
-        float x0 = -48, x1 = 48, z0 = -168, z1 = 48, step = 3f;
+        float x0 = -72, x1 = 96, z0 = -238, z1 = 48, step = 3f;
         int nx = (int) ((x1 - x0) / step), nz = (int) ((z1 - z0) / step);
         Random r = new Random(3);
         float[][] noise = new float[nx + 1][nz + 1];
@@ -203,17 +204,25 @@ public class Renderer implements GLSurfaceView.Renderer {
             float[] p3 = {xb, Game.terrainHeight(xb, zb), zb};
             float[] p4 = {xa, Game.terrainHeight(xa, zb), zb};
             float h = (p1[1] + p3[1]) / 2f;
-            float[] c = terrainColor(h, noise[i][j]);
+            float[] c = terrainColor(h, noise[i][j], (xa+xb)/2f, (za+zb)/2f);
             b.quad(p1, p4, p3, p2, c[0], c[1], c[2]);
         }
         return b.build();
     }
-    private float[] terrainColor(float h, float n) {
+    private float[] terrainColor(float h, float n, float x, float z) {
+        float d3 = Game.dist(x, z, Game.ISLE3_X, Game.ISLE3_Z);
+        if (d3 < 26f) { // ilha do farol: pedra escura e flores vermelhas no alto
+            if (h < -0.5f) return new float[]{0.42f + n, 0.38f + n, 0.34f};
+            if (h < 0.35f) return new float[]{0.82f, 0.70f + n, 0.52f};
+            if (h < 1.4f) return new float[]{0.38f + n, 0.52f, 0.30f};
+            if (h < 3.4f) return new float[]{0.34f, 0.32f + n, 0.34f};
+            return new float[]{0.24f, 0.22f + n, 0.26f};
+        }
         if (h < -0.5f) return new float[]{0.55f + n, 0.48f + n, 0.32f};
-        if (h < 0.35f) return new float[]{0.93f, 0.82f + n, 0.58f};          // areia
-        if (h < 1.1f) return new float[]{0.55f + n, 0.72f, 0.34f};           // grama clara
-        if (h < 2.6f) return new float[]{0.24f, 0.58f + n, 0.28f};           // grama
-        return new float[]{0.16f, 0.46f + n, 0.24f};                          // topo
+        if (h < 0.35f) return new float[]{0.93f, 0.82f + n, 0.58f};
+        if (h < 1.1f) return new float[]{0.55f + n, 0.72f, 0.34f};
+        if (h < 2.6f) return new float[]{0.24f, 0.58f + n, 0.28f};
+        return new float[]{0.16f, 0.46f + n, 0.24f};
     }
 
     /** Uma mesh por palmeira, em coordenadas locais (base na origem) — assim ela pode tombar. */
@@ -372,10 +381,12 @@ public class Renderer implements GLSurfaceView.Renderer {
     private Mesh buildGrass() {
         Builder b = new Builder();
         Random r = new Random(23);
-        for (int i = 0; i < 520; i++) {
-            float island = r.nextFloat() < 0.68f ? 0f : Game.ISLE2_Z;
-            float a = r.nextFloat() * 6.283f, d = r.nextFloat() * (island == 0 ? 23f : 16f);
-            float x = (float) Math.cos(a) * d, z = island + (float) Math.sin(a) * d;
+        for (int i = 0; i < 760; i++) {
+            float pick = r.nextFloat();
+            float cx = pick < 0.55f ? 0f : pick < 0.8f ? 0f : Game.ISLE3_X;
+            float island = pick < 0.55f ? 0f : pick < 0.8f ? Game.ISLE2_Z : Game.ISLE3_Z;
+            float a = r.nextFloat() * 6.283f, d = r.nextFloat() * (island == 0 ? 23f : 17f);
+            float x = cx + (float) Math.cos(a) * d, z = island + (float) Math.sin(a) * d;
             float h = Game.terrainHeight(x, z);
             if (h < 0.45f) continue;
             float s = 0.35f + r.nextFloat() * 0.4f;
@@ -387,15 +398,18 @@ public class Renderer implements GLSurfaceView.Renderer {
                 b.triShape(new float[]{x - dx, h, z - dz}, new float[]{x, h + s, z},
                         new float[]{x + dx, h, z + dz}, 0.2f, g, 0.26f);
             }
-            if (r.nextFloat() < 0.06f) // florzinha
-                addSphereAt(b, x, h + s * 0.85f, z, 0.11f, 0.95f, 0.45f, 0.6f);
+            if (r.nextFloat() < 0.10f) { // florzinha (vermelha na ilha 3)
+                boolean ilha3 = Game.dist(x, z, Game.ISLE3_X, Game.ISLE3_Z) < 26f;
+                addSphereAt(b, x, h + s * 0.85f, z, 0.12f,
+                        ilha3 ? 0.95f : 0.95f, ilha3 ? 0.22f : 0.45f, ilha3 ? 0.25f : 0.6f);
+            }
         }
         return b.build();
     }
 
     private Mesh buildWater() {
         Builder b = new Builder();
-        float x0 = -190, x1 = 190, z0 = -300, z1 = 150, step = 12f;
+        float x0 = -210, x1 = 230, z0 = -360, z1 = 150, step = 12f;
         for (float x = x0; x < x1; x += step) for (float z = z0; z < z1; z += step) {
             b.quad(new float[]{x, 0, z}, new float[]{x, 0, z + step},
                     new float[]{x + step, 0, z + step}, new float[]{x + step, 0, z}, 1, 1, 1);
@@ -455,8 +469,8 @@ public class Renderer implements GLSurfaceView.Renderer {
         float day = clamp01(sunY * 1.6f + 0.25f);
         float dusk = clamp01(1f - Math.abs(sunY) * 3.2f);
         // céu: noite -> dia, com toque laranja no entardecer
-        sky[0] = lerp(0.03f, 0.36f, day) + dusk * 0.45f;
-        sky[1] = lerp(0.05f, 0.66f, day) + dusk * 0.18f;
+        sky[0] = lerp(0.03f, 0.36f, day) + dusk * 0.62f;
+        sky[1] = lerp(0.05f, 0.66f, day) + dusk * 0.26f;
         sky[2] = lerp(0.14f, 0.92f, day) - dusk * 0.1f;
         fog[0] = lerp(0.05f, 0.62f, day) + dusk * 0.3f;
         fog[1] = lerp(0.08f, 0.78f, day) + dusk * 0.12f;
@@ -465,6 +479,19 @@ public class Renderer implements GLSurfaceView.Renderer {
         tint[1] = lerp(0.36f, 1f, day);
         tint[2] = lerp(0.55f, 1f, day);
         ambient = lerp(0.34f, 0.52f, day);
+        float storm = game.chuva; // chuva/tempestade escurece tudo
+        float dim = 1f - storm * 0.45f;
+        sky[0] = sky[0] * dim + storm * 0.16f; sky[1] = sky[1] * dim + storm * 0.18f;
+        sky[2] = sky[2] * dim + storm * 0.20f;
+        fog[0] = fog[0] * dim + storm * 0.22f; fog[1] = fog[1] * dim + storm * 0.24f;
+        fog[2] = fog[2] * dim + storm * 0.26f;
+        tint[0] *= (1f - storm * 0.28f); tint[1] *= (1f - storm * 0.24f); tint[2] *= (1f - storm * 0.12f);
+        ambient *= (1f - storm * 0.25f);
+        if (game.relampagoT > 0) { // clarão do relâmpago
+            float fl = Math.min(1f, game.relampagoT / 0.16f) * 0.85f;
+            sky[0] += fl; sky[1] += fl; sky[2] += fl;
+            tint[0] += fl * 0.7f; tint[1] += fl * 0.7f; tint[2] += fl * 0.8f;
+        }
     }
     private float clamp01(float v) { return Math.max(0, Math.min(1, v)); }
     private float lerp(float a, float b, float t) { return a + (b - a) * t; }
@@ -523,7 +550,7 @@ public class Renderer implements GLSurfaceView.Renderer {
         GLES20.glUniform3f(uLightDir, sunX, Math.max(0.12f, sunY), sunZ);
         GLES20.glUniform1f(uAmbient, ambient);
         GLES20.glUniform3f(uFogColor, fog[0], fog[1], fog[2]);
-        GLES20.glUniform1f(uFogDensity, 0.0042f);
+        GLES20.glUniform1f(uFogDensity, 0.0042f + game.chuva * 0.006f);
         GLES20.glUniform3f(uCamPos, camX, camY, camZ);
         GLES20.glUniform3f(uTint, tint[0], tint[1], tint[2]);
         GLES20.glUniform1f(uAlpha, 1f);
@@ -535,6 +562,10 @@ public class Renderer implements GLSurfaceView.Renderer {
             fxp = game.signalX; fzp = game.signalZ; fyp = Game.terrainHeight(fxp, fzp) + 1.4f;
             fireI = 0.8f + night * 1.8f;
         }
+        if (game.tochaAcesa && night > 0.25f) { // tocha na mão ilumina ao redor
+            fxp = game.px; fyp = game.py + 1.8f; fzp = game.pz;
+            fireI = Math.max(fireI, 1.5f + (float) Math.sin(time * 12f) * 0.2f);
+        }
         GLES20.glUniform3f(uFirePos, fxp, fyp, fzp);
         GLES20.glUniform1f(uFireI, fireI);
 
@@ -542,11 +573,14 @@ public class Renderer implements GLSurfaceView.Renderer {
         drawPalms();
         for (Mesh m : rocksMeshes) drawMesh(m, identity());
         GLES20.glDisable(GLES20.GL_CULL_FACE);
-        drawMesh(grassMesh, identity());
+        drawMeshCount(grassMesh, identity(), game.qualidade == 0 ? grassMesh.count / 2 : grassMesh.count);
         drawSunMoonClouds();
         drawItems();
         drawDigSpots();
         drawDrops();
+        drawShelter();
+        drawAnimals();
+        drawFootprints();
         drawCanoe();
         drawFires();
         if (game.state != Game.MENU) drawPlayer();
@@ -563,7 +597,7 @@ public class Renderer implements GLSurfaceView.Renderer {
         GLES20.glUniform1f(wTime, time);
         GLES20.glUniform3f(wCamPos, camX, camY, camZ);
         GLES20.glUniform3f(wFogColor, fog[0], fog[1], fog[2]);
-        GLES20.glUniform1f(wFogDensity, 0.0042f);
+        GLES20.glUniform1f(wFogDensity, 0.0042f + game.chuva * 0.006f);
         GLES20.glUniform3f(wSunDir, sunX, sunY, sunZ);
         GLES20.glUniform3f(wTint, tint[0], tint[1], tint[2]);
         water.vb.position(0);
@@ -599,6 +633,40 @@ public class Renderer implements GLSurfaceView.Renderer {
     }
 
     /** Desenha um primitivo colorido (cube/sphere/cone) com posição/rotação/escala. */
+    private void drawMeshCount(Mesh m, float[] modelM, int count) {
+        if (m == null || prog == 0) return;
+        Matrix.multiplyMM(mvp, 0, vp, 0, modelM, 0);
+        GLES20.glUniformMatrix4fv(uMVP, 1, false, mvp, 0);
+        GLES20.glUniformMatrix4fv(uModel, 1, false, modelM, 0);
+        m.vb.position(0);
+        GLES20.glEnableVertexAttribArray(aPos);
+        GLES20.glVertexAttribPointer(aPos, 3, GLES20.GL_FLOAT, false, 36, m.vb);
+        m.vb.position(3);
+        GLES20.glEnableVertexAttribArray(aNor);
+        GLES20.glVertexAttribPointer(aNor, 3, GLES20.GL_FLOAT, false, 36, m.vb);
+        m.vb.position(6);
+        GLES20.glEnableVertexAttribArray(aCol);
+        GLES20.glVertexAttribPointer(aCol, 3, GLES20.GL_FLOAT, false, 36, m.vb);
+        GLES20.glDrawElements(GLES20.GL_TRIANGLES, Math.min(count, m.count), GLES20.GL_UNSIGNED_SHORT, m.ib);
+        GLES20.glDisableVertexAttribArray(aPos);
+        GLES20.glDisableVertexAttribArray(aNor);
+        GLES20.glDisableVertexAttribArray(aCol);
+    }
+
+    private Mesh buildStars() {
+        Builder b = new Builder();
+        Random r = new Random(77);
+        for (int i = 0; i < 260; i++) {
+            float a = r.nextFloat() * 6.283f, el = 0.25f + r.nextFloat() * 1.2f;
+            float x = (float) (Math.cos(a) * Math.cos(el)) * 300f;
+            float y = (float) Math.sin(el) * 300f;
+            float z = (float) (Math.sin(a) * Math.cos(el)) * 300f;
+            float s = 0.9f + r.nextFloat() * 1.4f;
+            b.triShape(new float[]{x - s, y, z}, new float[]{x, y + s, z}, new float[]{x + s, y, z}, 1f, 1f, 1f);
+        }
+        return b.build();
+    }
+
     private void drawPrim(Mesh m, float x, float y, float z, float sx, float sy, float sz,
                           float rotY, float rotX, float r, float g, float b) {
         // cor via tint temporário: multiplica vértice branco
@@ -613,6 +681,19 @@ public class Renderer implements GLSurfaceView.Renderer {
     }
 
     private void drawSunMoonClouds() {
+        float nightF = 1f - clamp01(sunY * 1.6f + 0.25f);
+        if (nightF > 0.35f && starMesh != null) {
+            GLES20.glEnable(GLES20.GL_BLEND);
+            GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+            GLES20.glUniform1f(uAlpha, (nightF - 0.35f) / 0.65f * (1f - game.chuva * 0.9f));
+            Matrix.setIdentityM(model, 0);
+            Matrix.translateM(model, 0, camX, 0, camZ);
+            GLES20.glUniform3f(uTint, 1.2f, 1.2f, 1.25f);
+            drawMesh(starMesh, model);
+            GLES20.glUniform3f(uTint, tint[0], tint[1], tint[2]);
+            GLES20.glUniform1f(uAlpha, 1f);
+            GLES20.glDisable(GLES20.GL_BLEND);
+        }
         // Sol / lua
         float sx = camX + sunX * 260f, sy = Math.max(-30f, sunY * 260f), sz = camZ + sunZ * 260f - 120f;
         if (sunY > -0.12f) drawPrim(sphere, sx, sy + 30f, sz, 26, 26, 26, 0, 0, 1.35f, 1.2f, 0.75f);
@@ -623,7 +704,8 @@ public class Renderer implements GLSurfaceView.Renderer {
             float cz = -40f - i * 22f;
             float cy = 42f + (i % 3) * 7f;
             float s = 9f + (i % 4) * 3f;
-            drawPrim(sphere, cx, cy, cz, s * 1.9f, s * 0.42f, s, 0, 0, 1.05f, 1.05f, 1.08f);
+            float cl = 1.05f - game.chuva * 0.55f;
+            drawPrim(sphere, cx, cy, cz, s * 1.9f, s * 0.42f, s, 0, 0, cl, cl, cl + 0.03f);
             drawPrim(sphere, cx + s * 0.7f, cy + 1.2f, cz + 2f, s * 1.2f, s * 0.38f, s * 0.8f, 0, 0, 1.0f, 1.0f, 1.04f);
         }
     }
@@ -645,6 +727,16 @@ public class Renderer implements GLSurfaceView.Renderer {
                     1.1f * glow, 0.8f * glow, 0.95f * glow);
             drawPrim(cone, it.x, y + 0.95f + bob, it.z, 0.5f, 0.55f, 0.5f, time * 1.6f + it.fase, 0,
                     1.15f * glow, 0.9f * glow, 0.55f * glow);
+        }
+        for (Game.Item it : game.crystals) {
+            if (!it.ativo) continue;
+            float y = Game.terrainHeight(it.x, it.z);
+            float bob = (float) Math.sin(time * 2.8f + it.fase) * 0.15f;
+            float glow = 1.2f + (float) Math.sin(time * 5f + it.fase) * 0.4f;
+            drawPrim(cone, it.x, y + 0.9f + bob, it.z, 0.75f, 1.6f, 0.75f, time * 1.8f + it.fase, 0,
+                    0.45f * glow, 0.85f * glow, 1.25f * glow);
+            drawPrim(cone, it.x + 0.4f, y + 0.6f + bob, it.z + 0.2f, 0.45f, 1.0f, 0.45f, -time * 2.2f, 0.3f,
+                    0.7f * glow, 0.5f * glow, 1.2f * glow);
         }
         // Marcador do objetivo (feixe de luz suave)
         float[] tgt = objectiveTarget();
@@ -671,8 +763,147 @@ public class Renderer implements GLSurfaceView.Renderer {
                 for (Game.Item it : game.shells) if (it.ativo) { tgtReuse[0]=it.x; tgtReuse[1]=it.z; return tgtReuse; }
                 return null;
             case 6: tgtReuse[0]=game.signalX; tgtReuse[1]=game.signalZ; return tgtReuse;
+            case 7:
+                for (Game.Item it : game.crystals) if (it.ativo) { tgtReuse[0]=it.x; tgtReuse[1]=it.z; return tgtReuse; }
+                tgtReuse[0]=Game.ISLE3_X; tgtReuse[1]=Game.ISLE3_Z; return tgtReuse;
+            case 8: tgtReuse[0]=game.farolX; tgtReuse[1]=game.farolZ; return tgtReuse;
             default: return null;
         }
+    }
+
+    private void drawShelter() {
+        // Cabana perto da fogueira
+        if (game.cabanaPronta) {
+            float x = game.cabanaX, z = game.cabanaZ, y = Game.terrainHeight(x, z);
+            for (int i = -1; i <= 1; i += 2) {
+                drawPrim(cube, x + i * 1.5f, y + 1.1f, z - 1.3f, 0.24f, 2.2f, 0.24f, 0, 0, 0.5f, 0.36f, 0.2f);
+                drawPrim(cube, x + i * 1.5f, y + 1.1f, z + 1.3f, 0.24f, 2.2f, 0.24f, 0, 0, 0.5f, 0.36f, 0.2f);
+                drawPrim(cube, x + i * 1.62f, y + 1.0f, z, 0.14f, 2.0f, 2.7f, 0, 0, 0.72f, 0.58f, 0.34f);
+            }
+            drawPrim(cube, x, y + 1.0f, z - 1.42f, 3.2f, 2.0f, 0.14f, 0, 0, 0.76f, 0.62f, 0.36f);
+            // telhado de folhas (duas águas)
+            drawPrim(cube, x - 0.95f, y + 2.55f, z, 2.5f, 0.18f, 3.5f, 0, 0, 0.30f, 0.58f, 0.26f);
+            Matrix.setIdentityM(model, 0); // (rotação do telhado via prim abaixo)
+            drawPrim(cube, x + 0.95f, y + 2.55f, z, 2.5f, 0.18f, 3.5f, 0, 0, 0.26f, 0.52f, 0.23f);
+            drawPrim(cube, x, y + 0.35f, z + 0.4f, 1.6f, 0.35f, 1.1f, 0, 0, 0.88f, 0.45f, 0.30f); // tapete/cama
+        } else {
+            // marca onde a cabana vai ficar
+            float y = Game.terrainHeight(game.cabanaX, game.cabanaZ);
+            drawPrim(sphere, game.cabanaX, y + 0.08f, game.cabanaZ, 3.6f, 0.14f, 3.2f, 0, 0, 0.85f, 0.72f, 0.45f);
+        }
+        // Rede entre palmeiras
+        if (game.redePronta) {
+            float x = game.redeX, z = game.redeZ, y = Game.terrainHeight(x, z);
+            float sway = (float) Math.sin(time * 1.3f) * 0.06f;
+            drawPrim(cube, x - 1.6f, y + 1.0f, z, 0.22f, 2.0f, 0.22f, 0, 0.18f, 0.5f, 0.36f, 0.2f);
+            drawPrim(cube, x + 1.6f, y + 1.0f, z, 0.22f, 2.0f, 0.22f, 0, -0.18f, 0.5f, 0.36f, 0.2f);
+            drawPrim(cube, x, y + 0.95f + sway, z, 3.0f, 0.14f, 1.15f, 0, sway, 0.95f, 0.55f, 0.30f);
+            drawPrim(cube, x, y + 1.02f + sway, z, 3.0f, 0.10f, 0.5f, 0, sway, 0.98f, 0.80f, 0.45f);
+        }
+        // Farol no topo da ilha 3
+        {
+            float x = game.farolX, z = game.farolZ, y = Game.terrainHeight(x, z);
+            for (int i = 0; i < 4; i++) {
+                float r = i % 2 == 0 ? 0.95f : 0.82f;
+                drawPrim(cube, x, y + 0.8f + i * 1.55f, z, 1.7f, 1.55f, 1.7f, i * 0.2f, 0,
+                        r, i % 2 == 0 ? 0.92f : 0.30f, i % 2 == 0 ? 0.88f : 0.28f);
+            }
+            drawPrim(cube, x, y + 7.0f, z, 1.25f, 1.1f, 1.25f, 0, 0, 0.25f, 0.25f, 0.30f);
+            boolean aceso = game.objetivo >= 9;
+            float glow = aceso ? 1.5f : 0.55f + (float) Math.sin(time * 2.5f) * 0.15f;
+            drawPrim(sphere, x, y + 7.0f, z, 0.85f, 0.85f, 0.85f, 0, 0, 1.3f * glow, 1.1f * glow, 0.55f * glow);
+            drawPrim(cone, x, y + 7.95f, z, 1.7f, 1.1f, 1.7f, 0, 0, 0.75f, 0.25f, 0.22f);
+            if (aceso) { // feixe girando
+                float a = time * 0.7f;
+                GLES20.glEnable(GLES20.GL_BLEND);
+                GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+                GLES20.glUniform1f(uAlpha, 0.20f);
+                drawPrim(cube, x + (float) Math.cos(a) * 14f, y + 7.0f, z + (float) Math.sin(a) * 14f,
+                        26f, 1.1f, 2.2f, -a, 0, 1.3f, 1.15f, 0.6f);
+                GLES20.glUniform1f(uAlpha, 1f);
+                GLES20.glDisable(GLES20.GL_BLEND);
+            }
+        }
+    }
+
+    private void drawAnimals() {
+        // Caranguejos
+        for (Game.Crab cb : game.crabs) {
+            float y = Math.max(Game.terrainHeight(cb.x, cb.z), -0.05f);
+            float wig = (float) Math.sin(time * 14f + cb.x) * 0.05f;
+            drawPrim(sphere, cb.x, y + 0.22f, cb.z, 0.62f, 0.36f, 0.5f, cb.dir, 0, 0.92f, 0.38f, 0.22f);
+            float fx = (float) Math.sin(cb.dir), fz = (float) Math.cos(cb.dir);
+            float rx = fz, rz = -fx;
+            drawPrim(sphere, cb.x + fx * 0.34f + rx * 0.34f, y + 0.28f + wig, cb.z + fz * 0.34f + rz * 0.34f,
+                    0.3f, 0.24f, 0.3f, 0, 0, 0.98f, 0.48f, 0.28f);
+            drawPrim(sphere, cb.x + fx * 0.34f - rx * 0.34f, y + 0.28f - wig, cb.z + fz * 0.34f - rz * 0.34f,
+                    0.3f, 0.24f, 0.3f, 0, 0, 0.98f, 0.48f, 0.28f);
+            for (int i = -1; i <= 1; i++) {
+                drawPrim(cube, cb.x + rx * 0.42f + fx * i * 0.22f, y + 0.12f, cb.z + rz * 0.42f + fz * i * 0.22f,
+                        0.5f, 0.08f, 0.08f, cb.dir + 1.57f, 0.4f, 0.85f, 0.34f, 0.2f);
+                drawPrim(cube, cb.x - rx * 0.42f + fx * i * 0.22f, y + 0.12f, cb.z - rz * 0.42f + fz * i * 0.22f,
+                        0.5f, 0.08f, 0.08f, cb.dir + 1.57f, -0.4f, 0.85f, 0.34f, 0.2f);
+            }
+        }
+        // Tubarões: barbatana + corpo sob a água
+        for (Game.Shark sh : game.sharks) {
+            float dir = (float) Math.atan2(sh.cx - sh.x, sh.cz - sh.z);
+            float bob = (float) Math.sin(time * 2.2f + sh.ang * 3f) * 0.08f;
+            drawPrim(cone, sh.x, 0.42f + bob, sh.z, 0.55f, 1.05f, 0.95f, dir, 0.25f, 0.32f, 0.38f, 0.45f);
+            drawPrim(sphere, sh.x, -0.25f, sh.z, 1.1f, 0.8f, 3.4f, dir, 0, 0.30f, 0.38f, 0.46f);
+            drawPrim(cone, sh.x - (float) Math.sin(dir) * 1.9f, 0.15f, sh.z - (float) Math.cos(dir) * 1.9f,
+                    0.9f, 0.8f, 0.5f, dir, 0, 0.32f, 0.38f, 0.45f);
+        }
+        // Tartaruga nadando perto da praia
+        {
+            float a = time * 0.11f;
+            float x = (float) Math.cos(a) * 30f, z = (float) Math.sin(a) * 30f;
+            float dir = a + 1.57f;
+            float bob = (float) Math.sin(time * 1.8f) * 0.07f;
+            drawPrim(sphere, x, 0.02f + bob, z, 1.5f, 0.55f, 1.9f, -dir, 0, 0.30f, 0.55f, 0.35f);
+            drawPrim(sphere, x + (float) Math.sin(-dir) * 1.15f, 0.22f + bob, z + (float) Math.cos(-dir) * 1.15f,
+                    0.5f, 0.45f, 0.5f, 0, 0, 0.45f, 0.68f, 0.42f);
+            float flap = (float) Math.sin(time * 3.2f) * 0.35f;
+            for (int sg = -1; sg <= 1; sg += 2)
+                drawPrim(cube, x + sg * 0.95f, -0.05f + bob, z, 0.85f, 0.12f, 0.45f, -dir, sg * flap,
+                        0.38f, 0.62f, 0.40f);
+        }
+        // Pássaros em círculos
+        for (int i = 0; i < 6; i++) {
+            float a = time * (0.22f + i * 0.02f) + i * 1.05f;
+            float cx = (i % 3 - 1) * 18f, cz = -20f - i * 16f;
+            float x = cx + (float) Math.cos(a) * (13f + i * 2f);
+            float z = cz + (float) Math.sin(a) * (13f + i * 2f);
+            float y = 17f + (i % 3) * 3.5f + (float) Math.sin(time * 1.7f + i) * 0.8f;
+            float flap = (float) Math.sin(time * 9f + i * 2f) * 0.65f;
+            drawPrim(sphere, x, y, z, 0.5f, 0.38f, 0.95f, -a, 0, 0.96f, 0.96f, 0.98f);
+            drawPrim(cube, x - 0.85f, y + flap * 0.4f, z, 1.5f, 0.07f, 0.55f, -a, flap, 0.92f, 0.92f, 0.95f);
+            drawPrim(cube, x + 0.85f, y + flap * 0.4f, z, 1.5f, 0.07f, 0.55f, -a, -flap, 0.92f, 0.92f, 0.95f);
+            drawPrim(cone, x, y, z + 0.62f, 0.22f, 0.4f, 0.22f, 0, 1.57f, 0.98f, 0.62f, 0.2f);
+        }
+        // Peixe pulando de vez em quando
+        {
+            float cycle = (time % 9f);
+            if (cycle < 1.1f) {
+                float t = cycle / 1.1f;
+                float x = 16f + (float) Math.sin(time * 0.13f) * 8f, z = -34f;
+                float y = (float) Math.sin(t * Math.PI) * 1.7f;
+                drawPrim(sphere, x, y, z, 0.42f, 0.5f, 1.15f, 0.6f, (t - 0.5f) * 1.6f, 0.55f, 0.8f, 0.95f);
+                drawPrim(cone, x, y, z - 0.75f, 0.55f, 0.6f, 0.3f, 0, -1.57f, 0.4f, 0.7f, 0.9f);
+            }
+        }
+    }
+
+    private void drawFootprints() {
+        GLES20.glEnable(GLES20.GL_BLEND);
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+        for (Game.Foot f : game.footprints) {
+            float y = Game.terrainHeight(f.x, f.z);
+            GLES20.glUniform1f(uAlpha, Math.min(0.4f, f.life / 14f * 0.4f));
+            drawPrim(sphere, f.x, y + 0.04f, f.z, 0.34f, 0.06f, 0.52f, f.rot, 0, 0.55f, 0.42f, 0.26f);
+        }
+        GLES20.glUniform1f(uAlpha, 1f);
+        GLES20.glDisable(GLES20.GL_BLEND);
     }
 
     private void drawCanoe() {
@@ -851,6 +1082,7 @@ public class Renderer implements GLSurfaceView.Renderer {
         for (int sgn = -1; sgn <= 1; sgn += 2) {
             float shoulder, elbow;
             boolean tool = false;
+            boolean torchHand = game.tochaAcesa && sgn > 0 && game.animTipo == 0;
             if (game.animTipo == 1) {           // cortar: sobe e desce com força
                 float golpe = (float) Math.sin(animP * Math.PI * 1.15f);
                 shoulder = -2.0f * golpe + 0.85f * animSin;
@@ -881,6 +1113,12 @@ public class Renderer implements GLSurfaceView.Renderer {
             limb(jnt[0], jnt[1], jnt[2], shoulder + elbow, roll * 0.7f, 0.32f, 0.145f, SKIN_R, SKIN_G, SKIN_B, jnt2);
             part(sphere, jnt2[0], jnt2[1], jnt2[2], 0.20f, 0.22f, 0.20f,
                     SKIN_R * 1.05f, SKIN_G * 1.05f, SKIN_B * 1.05f); // mão
+            if (torchHand) { // tocha acesa na mão
+                part(cube, jnt2[0], jnt2[1] + 0.28f, jnt2[2] + 0.05f, 0.5f, 0.62f, 0.09f, 0.50f, 0.36f, 0.20f);
+                float fl = 1f + (float) Math.sin(time * 14f) * 0.18f;
+                part(cone, jnt2[0], jnt2[1] + 0.72f, jnt2[2] + 0.05f, 0.34f * fl, 0.62f * fl, 0.34f * fl, 1.3f, 0.55f, 0.16f);
+                part(cone, jnt2[0], jnt2[1] + 0.78f, jnt2[2] + 0.05f, 0.19f * fl, 0.42f * fl, 0.19f * fl, 1.4f, 0.95f, 0.45f);
+            }
             if (tool) { // machadinha/pá de pedra
                 part(cube, jnt2[0], jnt2[1] + 0.16f, jnt2[2] + 0.10f, -shoulder * 0.6f, 0,
                         0, 0, 0, 0.09f, 0.80f, 0.09f, 0.50f, 0.36f, 0.20f);
