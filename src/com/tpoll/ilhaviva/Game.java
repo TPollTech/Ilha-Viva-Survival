@@ -27,6 +27,7 @@ public class Game {
     // Sobrevivência
     public float vida = 100f, fome = 82f, sede = 78f;
     public int cocos = 0, madeira = 0, peixeCru = 0, peixeCozido = 0, conchas = 0;
+    public int caranguejos = 0, garrafas = 0;
     public int totalCocosPegos = 0;
 
     // Progresso
@@ -37,6 +38,11 @@ public class Game {
     public String toast = "";
     public float toastT = 0f;
     public String prompt = "";
+    public String banner = ""; public float bannerT = 0f;
+    public float pulseT = 0f; // pulso da mochila no HUD ao pegar item
+    // Animação de ação: 0 nenhuma 1 cortar 2 cavar 3 pegar 4 pescar
+    public int animTipo = 0; public float animT = 0f, animDur = 0.45f;
+    public boolean correndo = false;
     public int contexto = 0; // 0 nenhum 1 coco 2 palmeira 3 fogueira 4 canoa 5 pescar 6 sinal 7 desembarcar
     public float shakeT = 0f;
 
@@ -47,9 +53,13 @@ public class Game {
     // Entradas (preenchidas pelo HUD)
     public float joyX = 0f, joyY = 0f;
 
-    public static class Palm { public float x, z, h, lean, rot; public int hp = 3; public float regrow = 0f, shake = 0f; }
+    public static class Palm { public float x, z, h, lean, rot; public int hp = 3; public float regrow = 0f, shake = 0f;
+        public int estado = 0; // 0 em pé 1 caindo 2 caída 3 brotando
+        public float fallT = 0f, fallDx = 1f, fallDz = 0f, fallAngle = 0f, sprout = 1f; }
     public static class Rock { public float x, z, s, rot; }
     public static class Item { public float x, z; public boolean ativo = true; public float respawn = 0f; public float fase; }
+    public static class Drop { public float x, z; public int tipo; public float fase, pop = 0f; } // 0 coco 1 tronco
+    public static class DigSpot { public float x, z; public boolean ativo = true; public float respawn = 0f; public int progresso = 0; public float fase; }
     public static class Particle { public float x,y,z,vx,vy,vz,life,maxLife,r,g,b,size,grav; }
 
     public final List<Palm> palms = new ArrayList<Palm>();
@@ -57,13 +67,15 @@ public class Game {
     public final List<Item> coconutItems = new ArrayList<Item>();
     public final List<Item> shells = new ArrayList<Item>();
     public final List<Particle> particles = new ArrayList<Particle>();
+    public final List<Drop> drops = new ArrayList<Drop>();
+    public final List<DigSpot> digSpots = new ArrayList<DigSpot>();
 
     public final float fireX = 2.5f, fireZ = 8f;          // fogueira ilha 1
     public final float signalX = 0f, signalZ = ISLE2_Z + 4f; // sinal ilha 2
 
     private ToneGenerator tone;
     private final Context ctx;
-    private float saveT = 0f, fireParticleT = 0f;
+    private float saveT = 0f, fireParticleT = 0f, stepT = 0f, sparkleT = 0f;
     private final Random rnd = new Random(42);
 
     public Game(Context ctx) {
@@ -131,6 +143,28 @@ public class Game {
             it.x = (float) Math.cos(a) * d; it.z = ISLE2_Z + (float) Math.sin(a) * d;
             it.fase = i * 1.3f; shells.add(it);
         }
+        // Pontos de cavar na areia (X na praia)
+        int colocados = 0, tentativas = 0;
+        while (colocados < 10 && tentativas < 300) {
+            tentativas++;
+            float a = r.nextFloat() * 6.283f, d = 14f + r.nextFloat() * 11f;
+            float x = (float) Math.cos(a) * d, z = (float) Math.sin(a) * d;
+            float h = terrainHeight(x, z);
+            if (h < 0.05f || h > 0.75f) continue;
+            if (dist(x, z, boatX, boatZ) < 5 || dist(x, z, 0, 14) < 4) continue;
+            DigSpot ds = new DigSpot(); ds.x = x; ds.z = z; ds.fase = r.nextFloat() * 6.283f;
+            digSpots.add(ds); colocados++;
+        }
+        colocados = 0; tentativas = 0;
+        while (colocados < 4 && tentativas < 200) {
+            tentativas++;
+            float a = r.nextFloat() * 6.283f, d = 8f + r.nextFloat() * 9f;
+            float x = (float) Math.cos(a) * d, z = ISLE2_Z + (float) Math.sin(a) * d;
+            float h = terrainHeight(x, z);
+            if (h < 0.05f || h > 0.75f) continue;
+            DigSpot ds = new DigSpot(); ds.x = x; ds.z = z; ds.fase = r.nextFloat() * 6.283f;
+            digSpots.add(ds); colocados++;
+        }
     }
 
     static float dist(float x1, float z1, float x2, float z2) {
@@ -144,17 +178,22 @@ public class Game {
     }
 
     public void showToast(String s) { toast = s; toastT = 3.2f; }
+    public void showBanner(String s) { banner = s; bannerT = 3.4f; beep(240); }
+    private void startAnim(int tipo, float dur) { animTipo = tipo; animT = 0f; animDur = dur; }
 
     public void newGame() {
         px = 0; pz = 14; py = terrainHeight(px, pz); vy = 0; facing = (float) Math.PI;
         camYaw = 0; inBoat = false; boatX = 3; boatZ = -23; boatYaw = (float) Math.PI;
         vida = 100; fome = 82; sede = 78;
         cocos = madeira = peixeCru = peixeCozido = conchas = totalCocosPegos = 0;
+        caranguejos = garrafas = 0;
         objetivo = 0; fogueiraPronta = canoaPronta = sinalAceso = false;
         dayTime = 0.32f; tempoJogo = 0; pescaEstado = 0;
         for (Item it : coconutItems) { it.ativo = true; it.respawn = 0; }
         for (Item it : shells) it.ativo = true;
-        for (Palm p : palms) { p.hp = 3; p.regrow = 0; }
+        for (Palm p : palms) { p.hp = 3; p.regrow = 0; p.estado = 0; p.fallT = 0; p.fallAngle = 0; p.sprout = 1f; }
+        for (DigSpot ds : digSpots) { ds.ativo = true; ds.respawn = 0; ds.progresso = 0; }
+        drops.clear(); animTipo = 0; banner = ""; bannerT = 0;
         particles.clear();
         state = PLAY;
         showToast("Explore a ilha! Siga o objetivo no topo.");
@@ -176,6 +215,24 @@ public class Game {
         e.putInt("totalCocos", totalCocosPegos);
         e.putBoolean("fogueira", fogueiraPronta); e.putBoolean("canoa", canoaPronta);
         e.putBoolean("barco", inBoat); e.putFloat("bx", boatX); e.putFloat("bz", boatZ);
+        e.putInt("caranguejos", caranguejos); e.putInt("garrafas", garrafas);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < palms.size(); i++) {
+            Palm p = palms.get(i);
+            if (p.estado == 2 || p.estado == 3) {
+                if (sb.length() > 0) sb.append(';');
+                sb.append(i).append(',').append(p.estado).append(',')
+                  .append((int) p.regrow).append(',')
+                  .append(String.format(java.util.Locale.US, "%.2f,%.2f", p.fallDx, p.fallDz));
+            }
+        }
+        e.putString("palmeirasCaidas", sb.toString());
+        StringBuilder sd = new StringBuilder();
+        for (Drop d : drops) {
+            if (sd.length() > 0) sd.append(';');
+            sd.append(d.tipo).append(',').append(String.format(java.util.Locale.US, "%.1f,%.1f", d.x, d.z));
+        }
+        e.putString("drops", sd.toString());
         e.apply();
     }
 
@@ -193,6 +250,36 @@ public class Game {
         canoaPronta = s.getBoolean("canoa", false);
         inBoat = s.getBoolean("barco", false);
         boatX = s.getFloat("bx", 3); boatZ = s.getFloat("bz", -23);
+        caranguejos = s.getInt("caranguejos", 0); garrafas = s.getInt("garrafas", 0);
+        // Palmeiras caídas / brotando (save antigo sem isso = tudo em pé)
+        for (Palm p : palms) { p.estado = 0; p.hp = 3; p.fallAngle = 0; p.sprout = 1f; }
+        try {
+            String pc = s.getString("palmeirasCaidas", "");
+            if (pc != null && pc.length() > 0) for (String parte : pc.split(";")) {
+                String[] f = parte.split(",");
+                int idx = Integer.parseInt(f[0]);
+                if (idx < 0 || idx >= palms.size()) continue;
+                Palm p = palms.get(idx);
+                p.estado = Integer.parseInt(f[1]);
+                p.regrow = Float.parseFloat(f[2]);
+                p.fallDx = Float.parseFloat(f[3]); p.fallDz = Float.parseFloat(f[4]);
+                p.hp = 0;
+                p.fallAngle = p.estado == 2 ? 1.43f : 0f;
+                p.sprout = p.estado == 3 ? 0.3f : 1f;
+            }
+        } catch (Exception ex) { }
+        drops.clear();
+        try {
+            String dd = s.getString("drops", "");
+            if (dd != null && dd.length() > 0) for (String parte : dd.split(";")) {
+                String[] f = parte.split(",");
+                Drop d = new Drop();
+                d.tipo = Integer.parseInt(f[0]);
+                d.x = Float.parseFloat(f[1]); d.z = Float.parseFloat(f[2]);
+                d.fase = rnd.nextFloat() * 6.283f; d.pop = 1f;
+                drops.add(d);
+            }
+        } catch (Exception ex) { }
         py = inBoat ? 0.25f : terrainHeight(px, pz);
         state = PLAY;
         showToast("Progresso carregado. Bom jogo!");
@@ -202,7 +289,7 @@ public class Game {
         switch (objetivo) {
             case 0: return "Objetivo: pegue 3 cocos (" + Math.min(3, totalCocosPegos) + "/3)";
             case 1: return fogueiraPronta ? "Objetivo: monte a fogueira"
-                    : "Objetivo: junte 5 madeiras e monte a fogueira no círculo de pedras (" + Math.min(5, madeira) + "/5)";
+                    : "Objetivo: derrube coqueiros, pegue os troncos e monte a fogueira (" + Math.min(5, madeira) + "/5)";
             case 2: return peixeCru > 0 ? "Objetivo: cozinhe o peixe na fogueira"
                     : "Objetivo: pesque na beira da água (AÇÃO perto do mar)";
             case 3: return "Objetivo: junte 4 madeiras e conserte a canoa na praia (" + Math.min(4, madeira) + "/4)";
@@ -233,25 +320,43 @@ public class Game {
     public void eat() {
         if (state != PLAY) return;
         if (peixeCozido > 0) { peixeCozido--; fome = Math.min(100, fome + 55); vida = Math.min(100, vida + 8); showToast("Peixe cozido: delícia! +fome"); }
+        else if (caranguejos > 0) { caranguejos--; fome = Math.min(100, fome + 38); vida = Math.min(100, vida + 4); showToast("Caranguejo assado na brasa da praia! +fome"); }
         else if (cocos > 0) { cocos--; fome = Math.min(100, fome + 24); sede = Math.min(100, sede + 22); showToast("Coco comido. +fome +sede"); }
         else if (peixeCru > 0) { peixeCru--; fome = Math.min(100, fome + 12); vida = Math.max(1, vida - 4); showToast("Peixe cru... melhor cozinhar. +pouca fome"); }
-        else { showToast("Nada para comer. Pegue cocos ou pesque."); return; }
+        else { showToast("Nada para comer. Pegue cocos, pesque ou cave na areia."); return; }
         beep(90); burst(px, py + 1.4f, pz, 0.4f, 1f, 0.4f, 10, 2f);
     }
 
     public void drink() {
         if (state != PLAY) return;
         float h = terrainHeight(px, pz);
-        if (cocos > 0) { cocos--; sede = Math.min(100, sede + 38); fome = Math.min(100, fome + 6); showToast("Água de coco! +sede"); }
+        if (garrafas > 0) { garrafas--; sede = Math.min(100, sede + 55); showToast("Garrafa de água fresca! +sede"); }
+        else if (cocos > 0) { cocos--; sede = Math.min(100, sede + 38); fome = Math.min(100, fome + 6); showToast("Água de coco! +sede"); }
         else if (!inBoat && h < 0.45f) { sede = Math.min(100, sede + 16); showToast("Bebeu água da beira. +sede"); }
-        else { showToast("Sem água. Pegue um coco."); return; }
+        else { showToast("Sem água. Pegue um coco ou cave na areia."); return; }
         beep(90); burst(px, py + 1.4f, pz, 0.35f, 0.7f, 1f, 10, 2f);
     }
 
     private Palm nearestPalm() {
         Palm best = null; float bd = 3.4f;
-        for (Palm p : palms) { float d = dist(px, pz, p.x, p.z); if (d < bd) { bd = d; best = p; } }
+        for (Palm p : palms) {
+            if (p.estado != 0) continue;
+            float d = dist(px, pz, p.x, p.z); if (d < bd) { bd = d; best = p; }
+        }
         return best;
+    }
+
+    private DigSpot nearestDig() {
+        DigSpot best = null; float bd = 2.4f;
+        for (DigSpot ds : digSpots) {
+            if (!ds.ativo) continue;
+            float d = dist(px, pz, ds.x, ds.z); if (d < bd) { bd = d; best = ds; }
+        }
+        return best;
+    }
+
+    private void faceToward(float x, float z) {
+        facing = (float) Math.atan2(x - px, z - pz);
     }
 
     public void action() {
@@ -273,7 +378,7 @@ public class Game {
                 if (terrainHeight(px, pz) < -0.4f) pz = boatZ;
                 py = Math.max(terrainHeight(px, pz), 0f);
                 showToast("Desembarcou.");
-                if (objetivo == 4 && pz < -90) { objetivo = 5; showToast("Segunda ilha! Pegue as conchas brilhantes."); }
+                if (objetivo == 4 && pz < -90) { objetivo = 5; showBanner("✔ Segunda ilha! Pegue as conchas brilhantes 🐚"); }
                 beep(110);
             } else showToast("Chegue perto da praia para desembarcar.");
             return;
@@ -283,6 +388,7 @@ public class Game {
         for (Item it : coconutItems) {
             if (it.ativo && dist(px, pz, it.x, it.z) < 2.6f) {
                 it.ativo = false; it.respawn = 35f; cocos++; totalCocosPegos++;
+                startAnim(3, 0.4f); pulseT = 0.45f; faceToward(it.x, it.z);
                 showToast("Coco pego! (" + cocos + " na mochila)");
                 beep(120); burst(it.x, terrainHeight(it.x, it.z) + 0.6f, it.z, 0.55f, 0.9f, 0.35f, 14, 2.5f);
                 checkObjective(); return;
@@ -292,6 +398,7 @@ public class Game {
         for (Item it : shells) {
             if (it.ativo && dist(px, pz, it.x, it.z) < 2.6f) {
                 it.ativo = false; conchas++;
+                startAnim(3, 0.4f); pulseT = 0.45f; faceToward(it.x, it.z);
                 showToast("Concha brilhante! (" + conchas + "/3)");
                 beep(180); burst(it.x, terrainHeight(it.x, it.z) + 0.8f, it.z, 1f, 0.85f, 0.4f, 20, 3f);
                 checkObjective(); return;
@@ -308,10 +415,10 @@ public class Game {
             if (!fogueiraPronta) {
                 if (madeira >= 5) {
                     madeira -= 5; fogueiraPronta = true;
-                    showToast("Fogueira montada! Agora pesque um peixe.");
+                    showBanner("✔ Fogueira montada! Agora pesque um peixe 🎣");
                     beep(200); burst(fireX, terrainHeight(fireX, fireZ) + 1f, fireZ, 1f, 0.55f, 0.15f, 30, 3.5f);
                     if (objetivo < 2) objetivo = 2;
-                } else showToast("Precisa de 5 madeiras (" + madeira + "/5). Corte coqueiros com AÇÃO.");
+                } else showToast("Precisa de 5 madeiras (" + madeira + "/5). Derrube coqueiros e pegue os troncos.");
                 return;
             }
             if (peixeCru > 0) {
@@ -328,7 +435,7 @@ public class Game {
             if (!canoaPronta) {
                 if (madeira >= 4) {
                     madeira -= 4; canoaPronta = true;
-                    showToast("Canoa consertada! Aperte AÇÃO de novo para navegar.");
+                    showBanner("✔ Canoa consertada! AÇÃO de novo pra navegar 🛶");
                     beep(200); burst(boatX, 0.8f, boatZ, 0.8f, 0.6f, 0.35f, 24, 3f);
                     if (objetivo < 4) objetivo = 4;
                 } else showToast("A canoa precisa de 4 madeiras (" + madeira + "/4).");
@@ -338,40 +445,71 @@ public class Game {
             showToast("Navegando! Mire na ilha ao norte.");
             beep(140); return;
         }
-        // Cortar palmeira
-        Palm p = nearestPalm();
-        if (p != null && p.hp > 0) {
-            p.hp--; p.shake = 0.45f; shakeT = 0.12f;
-            burst(p.x, terrainHeight(p.x, p.z) + 1.2f, p.z, 0.65f, 0.45f, 0.25f, 12, 2.5f);
-            beep(70);
-            if (p.hp <= 0) {
-                madeira += 2; p.regrow = 45f;
-                showToast("+2 madeiras! (" + madeira + " no total)");
-                burst(p.x, terrainHeight(p.x, p.z) + 2.5f, p.z, 0.4f, 0.85f, 0.35f, 22, 3.5f);
-            } else showToast("Cortando... (" + p.hp + " golpes restantes)");
+        // Cavar na areia (X na praia)
+        DigSpot ds = nearestDig();
+        if (ds != null) {
+            faceToward(ds.x, ds.z);
+            startAnim(2, 0.5f);
+            ds.progresso++;
+            burst(ds.x, terrainHeight(ds.x, ds.z) + 0.35f, ds.z, 0.93f, 0.8f, 0.52f, 16, 2.6f);
+            beep(60);
+            if (ds.progresso < 3) {
+                showToast("Cavando... (" + ds.progresso + "/3)");
+            } else {
+                ds.ativo = false; ds.progresso = 0; ds.respawn = 75f + rnd.nextFloat() * 45f;
+                pulseT = 0.45f;
+                float sorte = rnd.nextFloat();
+                if (sorte < 0.32f) { caranguejos++; showToast("Achou um caranguejo! 🦀 Aperte COMER quando tiver fome."); }
+                else if (sorte < 0.58f) { garrafas++; showToast("Achou uma garrafa de água! 💧 Aperte BEBER quando tiver sede."); }
+                else if (sorte < 0.8f) { cocos++; totalCocosPegos++; showToast("Achou um coco enterrado! 🥥"); checkObjective(); }
+                else { madeira += 2; showToast("Achou madeira enterrada! 🪵 +2 madeiras"); }
+                beep(190);
+                burst(ds.x, terrainHeight(ds.x, ds.z) + 0.7f, ds.z, 1f, 0.9f, 0.5f, 24, 3.2f);
+            }
             return;
         }
-        if (p != null && p.hp <= 0) { showToast("Esse coqueiro precisa crescer de novo."); return; }
+        // Cortar palmeira: no último golpe ela CAI
+        Palm p = nearestPalm();
+        if (p != null) {
+            faceToward(p.x, p.z);
+            startAnim(1, 0.45f);
+            p.hp--; p.shake = 0.45f; shakeT = 0.12f;
+            burst(p.x, terrainHeight(p.x, p.z) + 1.2f, p.z, 0.65f, 0.45f, 0.25f, 14, 2.8f);
+            beep(70);
+            if (p.hp <= 0) {
+                float dx = p.x - px, dz = p.z - pz;
+                float dl = (float) Math.sqrt(dx * dx + dz * dz);
+                if (dl < 0.1f) { dx = 1; dz = 0; dl = 1; }
+                p.fallDx = dx / dl; p.fallDz = dz / dl;
+                p.estado = 1; p.fallT = 0f; p.fallAngle = 0f;
+                showToast("TIMBER! O coqueiro está caindo... 🌴");
+                beep(120);
+            } else showToast("Cortando... (" + p.hp + (p.hp == 1 ? " golpe" : " golpes") + " pra derrubar)");
+            return;
+        }
         // Pescar na beira
         float h = terrainHeight(px, pz);
         if (h < 0.55f) {
-            pescaEstado = 1; pescaT = 1.6f + rnd.nextFloat() * 2.2f;
+            pescaEstado = 1; pescaT = 1.6f + rnd.nextFloat() * 2.2f; startAnim(4, 0.55f);
             showToast("Pescando... espere o peixe fisgar!");
             beep(80); return;
         }
-        showToast("Nada por perto. Chegue num coco, coqueiro, fogueira, canoa ou beira do mar.");
+        showToast("Nada por perto. Chegue num coco, coqueiro, X na areia, fogueira, canoa ou beira do mar.");
     }
 
     private void checkObjective() {
-        if (objetivo == 0 && totalCocosPegos >= 3) { objetivo = 1; showToast("Boa! Agora junte madeira e monte a fogueira."); }
-        else if (objetivo == 2 && peixeCozido > 0) { objetivo = 3; showToast("Barriga cheia em breve! Agora conserte a canoa."); }
-        else if (objetivo == 5 && conchas >= 3) { objetivo = 6; showToast("Conchas pegas! Acenda o sinal na fogueira da ilha."); }
+        if (objetivo == 0 && totalCocosPegos >= 3) { objetivo = 1; showBanner("✔ Objetivo completo! Agora monte a fogueira 🔥"); }
+        else if (objetivo == 2 && peixeCozido > 0) { objetivo = 3; showBanner("✔ Objetivo completo! Agora conserte a canoa 🛶"); }
+        else if (objetivo == 5 && conchas >= 3) { objetivo = 6; showBanner("✔ Conchas pegas! Acenda o sinal 🔥"); }
         save();
     }
 
     public void update(float dt) {
         if (toastT > 0) toastT -= dt;
+        if (bannerT > 0) bannerT -= dt;
+        if (pulseT > 0) pulseT -= dt;
         if (shakeT > 0) shakeT -= dt;
+        if (animTipo != 0) { animT += dt; if (animT >= animDur) animTipo = 0; }
         // Partículas sempre (menu também fica vivo)
         for (int i = particles.size() - 1; i >= 0; i--) {
             Particle p = particles.get(i);
@@ -386,8 +524,8 @@ public class Game {
         dayTime = (dayTime + dt / 240f) % 1f;
 
         // Sobrevivência
-        fome = Math.max(0, fome - dt * 0.32f);
-        sede = Math.max(0, sede - dt * 0.45f);
+        fome = Math.max(0, fome - dt * (correndo ? 0.34f : 0.22f));
+        sede = Math.max(0, sede - dt * 0.32f);
         if (fome <= 0 || sede <= 0) vida -= dt * 1.1f;
         else if (fome > 35 && sede > 35) vida = Math.min(100, vida + dt * 0.7f);
         if (vida <= 0) { vida = 0; state = OVER; beep(400); save(); return; }
@@ -401,11 +539,93 @@ public class Game {
             if (pescaT <= 0) { pescaEstado = 0; showToast("O peixe escapou... tente de novo."); }
         }
 
-        // Respawn / regrow
+        // Respawn / queda das palmeiras / broto novo
         for (Item it : coconutItems) if (!it.ativo) { it.respawn -= dt; if (it.respawn <= 0) it.ativo = true; }
         for (Palm p : palms) {
             if (p.shake > 0) p.shake -= dt;
-            if (p.hp <= 0) { p.regrow -= dt; if (p.regrow <= 0) p.hp = 3; }
+            if (p.estado == 1) { // caindo: acelera e bate no chão
+                p.fallT += dt;
+                float t = Math.min(1f, p.fallT / 1.15f);
+                p.fallAngle = 1.43f * t * t * (0.6f + 0.4f * t);
+                if (t >= 1f) {
+                    p.estado = 2; p.regrow = 170f + rnd.nextFloat() * 60f; p.fallT = 0f;
+                    float topoX = p.x + p.fallDx * p.h * 0.92f;
+                    float topoZ = p.z + p.fallDz * p.h * 0.92f;
+                    float topoY = Math.max(terrainHeight(topoX, topoZ), 0f);
+                    burst(topoX, topoY + 0.5f, topoZ, 0.85f, 0.75f, 0.5f, 34, 4.2f);
+                    burst(p.x, terrainHeight(p.x, p.z) + 0.4f, p.z, 0.7f, 0.6f, 0.4f, 16, 3f);
+                    if (dist(px, pz, topoX, topoZ) < 13f) shakeT = 0.4f;
+                    beep(320);
+                    // Derruba troncos e cocos no chão pra pegar passando por cima
+                    for (int i = 0; i < 2; i++) {
+                        Drop d = new Drop(); d.tipo = 1;
+                        float along = 0.35f + i * 0.4f;
+                        d.x = p.x + p.fallDx * p.h * along + (rnd.nextFloat() - 0.5f) * 1.6f;
+                        d.z = p.z + p.fallDz * p.h * along + (rnd.nextFloat() - 0.5f) * 1.6f;
+                        d.fase = rnd.nextFloat() * 6.283f;
+                        drops.add(d);
+                    }
+                    int nc = 2 + (rnd.nextFloat() < 0.5f ? 1 : 0);
+                    for (int i = 0; i < nc; i++) {
+                        Drop d = new Drop(); d.tipo = 0;
+                        d.x = topoX + (rnd.nextFloat() - 0.5f) * 2.6f;
+                        d.z = topoZ + (rnd.nextFloat() - 0.5f) * 2.6f;
+                        d.fase = rnd.nextFloat() * 6.283f;
+                        drops.add(d);
+                    }
+                    // Não deixar drop em água funda (inalcançável a pé)
+                    for (Drop d : drops) {
+                        int guard = 0;
+                        while (terrainHeight(d.x, d.z) < -0.3f && guard++ < 8) {
+                            d.x += (p.x - d.x) * 0.25f; d.z += (p.z - d.z) * 0.25f;
+                        }
+                    }
+                    showToast("Caiu! Pegue os troncos 🪵 e cocos 🥥 do chão.");
+                    save();
+                }
+            } else if (p.estado == 2) { // caída: depois de um tempo brota de novo
+                p.fallT += dt;
+                p.fallAngle = 1.43f - (p.fallT < 0.5f ? (float) Math.sin(p.fallT * 12f) * 0.035f * (0.5f - p.fallT) : 0f);
+                p.regrow -= dt;
+                if (p.regrow <= 0) { p.estado = 3; p.sprout = 0.22f; p.fallAngle = 0f; p.regrow = 25f; }
+            } else if (p.estado == 3) { // brotando
+                p.regrow -= dt;
+                p.sprout = Math.min(1f, p.sprout + dt / 25f * 0.8f);
+                if (p.regrow <= 0 || p.sprout >= 1f) { p.estado = 0; p.hp = 3; p.sprout = 1f; }
+            }
+        }
+        // Pontos de cavar: respawn + brilho
+        for (DigSpot ds : digSpots) {
+            if (!ds.ativo) { ds.respawn -= dt; if (ds.respawn <= 0) ds.ativo = true; }
+        }
+        sparkleT -= dt;
+        if (sparkleT <= 0) {
+            sparkleT = 0.35f;
+            for (DigSpot ds : digSpots) {
+                if (ds.ativo && dist(px, pz, ds.x, ds.z) < 26f)
+                    burst(ds.x, terrainHeight(ds.x, ds.z) + 0.55f, ds.z, 1f, 0.92f, 0.55f, 2, 0.7f);
+            }
+        }
+        // Drops: pegar passando por cima
+        for (int i = drops.size() - 1; i >= 0; i--) {
+            Drop d = drops.get(i);
+            if (d.pop < 1f) d.pop = Math.min(1f, d.pop + dt * 3f);
+            if (!inBoat && dist(px, pz, d.x, d.z) < 1.35f) {
+                drops.remove(i);
+                pulseT = 0.45f;
+                float dy = Math.max(terrainHeight(d.x, d.z), 0f);
+                if (d.tipo == 1) {
+                    madeira++;
+                    showToast("+1 madeira 🪵 (" + madeira + " no total)");
+                    burst(d.x, dy + 0.6f, d.z, 0.75f, 0.55f, 0.3f, 12, 2.4f);
+                } else {
+                    cocos++; totalCocosPegos++;
+                    showToast("+1 coco 🥥 (" + cocos + " na mochila)");
+                    burst(d.x, dy + 0.6f, d.z, 0.55f, 0.9f, 0.35f, 12, 2.4f);
+                    checkObjective();
+                }
+                beep(130);
+            }
         }
 
         // Fogo gera partículas
@@ -425,6 +645,7 @@ public class Game {
         if (len > 1f) { mx /= len; mz /= len; len = 1f; }
 
         if (inBoat) {
+            correndo = false;
             float target = len * 7.5f;
             boatSpeed += (target - boatSpeed) * Math.min(1f, dt * 1.6f);
             if (len > 0.12f) {
@@ -440,7 +661,8 @@ public class Game {
             speedNow = boatSpeed;
             if (objetivo == 4 && boatZ < -105) showToast("Quase lá! Encoste na praia e aperte AÇÃO.");
         } else {
-            float speed = 6.2f * len;
+            correndo = len > 0.92f;
+            float speed = (correndo ? 8.8f : 6.2f) * len;
             speedNow = speed;
             if (len > 0.08f) {
                 float nx = px + mx * speed * dt;
@@ -452,9 +674,16 @@ public class Game {
                 facing = turnToward(facing, (float) Math.atan2(mx, mz), dt * 12f);
                 walkCycle += dt * speed * 1.9f;
                 if (pescaEstado != 0) pescaEstado = 0;
+                stepT -= dt;
+                if (grounded && stepT <= 0) {
+                    stepT = correndo ? 0.22f : 0.34f;
+                    float th = terrainHeight(px, pz);
+                    if (th < 0.3f) burst(px, 0.18f, pz, 0.75f, 0.92f, 1f, 7, 1.7f); // respingo na beira
+                    else burst(px, py + 0.12f, pz, 0.88f, 0.82f, 0.62f, 4, 1.1f); // poeira do passo
+                }
             }
             // Colisão simples com palmeiras e pedras grandes
-            for (Palm p : palms) pushOut(p.x, p.z, 0.55f);
+            for (Palm p : palms) if (p.estado == 0) pushOut(p.x, p.z, 0.55f);
             for (Rock rk : rocks) if (rk.s > 0.9f) pushOut(rk.x, rk.z, rk.s * 0.75f);
             px = clamp(px, -60, 60); pz = clamp(pz, -165, 45);
             float ground = Math.max(terrainHeight(px, pz), -0.35f);
@@ -524,8 +753,13 @@ public class Game {
             prompt = canoaPronta ? "AÇÃO: entrar na canoa" : "AÇÃO: consertar canoa (4 madeiras)";
             contexto = 4; return;
         }
+        DigSpot ds = nearestDig();
+        if (ds != null) {
+            prompt = ds.progresso > 0 ? "AÇÃO: continuar cavando (" + ds.progresso + "/3)" : "AÇÃO: cavar na areia ⛏";
+            contexto = 8; return;
+        }
         Palm p = nearestPalm();
-        if (p != null) { prompt = p.hp > 0 ? "AÇÃO: cortar madeira do coqueiro" : "Coqueiro crescendo..."; contexto = 2; return; }
+        if (p != null) { prompt = "AÇÃO: cortar o coqueiro (" + p.hp + (p.hp == 1 ? " golpe" : " golpes") + ")"; contexto = 2; return; }
         if (terrainHeight(px, pz) < 0.55f) { prompt = "AÇÃO: pescar"; contexto = 5; }
     }
 

@@ -23,7 +23,7 @@ public class Renderer implements GLSurfaceView.Renderer {
     private final float[] proj = new float[16], view = new float[16], vp = new float[16],
             model = new float[16], mvp = new float[16], tmp = new float[16];
     private Mesh terrain, grassMesh, water, cube, sphere, cone;
-    private java.util.List<Mesh> palmsMeshes, rocksMeshes;
+    private java.util.List<Mesh> palmMeshes, rocksMeshes; // 1 mesh por palmeira (pra poder cair)
     private long lastNs = 0;
     private float time = 0f;
     private int width = 1, height = 1;
@@ -169,7 +169,7 @@ public class Renderer implements GLSurfaceView.Renderer {
         wTint = GLES20.glGetUniformLocation(progWater, "uTint");
 
         terrain = buildTerrain();
-        palmsMeshes = buildPalms();
+        palmMeshes = buildPalmMeshes();
         rocksMeshes = buildRocks();
         grassMesh = buildGrass();
         water = buildWater();
@@ -214,24 +214,23 @@ public class Renderer implements GLSurfaceView.Renderer {
         return new float[]{0.16f, 0.46f + n, 0.24f};                          // topo
     }
 
-    private java.util.List<Mesh> buildPalms() {
+    /** Uma mesh por palmeira, em coordenadas locais (base na origem) — assim ela pode tombar. */
+    private java.util.List<Mesh> buildPalmMeshes() {
         java.util.List<Mesh> out = new ArrayList<Mesh>();
-        Builder b = new Builder();
         for (Game.Palm p : game.palms) {
-            float gy = Game.terrainHeight(p.x, p.z);
+            Builder b = new Builder();
             float leanX = (float) Math.sin(p.rot) * p.lean, leanZ = (float) Math.cos(p.rot) * p.lean;
-            float px = p.x, py = gy, pz = p.z;
+            float px = 0, py = 0, pz = 0;
             int segs = 5;
-            for (int s = 0; s < segs; s++) {
-                float t0 = (float) s / segs, t1 = (float) (s + 1) / segs;
-                float xA = p.x + leanX * t0 * t0 * p.h * 0.55f, zA = p.z + leanZ * t0 * t0 * p.h * 0.55f, yA = gy + p.h * t0;
-                float xB = p.x + leanX * t1 * t1 * p.h * 0.55f, zB = p.z + leanZ * t1 * t1 * p.h * 0.55f, yB = gy + p.h * t1;
+            for (int sg = 0; sg < segs; sg++) {
+                float t0 = (float) sg / segs, t1 = (float) (sg + 1) / segs;
+                float xA = leanX * t0 * t0 * p.h * 0.55f, zA = leanZ * t0 * t0 * p.h * 0.55f, yA = p.h * t0;
+                float xB = leanX * t1 * t1 * p.h * 0.55f, zB = leanZ * t1 * t1 * p.h * 0.55f, yB = p.h * t1;
                 float rA = 0.24f - t0 * 0.1f, rB = 0.24f - t1 * 0.1f;
-                float shade = 0.5f + (s % 2) * 0.09f;
+                float shade = 0.5f + (sg % 2) * 0.09f;
                 addCylinder(b, xA, yA, zA, rA, xB, yB, zB, rB, shade, shade * 0.72f, shade * 0.45f);
                 px = xB; py = yB; pz = zB;
             }
-            // Folhas
             for (int i = 0; i < 8; i++) {
                 float a = p.rot + i * 0.785f;
                 float dx = (float) Math.cos(a), dz = (float) Math.sin(a);
@@ -246,16 +245,68 @@ public class Renderer implements GLSurfaceView.Renderer {
                 b.triShape(new float[]{mid[0] + side[0] * 0.7f, mid[1], mid[2] + side[2] * 0.7f}, tip,
                         new float[]{mid[0] - side[0] * 0.7f, mid[1], mid[2] - side[2] * 0.7f}, 0.17f, g + 0.06f, 0.27f);
             }
-            // Cocos no topo
             for (int i = 0; i < 3; i++) {
                 float a = p.rot + i * 2.1f;
                 addSphereAt(b, px + (float) Math.cos(a) * 0.35f, py - 0.15f, pz + (float) Math.sin(a) * 0.35f,
                         0.22f, 0.35f, 0.55f, 0.22f);
             }
-            if (b.base > 18000) { out.add(b.build()); b = new Builder(); }
+            out.add(b.build());
         }
-        out.add(b.build());
         return out;
+    }
+
+    private void drawPalms() {
+        for (int i = 0; i < game.palms.size(); i++) {
+            Game.Palm p = game.palms.get(i);
+            float gy = Game.terrainHeight(p.x, p.z);
+            Matrix.setIdentityM(model, 0);
+            Matrix.translateM(model, 0, p.x, gy - 0.05f, p.z);
+            if (p.estado == 1 || p.estado == 2) {
+                // tomba na direção da queda (eixo perpendicular à direção)
+                Matrix.rotateM(model, 0, p.fallAngle * 57.2958f, p.fallDz, 0f, -p.fallDx);
+            } else if (p.shake > 0) {
+                float wob = (float) Math.sin(time * 42f) * p.shake * 0.09f;
+                Matrix.rotateM(model, 0, wob * 57.2958f, 1f, 0f, 0.4f);
+            }
+            if (p.estado == 3) Matrix.scaleM(model, 0, p.sprout, p.sprout, p.sprout);
+            drawMesh(palmMeshes.get(i), model);
+            // toquinho que fica quando cai
+            if (p.estado == 2)
+                drawPrim(cube, p.x, gy + 0.22f, p.z, 0.55f, 0.5f, 0.55f, p.rot, 0, 0.55f, 0.4f, 0.24f);
+        }
+    }
+
+    private void drawDigSpots() {
+        for (Game.DigSpot ds : game.digSpots) {
+            if (!ds.ativo) continue;
+            float y = Game.terrainHeight(ds.x, ds.z);
+            float pulse = 1f + (float) Math.sin(time * 3.2f + ds.fase) * 0.08f;
+            // montinho de areia mais escura
+            drawPrim(sphere, ds.x, y + 0.05f, ds.z, 1.7f * pulse, 0.42f, 1.7f * pulse, ds.fase, 0, 0.78f, 0.62f, 0.38f);
+            // X marcado com gravetos
+            drawPrim(cube, ds.x, y + 0.3f, ds.z, 0.14f, 0.1f, 1.25f, ds.fase + 0.78f, 0, 0.45f, 0.3f, 0.16f);
+            drawPrim(cube, ds.x, y + 0.32f, ds.z, 0.14f, 0.1f, 1.25f, ds.fase - 0.78f, 0, 0.45f, 0.3f, 0.16f);
+            // brilhinho flutuando
+            float bob = (float) Math.sin(time * 2.6f + ds.fase) * 0.14f;
+            drawPrim(sphere, ds.x, y + 0.85f + bob, ds.z, 0.22f, 0.22f, 0.22f, 0, 0, 1.3f, 1.15f, 0.55f);
+        }
+    }
+
+    private void drawDrops() {
+        for (Game.Drop d : game.drops) {
+            float y = Math.max(Game.terrainHeight(d.x, d.z), -0.1f);
+            float pop = 0.4f + 0.6f * d.pop;
+            float bob = (float) Math.sin(time * 3f + d.fase) * 0.05f;
+            if (d.tipo == 1) { // tronco
+                drawPrim(cube, d.x, y + 0.24f + bob, d.z, 0.42f * pop, 0.42f * pop, 1.25f * pop, d.fase, 0, 0.55f, 0.38f, 0.2f);
+                float fx = (float) Math.sin(d.fase), fz = (float) Math.cos(d.fase);
+                drawPrim(sphere, d.x + fx * 0.62f, y + 0.24f + bob, d.z + fz * 0.62f, 0.4f * pop, 0.4f * pop, 0.18f, d.fase, 0, 0.85f, 0.68f, 0.45f);
+                drawPrim(sphere, d.x - fx * 0.62f, y + 0.24f + bob, d.z - fz * 0.62f, 0.4f * pop, 0.4f * pop, 0.18f, d.fase, 0, 0.85f, 0.68f, 0.45f);
+            } else { // coco
+                drawPrim(sphere, d.x, y + 0.3f + bob, d.z, 0.58f * pop, 0.58f * pop, 0.58f * pop, d.fase, 0, 0.4f, 0.62f, 0.25f);
+                drawPrim(sphere, d.x, y + 0.54f + bob, d.z, 0.2f, 0.18f, 0.2f, 0, 0, 0.25f, 0.4f, 0.18f);
+            }
+        }
     }
 
     private void addCylinder(Builder b, float x1, float y1, float z1, float r1,
@@ -416,6 +467,7 @@ public class Renderer implements GLSurfaceView.Renderer {
     private float lerp(float a, float b, float t) { return a + (b - a) * t; }
 
     private float camX, camY, camZ;
+    private float smTx = 0f, smTy = 3f, smTz = 0f, smYaw = 0f; private boolean camInit = false;
 
     @Override public void onDrawFrame(GL10 gl) {
         long now = System.nanoTime();
@@ -433,10 +485,23 @@ public class Renderer implements GLSurfaceView.Renderer {
             tx = game.px; ty = game.py + 1.7f; tz = game.pz;
             yaw = game.camYaw; pitch = game.camPitch; dist = game.inBoat ? 15f : 11.5f;
         }
+        if (!camInit || game.state == Game.MENU) { smTx = tx; smTy = ty; smTz = tz; smYaw = yaw; camInit = true; }
+        float k = Math.min(1f, dt * 5.5f);
+        smTx += (tx - smTx) * k; smTy += (ty - smTy) * k; smTz += (tz - smTz) * k;
+        float dyaw = yaw - smYaw;
+        while (dyaw > Math.PI) dyaw -= 6.283f;
+        while (dyaw < -Math.PI) dyaw += 6.283f;
+        smYaw += dyaw * Math.min(1f, dt * 9f);
+        tx = smTx; ty = smTy; tz = smTz; yaw = smYaw;
         float fx = (float) Math.sin(yaw), fz = (float) -Math.cos(yaw);
         camX = tx - fx * dist * (float) Math.cos(pitch);
         camZ = tz - fz * dist * (float) Math.cos(pitch);
         camY = ty + dist * (float) Math.sin(pitch);
+        if (game.shakeT > 0) {
+            float sh = game.shakeT * 0.55f;
+            camX += (float) Math.sin(time * 71f) * sh;
+            camY += (float) Math.cos(time * 83f) * sh * 0.7f;
+        }
         float minY = Game.terrainHeight(camX, camZ) + 1.2f;
         if (camY < minY) camY = minY;
         if (camY < 1.4f) camY = 1.4f;
@@ -466,12 +531,14 @@ public class Renderer implements GLSurfaceView.Renderer {
         GLES20.glUniform1f(uFireI, fireI);
 
         drawMesh(terrain, identity());
-        for (Mesh m : palmsMeshes) drawMesh(m, identity());
+        drawPalms();
         for (Mesh m : rocksMeshes) drawMesh(m, identity());
         GLES20.glDisable(GLES20.GL_CULL_FACE);
         drawMesh(grassMesh, identity());
         drawSunMoonClouds();
         drawItems();
+        drawDigSpots();
+        drawDrops();
         drawCanoe();
         drawFires();
         if (game.state != Game.MENU) drawPlayer();
@@ -652,7 +719,13 @@ public class Renderer implements GLSurfaceView.Renderer {
     private void drawPlayer() {
         float x = game.px, z = game.pz;
         float bob = game.inBoat ? 0f : Math.abs((float) Math.sin(game.walkCycle)) * 0.09f * Math.min(1f, game.speedNow / 4f);
-        float y = game.py + bob + (game.inBoat ? 0.55f : 0f);
+        // agacha pra cavar / abaixa pra pegar
+        float animP = game.animTipo != 0 ? Math.min(1f, game.animT / game.animDur) : 0f;
+        float animSin = (float) Math.sin(animP * Math.PI);
+        float crouch = 0f;
+        if (game.animTipo == 2) crouch = 0.34f * animSin;
+        else if (game.animTipo == 3) crouch = 0.26f * animSin;
+        float y = game.py + bob + (game.inBoat ? 0.55f : 0f) - crouch;
         float yaw = game.facing;
         float swing = game.inBoat ? 0f : (float) Math.sin(game.walkCycle) * 0.75f * Math.min(1f, game.speedNow / 5f);
         float fx = (float) Math.sin(yaw), fz = (float) Math.cos(yaw);
@@ -675,12 +748,45 @@ public class Renderer implements GLSurfaceView.Renderer {
         // saia/shorts + torso
         drawPrim(cone, x, y + 0.95f, z, 0.85f, 0.55f, 0.85f, yaw, 3.14159f, 0.85f, 0.4f, 0.22f);
         drawPrim(cube, x, y + 1.32f, z, 0.62f, 0.72f, 0.4f, yaw, 0, 0.08f, 0.62f, 0.62f);
-        // braços
+        // braços + mãos (com animação de cortar/cavar/pegar/pescar)
         float paddle = game.inBoat && game.speedNow > 0.6f ? (float) Math.sin(time * 4.2f) * 0.8f : -swing;
-        drawPrim(cube, x + rx * 0.44f + fx * paddle * 0.25f, y + 1.3f, z + rz * 0.44f + fz * paddle * 0.25f,
-                0.2f, 0.78f, 0.2f, yaw, paddle * 0.6f, 0.62f, 0.42f, 0.3f);
-        drawPrim(cube, x - rx * 0.44f - fx * paddle * 0.25f, y + 1.3f, z - rz * 0.44f - fz * paddle * 0.25f,
-                0.2f, 0.78f, 0.2f, yaw, -paddle * 0.6f, 0.62f, 0.42f, 0.3f);
+        float armR = paddle * 0.6f, armL = -paddle * 0.6f;   // rotação X de cada braço
+        float fwdR = paddle * 0.25f, fwdL = -paddle * 0.25f; // avanço da mão
+        float liftR = 0f, liftL = 0f;
+        boolean comFerramenta = false;
+        if (game.animTipo == 1) { // cortar: levanta os dois braços e desce com força
+            float golpe = (float) Math.sin(animP * Math.PI * 1.15f);
+            armR = armL = -2.1f * golpe + 0.7f * animSin;
+            fwdR = fwdL = 0.55f * animSin;
+            liftR = liftL = 0.35f * (1f - animP);
+            comFerramenta = true;
+        } else if (game.animTipo == 2) { // cavar: braços pra baixo, alternando
+            float escava = (float) Math.sin(animP * Math.PI * 2f);
+            armR = 0.9f + escava * 0.45f; armL = 0.9f - escava * 0.45f;
+            fwdR = 0.5f + escava * 0.15f; fwdL = 0.5f - escava * 0.15f;
+            liftR = liftL = -0.22f;
+            comFerramenta = true;
+        } else if (game.animTipo == 3) { // pegar: um braço desce até o chão
+            armR = 1.15f * animSin; fwdR = 0.45f * animSin; liftR = -0.3f * animSin;
+            armL = -0.25f * animSin;
+        } else if (game.animTipo == 4 || game.pescaEstado != 0) { // pescar: segura a vara
+            armR = -0.85f; armL = -0.7f; fwdR = 0.5f; fwdL = 0.42f; liftR = liftL = 0.08f;
+        }
+        float handRx = x + rx * 0.44f + fx * fwdR, handRy = y + 0.95f + liftR, handRz = z + rz * 0.44f + fz * fwdR;
+        float handLx = x - rx * 0.44f + fx * fwdL, handLy = y + 0.95f + liftL, handLz = z - rz * 0.44f + fz * fwdL;
+        drawPrim(cube, x + rx * 0.44f + fx * fwdR * 0.6f, y + 1.3f + liftR * 0.6f, z + rz * 0.44f + fz * fwdR * 0.6f,
+                0.2f, 0.78f, 0.2f, yaw, armR, 0.62f, 0.42f, 0.3f);
+        drawPrim(cube, x - rx * 0.44f + fx * fwdL * 0.6f, y + 1.3f + liftL * 0.6f, z - rz * 0.44f + fz * fwdL * 0.6f,
+                0.2f, 0.78f, 0.2f, yaw, armL, 0.62f, 0.42f, 0.3f);
+        // mãos bem visíveis
+        drawPrim(sphere, handRx, handRy, handRz, 0.27f, 0.27f, 0.27f, 0, 0, 0.7f, 0.5f, 0.35f);
+        drawPrim(sphere, handLx, handLy, handLz, 0.27f, 0.27f, 0.27f, 0, 0, 0.7f, 0.5f, 0.35f);
+        if (comFerramenta) { // machadinha/pá de pedra na mão direita
+            drawPrim(cube, handRx + fx * 0.18f, handRy + 0.22f, handRz + fz * 0.18f,
+                    0.09f, 0.85f, 0.09f, yaw, armR * 0.7f, 0.5f, 0.36f, 0.2f);
+            drawPrim(cube, handRx + fx * 0.42f, handRy + 0.52f, handRz + fz * 0.42f,
+                    0.34f, 0.3f, 0.12f, yaw, armR * 0.7f, 0.55f, 0.57f, 0.6f);
+        }
         // cabeça + cabelo + flor
         drawPrim(sphere, x, y + 1.98f, z, 0.58f, 0.62f, 0.58f, yaw, 0, 0.68f, 0.47f, 0.33f);
         drawPrim(sphere, x - fx * 0.07f, y + 2.12f, z - fz * 0.07f, 0.64f, 0.55f, 0.64f, yaw, 0, 0.16f, 0.1f, 0.08f);

@@ -8,29 +8,37 @@ Você é uma exploradora numa ilha deserta. Colete recursos, cuide da fome e da 
 
 ## Como jogar
 
-- **Joystick esquerdo** — mover (relativo à câmera)
+- **Joystick esquerdo** — mover (relativo à câmera); empurre até o fim para **correr**
 - **Arrastar o lado direito da tela** — girar a câmera
-- **AÇÃO** — interagir: pegar coco/concha, cortar madeira, montar fogueira, cozinhar, pescar, entrar na canoa, desembarcar, acender o sinal
+- **AÇÃO** — interagir: pegar coco/concha, derrubar coqueiro, cavar na areia, montar fogueira, cozinhar, pescar, entrar na canoa, desembarcar, acender o sinal
 - **PULAR** — pular
-- **COMER** — comer peixe cozido, coco ou peixe cru
-- **BEBER** — beber água de coco ou da beira do mar
+- **COMER** — comer peixe cozido, caranguejo, coco ou peixe cru
+- **BEBER** — beber garrafa de água, água de coco ou da beira do mar
 
 ## Mecânicas
 
 - Barras de **Vida, Fome e Sede** que caem com o tempo
-- Pegar **cocos** (comida e bebida) e cortar **madeira** dos coqueiros (3 golpes, com partículas e tremida)
+- Pegar **cocos** (comida e bebida) e **derrubar coqueiros** (3 golpes): a árvore
+  **cai no chão** com poeira e tremida, e derruba **troncos e cocos** para pegar
+  passando por cima. Depois de alguns minutos nasce um broto no lugar
+- **Cavar na areia**: procure o **X com brilho** na praia e aperte AÇÃO 3 vezes —
+  pode achar **caranguejo** 🦀, **garrafa de água** 💧, coco ou madeira enterrada.
+  Novos pontos aparecem com o tempo
 - **Pesca** com timing: aperte AÇÃO quando o peixe fisgar
 - **Fogueira** (5 madeiras) para cozinhar peixe — cozido alimenta muito mais que cru
 - **Canoa** (4 madeiras para consertar) e navegação livre pelo mar até a segunda ilha
 - **Conchas brilhantes** colecionáveis e sinal de fogo para vencer
 - **Ciclo dia/noite** (~4 min): céu, sol, entardecer, noite com luz da fogueira
 - Mar animado com ondas e brilho, palmeiras, pedras, grama, flores, nuvens, neblina e marcador de objetivo
-- Progresso **salvo automaticamente** (continuar ao reabrir o app)
+- Mãos e braços animados ao cortar, cavar, pegar e pescar (com machadinha de pedra),
+  poeira nos passos, respingo na beira do mar, câmera suave e banner de objetivo completo
+- Progresso **salvo automaticamente** (continuar ao reabrir o app), incluindo
+  palmeiras caídas e itens no chão
 
 ## Objetivos
 
 1. Pegue 3 cocos
-2. Junte 5 madeiras e monte a fogueira
+2. Derrube coqueiros, pegue 5 troncos e monte a fogueira
 3. Pesque e cozinhe 1 peixe
 4. Junte 4 madeiras e conserte a canoa
 5. Navegue até a segunda ilha

@@ -59,14 +59,17 @@ public class HudView extends View {
         drawBar(c, u * 2, u * 6.4f, u * 30, u * 3.4f, game.fome / 100f, 0xFFF59E0B, "Fome");
         drawBar(c, u * 2, u * 10.6f, u * 30, u * 3.4f, game.sede / 100f, 0xFF38BDF8, "Sede");
 
-        // Mochila
+        // Mochila (pulsa quando pega item)
+        float pulse = game.pulseT > 0 ? 1f + (game.pulseT / 0.45f) * 0.16f : 1f;
         paint.setColor(0xAA06222E);
-        c.drawRoundRect(new RectF(u * 2, u * 15.2f, u * 52, u * 20.4f), u * 2, u * 2, paint);
+        float bw2 = u * 62 * pulse, bh2 = u * 5.2f * pulse;
+        c.drawRoundRect(new RectF(u * 2, u * 15.2f, u * 2 + bw2, u * 15.2f + bh2), u * 2, u * 2, paint);
         paint.setColor(0xFFFFFFFF);
-        paint.setTextSize(u * 3.6f);
+        paint.setTextSize(u * 3.6f * pulse);
         paint.setTextAlign(Paint.Align.LEFT);
-        c.drawText("🥥 " + game.cocos + "   🪵 " + game.madeira + "   🐟 " + game.peixeCru
-                + "   🍽 " + game.peixeCozido + "   🐚 " + game.conchas, u * 3.4f, u * 19.2f, paint);
+        c.drawText("🥥 " + game.cocos + "  🪵 " + game.madeira + "  🐟 " + game.peixeCru
+                + "  🍽 " + game.peixeCozido + "  🦀 " + game.caranguejos
+                + "  💧 " + game.garrafas + "  🐚 " + game.conchas, u * 3.4f, u * 15.2f + bh2 * 0.78f, paint);
 
         // Objetivo
         String obj = game.objetivoTexto();
@@ -95,6 +98,17 @@ public class HudView extends View {
             paint.setColor(0xFFFFFFFF);
             paint.setTextAlign(Paint.Align.CENTER);
             c.drawText(game.prompt, w / 2f, h - u * 9.3f, paint);
+        }
+        // Banner de objetivo completo
+        if (game.bannerT > 0 && game.banner.length() > 0) {
+            float frac = Math.min(1f, game.bannerT / 0.4f);
+            paint.setTextSize(u * 5f);
+            paint.setTextAlign(Paint.Align.CENTER);
+            float btw = paint.measureText(game.banner);
+            paint.setColor((int) (0xCC * frac) << 24 | 0x14532D);
+            c.drawRoundRect(new RectF(w / 2f - btw / 2 - u * 3, h * 0.13f, w / 2f + btw / 2 + u * 3, h * 0.13f + u * 8f), u * 3, u * 3, paint);
+            paint.setColor((int) (0xFF * frac) << 24 | 0xFFFFFF);
+            c.drawText(game.banner, w / 2f, h * 0.13f + u * 5.6f, paint);
         }
         // Toast
         if (game.toastT > 0 && game.toast.length() > 0) {
@@ -179,14 +193,14 @@ public class HudView extends View {
         paint.setShadowLayer(0, 0, 0, 0);
         paint.setTextSize(u * 3.8f);
         paint.setColor(0xFFFFFFFF);
-        c.drawText("Explore a ilha, pegue cocos, monte a fogueira,", w / 2f, h * 0.42f, paint);
+        c.drawText("Derrube coqueiros, cave na areia, monte a fogueira,", w / 2f, h * 0.42f, paint);
         c.drawText("pesque, conserte a canoa e chegue na segunda ilha!", w / 2f, h * 0.475f, paint);
         drawBtn(c, btnUpdate, "⟳ Atualização", 0xAA06222E, u, false);
         drawBtn(c, btnMain, game.hasSave() ? "▶ Continuar" : "▶ Jogar", 0xE622C55E, u * 1.25f, false);
         if (game.hasSave()) drawBtn(c, btnSecond, "Novo jogo", 0xE60EA5B7, u * 1.25f, false);
         paint.setTextSize(u * 3.3f);
         paint.setColor(0xFFDFF6FF);
-        c.drawText("Joystick esquerdo move • arraste o lado direito gira a câmera • AÇÃO interage", w / 2f, h * 0.93f, paint);
+        c.drawText("Joystick move (empurre tudo pra correr) • arraste gira a câmera • AÇÃO interage", w / 2f, h * 0.93f, paint);
     }
 
     private void drawOverlay(Canvas c, int w, int h, float u, String title, String b1, String b2) {
