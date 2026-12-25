@@ -164,11 +164,14 @@ public class HudView extends View {
             c.drawText("mover", u * 15f, h - u * 13.8f, paint);
         }
 
-        // Botões
+        // Botões (AÇÃO/COMER/BEBER mostram o cooldown enchendo de volta)
         drawBtn(c, btns[0], "AÇÃO", 0xE6F59E0B, u, pressedBtn == 0);
+        drawCooldown(c, btns[0], game.acaoCd, game.acaoCdMax, game.prontoT, u);
         drawBtn(c, btns[1], "PULAR", 0xE60EA5B7, u, pressedBtn == 1);
         drawBtn(c, btns[2], "COMER", 0xE622C55E, u, pressedBtn == 2);
+        drawCooldown(c, btns[2], game.comerCd, 0.4f, 0f, u);
         drawBtn(c, btns[3], "BEBER", 0xE638BDF8, u, pressedBtn == 3);
+        drawCooldown(c, btns[3], game.beberCd, 0.4f, 0f, u);
         drawBtn(c, btns[4], "❚❚", 0xAA06222E, u, pressedBtn == 4);
         drawBtn(c, btns[5], "⚒ Construir", 0xE67C4D12, u * 0.92f, pressedBtn == 5);
 
@@ -239,8 +242,10 @@ public class HudView extends View {
             game.cabanaPronta ? "🏠 Cabana ✔" : "🏠 Cabana (10 🪵 + 5 🍃)",
             game.redePronta ? "🌙 Rede ✔" : "🌙 Rede pra dormir (3 🪵 + 4 🍃)",
             "← Voltar"};
-        for (int i = 0; i < labels.length; i++)
+        for (int i = 0; i < labels.length; i++) {
             drawBtn(c, craftBtns[i], labels[i], i == 4 ? 0xE60EA5B7 : 0xE67C4D12, u * 1.08f, false);
+            if (i < 4) drawCooldown(c, craftBtns[i], game.craftCd, 0.7f, 0f, u);
+        }
         if (game.toastT > 0 && game.toast.length() > 0) {
             paint.setTextSize(u * 4.1f); paint.setColor(0xFFFFFFFF);
             c.drawText(game.toast, w / 2f, h * 0.95f, paint);
@@ -257,6 +262,32 @@ public class HudView extends View {
         paint.setTextSize(h * 0.78f);
         paint.setTextAlign(Paint.Align.LEFT);
         c.drawText(label, x + h * 0.45f, y + h * 0.8f, paint);
+    }
+
+    /** Véu escuro que vai sumindo em volta do botão + anel enchendo; pop ao liberar. */
+    private void drawCooldown(Canvas c, RectF r, float cd, float cdMax, float prontoT, float u) {
+        if (cd > 0 && cdMax > 0) {
+            float frac = Math.max(0f, Math.min(1f, cd / cdMax)); // 1 = acabou de usar
+            float inset = u * 0.7f;
+            tmpRect.set(r.left + inset, r.top + inset, r.right - inset, r.bottom - inset);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0x59000000);
+            c.drawArc(tmpRect, -90f, 360f * frac, true, paint);   // parte ainda "descansando"
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(u * 0.85f);
+            paint.setColor(0xE6FFFFFF);
+            c.drawArc(tmpRect, -90f, 360f * (1f - frac), false, paint); // anel enchendo
+            paint.setStyle(Paint.Style.FILL);
+        } else if (prontoT > 0) {
+            float t = 1f - Math.min(1f, prontoT / 0.28f);        // 0..1 do pop
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(u * 0.8f);
+            paint.setColor(((int) (0xCC * (1f - t))) << 24 | 0xFFFFFF);
+            float grow = u * 2.2f * t;
+            tmpRect.set(r.left - grow, r.top - grow, r.right + grow, r.bottom + grow);
+            c.drawArc(tmpRect, 0f, 360f, false, paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
     }
 
     private void drawBtn(Canvas c, RectF r, String label, int color, float u, boolean pressed) {
@@ -363,7 +394,7 @@ public class HudView extends View {
                     if (btns[i].contains(x, y)) {
                         pointers.put(id, "btn" + i);
                         pressedBtn = i;
-                        if (i == 0) game.action();
+                        if (i == 0) game.pressAction();
                         else if (i == 1) game.jump();
                         else if (i == 2) game.eat();
                         else if (i == 3) game.drink();
@@ -409,9 +440,11 @@ public class HudView extends View {
                     || action == MotionEvent.ACTION_CANCEL) {
                 String role = pointers.remove(id);
                 if ("joy".equals(role)) { joyActive = false; game.joyX = 0; game.joyY = 0; }
+                if ("btn0".equals(role)) game.setActionHeld(false); // soltou o AÇÃO: para de repetir
                 if (role != null && role.startsWith("btn")) pressedBtn = -1;
                 if (action == MotionEvent.ACTION_CANCEL) {
                     pointers.clear(); joyActive = false; game.joyX = 0; game.joyY = 0; pressedBtn = -1;
+                    game.setActionHeld(false);
                 }
                 return true;
             }

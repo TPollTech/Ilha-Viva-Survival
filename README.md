@@ -22,7 +22,7 @@ jogo completo pra Android.
 
 - **Joystick esquerdo** — mover (relativo à câmera); empurre até o fim para **correr**
 - **Arrastar o lado direito da tela** — girar a câmera
-- **AÇÃO** — interagir: pegar coco/concha, derrubar coqueiro, cavar na areia, montar fogueira, cozinhar, pescar, entrar na canoa, desembarcar, acender o sinal
+- **AÇÃO** — interagir: pegar coco/concha, derrubar coqueiro, cavar na areia, montar fogueira, cozinhar, pescar, entrar na canoa, desembarcar, acender o sinal. Cada ação tem um **tempinho (cooldown)** casando com a animação e o botão mostra enchendo de volta; apertar um pouquinho antes fica guardado, e **segurar** repete cortar/cavar
 - **PULAR** — pular
 - **COMER** — comer peixe cozido, caranguejo, coco ou peixe cru
 - **BEBER** — beber garrafa de água, água de coco ou da beira do mar

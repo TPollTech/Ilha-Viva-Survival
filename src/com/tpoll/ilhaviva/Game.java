@@ -56,8 +56,15 @@ public class Game {
     // Animação de ação: 0 nenhuma 1 cortar 2 cavar 3 pegar 4 pescar
     public int animTipo = 0; public float animT = 0f, animDur = 0.45f;
     public boolean correndo = false;
-    public int contexto = 0; // 0 nenhum 1 coco 2 palmeira 3 fogueira 4 canoa 5 pescar 6 sinal 7 desembarcar
+    public int contexto = 0; // 0 nenhum 1 coco 2 palmeira 3 fogueira 4 canoa 5 pescar 6 sinal 7 desembarcar 8 cavar
     public float shakeT = 0f;
+    // Cooldown amigável das ações: tempinho entre uma ação e outra, casando
+    // com a animação. Toque um pouquinho adiantado fica guardado (buffer) e
+    // dispara sozinho quando libera; segurar AÇÃO repete cortar/cavar.
+    public float acaoCd = 0f, acaoCdMax = 0.55f;   // restante / total (pro HUD desenhar)
+    public float comerCd = 0f, beberCd = 0f, craftCd = 0f;
+    public float prontoT = 0f;                     // "pop" do botão quando libera
+    private boolean acaoBuffer = false, acaoSegurando = false;
 
     // Pesca
     public int pescaEstado = 0; // 0 nao, 1 esperando, 2 fisgou
@@ -274,6 +281,7 @@ public class Game {
         for (Palm p : palms) { p.hp = 3; p.regrow = 0; p.estado = 0; p.fallT = 0; p.fallAngle = 0; p.sprout = 1f; }
         for (DigSpot ds : digSpots) { ds.ativo = true; ds.respawn = 0; ds.progresso = 0; }
         drops.clear(); animTipo = 0; banner = ""; bannerT = 0;
+        acaoCd = comerCd = beberCd = craftCd = prontoT = 0f; acaoBuffer = acaoSegurando = false;
         particles.clear();
         state = PLAY;
         showToast("Explore a ilha! Siga o objetivo no topo.");
@@ -426,7 +434,8 @@ public class Game {
     }
 
     public void eat() {
-        if (state != PLAY) return;
+        if (state != PLAY || comerCd > 0) return;
+        comerCd = 0.4f; // evita comer dois itens num toque duplo sem querer
         if (peixeCozido > 0) { peixeCozido--; fome = Math.min(100, fome + 55); vida = Math.min(100, vida + 8); showToast("Peixe cozido: delícia! +fome"); }
         else if (caranguejos > 0) { caranguejos--; fome = Math.min(100, fome + 38); vida = Math.min(100, vida + 4); showToast("Caranguejo assado na brasa da praia! +fome"); }
         else if (cocos > 0) { cocos--; fome = Math.min(100, fome + 24); sede = Math.min(100, sede + 22); showToast("Coco comido. +fome +sede"); }
@@ -436,7 +445,8 @@ public class Game {
     }
 
     public void drink() {
-        if (state != PLAY) return;
+        if (state != PLAY || beberCd > 0) return;
+        beberCd = 0.4f; // idem: um gole por vez
         float h = terrainHeight(px, pz);
         if (garrafas > 0) { garrafas--; sede = Math.min(100, sede + 55); showToast("Garrafa de água fresca! +sede"); }
         else if (cocos > 0) { cocos--; sede = Math.min(100, sede + 38); fome = Math.min(100, fome + 6); showToast("Água de coco! +sede"); }
@@ -473,6 +483,8 @@ public class Game {
     }
     /** Construir itens (tela ⚒). Retorna mensagem. */
     public void craft(int qual) {
+        if (craftCd > 0) return; // construir também tem seu tempinho
+        craftCd = 0.7f;
         if (qual == 0) { // tocha
             if (temTocha) { tochaAcesa = !tochaAcesa; if (tochaAcesa && tochaTempo <= 0) tochaTempo = 150f;
                 showToast(tochaAcesa ? "Tocha acesa 🔦" : "Tocha apagada."); }
@@ -505,6 +517,62 @@ public class Game {
         fome = Math.max(8, fome - 12); sede = Math.max(8, sede - 12);
         showBanner("☀ Bom dia! Você descansou na rede.");
         beep(200); save();
+    }
+
+    /** Toque no botão AÇÃO: respeita o cooldown, mas guarda toque adiantado. */
+    public void pressAction() {
+        if (state != PLAY) return;
+        acaoSegurando = true;
+        if (pescaEstado == 2) { action(); return; } // fisgou: puxar é na hora, sem cooldown
+        if (acaoCd <= 0) { executarAcaoComCooldown(); return; }
+        if (acaoCd <= 0.25f) acaoBuffer = true;     // apertou um pouquinho antes: fica guardado
+        // apertou cedo demais: ignora de boa, sem castigo nem barulho de erro
+    }
+    public void setActionHeld(boolean held) {
+        acaoSegurando = held;
+        if (!held) acaoBuffer = false;
+    }
+    private void executarAcaoComCooldown() {
+        acaoCdMax = cooldownDoContexto();
+        acaoCd = acaoCdMax;
+        acaoBuffer = false;
+        action();
+    }
+    /** Tempinho de cada ação, casando com a animação dela. */
+    private float cooldownDoContexto() {
+        if (pescaEstado == 1) return 0.30f;              // cancelar a pesca
+        if (inBoat) return 0.60f;                        // desembarcar
+        switch (contexto) {
+            case 1: return 0.45f;                        // pegar coco/concha/cristal/caranguejo
+            case 2: return 0.55f;                        // golpe no coqueiro
+            case 8: return 0.55f;                        // cavada na areia
+            case 5: return 0.50f;                        // lançar a pesca
+            case 3: return (redePronta && dist(px, pz, redeX, redeZ) < 3.2f) ? 0.80f : 0.70f; // dormir / fogueira+cozinhar
+            case 4: return canoaPronta ? 0.60f : 0.80f;  // entrar / consertar a canoa
+            case 6: return 0.80f;                        // acender sinal/farol
+            case 7: return 0.60f;                        // desembarcar
+            default:
+                if (cabanaPronta && dist(px, pz, cabanaX, cabanaZ) < 3.6f && clima >= 2) return 0.80f; // descansar
+                return 0.35f;                            // nada por perto (só o aviso)
+        }
+    }
+    /** Avança os cooldowns; chamado do update (sob o mesmo lock do frame). */
+    private void updateCooldowns(float dt) {
+        if (comerCd > 0) comerCd -= dt;
+        if (beberCd > 0) beberCd -= dt;
+        if (craftCd > 0) craftCd -= dt;
+        if (prontoT > 0) prontoT -= dt;
+        if (state != PLAY) { acaoBuffer = false; acaoSegurando = false; return; }
+        if (acaoCd > 0) {
+            acaoCd -= dt;
+            if (acaoCd <= 0) {
+                acaoCd = 0;
+                boolean repetir = acaoBuffer
+                        || (acaoSegurando && (contexto == 2 || contexto == 8)); // segurar: cortar/cavar
+                if (repetir && pescaEstado != 2) executarAcaoComCooldown();
+                else { prontoT = 0.28f; beep(30); } // liberou: popzinho discreto no botão
+            }
+        }
     }
 
     public void action() {
@@ -698,6 +766,7 @@ public class Game {
         if (pulseT > 0) pulseT -= dt;
         if (shakeT > 0) shakeT -= dt;
         if (animTipo != 0) { animT += dt; if (animT >= animDur) animTipo = 0; }
+        if (state == PLAY || state == CRAFT) updateCooldowns(dt);
         // Partículas sempre (menu também fica vivo)
         for (int i = particles.size() - 1; i >= 0; i--) {
             Particle p = particles.get(i);

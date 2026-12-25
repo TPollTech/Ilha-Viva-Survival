@@ -72,6 +72,10 @@ sem quebrar a estabilidade.
 - [x] **Configurações**: som e qualidade gráfica baixa/alta (v1.4)
 - [x] Indicador de clima ao lado do relógio do dia (v1.4)
 - [x] Continuar explorando depois de vencer (v1.4)
+- [x] **Cooldown amigável das ações** (v1.4.1 + web): tempinho entre uma
+      ação e outra casando com a animação, botão enchendo de volta, toque
+      um pouquinho adiantado fica guardado e dispara sozinho, segurar
+      AÇÃO repete cortar/cavar — sem castigo pra quem aperta cedo
 - [ ] Botões de comer/beber escolhendo o item
 - [ ] Diário de objetivos com histórico
 - [ ] Opção de câmera mais perto/longe

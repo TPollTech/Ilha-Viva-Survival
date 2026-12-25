@@ -28,7 +28,12 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 .btns{position:fixed;z-index:6;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));display:grid;grid-template-columns:74px 74px;gap:10px}
 .btns button,.smallBtn{pointer-events:auto;border:2px solid rgba(255,255,255,.65);color:#fff;font-weight:900;border-radius:50%;width:74px;height:74px;font-size:14px;background:rgba(10,90,140,.72);text-shadow:0 1px 2px #000;touch-action:none;cursor:pointer}
 .btns button:active{transform:scale(.94);background:rgba(20,140,200,.9)}
-#btnAcao{background:rgba(216,120,20,.88);width:84px;height:84px;font-size:16px}
+#btnAcao{width:84px;height:84px;font-size:16px}
+#btnAcao,#btnComer,#btnBeber{background:conic-gradient(from -90deg,rgba(0,0,0,.48) calc(var(--cd,0)*1%),rgba(0,0,0,0) 0),rgba(216,120,20,.88)}
+#btnComer{background:conic-gradient(from -90deg,rgba(0,0,0,.48) calc(var(--cd,0)*1%),rgba(0,0,0,0) 0),rgba(34,160,90,.85)}
+#btnBeber{background:conic-gradient(from -90deg,rgba(0,0,0,.48) calc(var(--cd,0)*1%),rgba(0,0,0,0) 0),rgba(20,130,200,.85)}
+@keyframes prontoPop{0%{transform:scale(1)}40%{transform:scale(1.13)}100%{transform:scale(1)}}
+.pronto{animation:prontoPop .28s ease-out}
 #btnPular{background:rgba(30,150,90,.85)}
 #topBtns{position:fixed;z-index:7;right:12px;bottom:calc(212px + env(safe-area-inset-bottom));display:flex;gap:8px}
 .smallBtn{width:46px;height:46px;font-size:19px;border-radius:14px;background:rgba(4,32,48,.65)}
@@ -325,7 +330,7 @@ const G={playing:false,paused:false,over:false,time:0,dayT:0.32,weather:0,weathe
  vida:100,fome:100,sede:100,cocos:0,madeira:0,peixeCru:0,peixeCozido:0,agua:0,caranguejo:0,conchas:0,cristais:0,
  objetivo:0,totalCocos:0,fogueira:false,sinal:false,farol:false,canoaOk:false,naCanoa:false,
  canoaX:3,canoaZ:30,canoaDir:Math.PI,animT:0,actionAnim:0,actionKind:"",fishState:0,fishT:0,biteT:0,
- sound:true,startedAt:0,playTime:0};
+ sound:true,startedAt:0,playTime:0,cd:0,cdMax:0.55,cdBuffer:false,cdHeld:false,eatCd:0,drinkCd:0};
 const drops=[],digSpots=[],crabs=[],birds=[],particles=[],clouds=[];
 const fireSpot={x:4,z:8},signalSpot={x:ISLANDS[1].x+3,z:ISLANDS[1].z+6};
 let shells=[],crystals=[];
@@ -352,7 +357,7 @@ function resetWorld(){
 function newGame(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}Object.assign(G,{vida:100,fome:100,sede:100,cocos:0,madeira:0,peixeCru:0,peixeCozido:0,agua:0,
  caranguejo:0,conchas:0,cristais:0,objetivo:0,totalCocos:0,fogueira:false,sinal:false,farol:false,canoaOk:false,
  naCanoa:false,px:0,pz:14,py:groundH(0,14),vy:0,heading:Math.PI,camYaw:Math.PI,dayT:0.32,weather:0,over:false,playTime:0,
- canoaX:3,canoaZ:30,canoaDir:Math.PI,fishState:0});
+ canoaX:3,canoaZ:30,canoaDir:Math.PI,fishState:0,cd:0,cdBuffer:false,cdHeld:false,eatCd:0,drinkCd:0});
  scatterPalms();rebuildPalms();resetWorld();saveGame();updateHUD();}
 function saveGame(){if(!G.playing&&G.objetivo===0&&G.totalCocos===0)return;
  try{const s={vida:G.vida,fome:G.fome,sede:G.sede,cocos:G.cocos,madeira:G.madeira,peixeCru:G.peixeCru,
@@ -440,9 +445,11 @@ const keys={},joy={x:0,y:0,id:null};
 addEventListener("keydown",e=>{keys[e.code]=true;
  if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();
  if(!G.playing||G.paused)return;
- if(e.code==="KeyE")doAction();if(e.code==="Space")doJump();
- if(e.code==="KeyQ")eat();if(e.code==="KeyF")drink();});
-addEventListener("keyup",e=>keys[e.code]=false);
+ if(e.code==="KeyE"&&!e.repeat)doAction();
+ if(e.code==="Space"&&!e.repeat)doJump();
+ if(e.code==="KeyQ"&&!e.repeat)eat();if(e.code==="KeyF"&&!e.repeat)drink();});
+addEventListener("keyup",e=>{keys[e.code]=false;
+ if(e.code==="KeyE"){G.cdHeld=false;G.cdBuffer=false;}});
 const joyBase=$("joyBase"),joyKnob=$("joyKnob");
 function joyMove(e){const r=joyBase.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
  let dx=(e.clientX-cx)/(r.width/2),dy=(e.clientY-cy)/(r.height/2);
@@ -461,7 +468,12 @@ const camEnd=e=>{if(camDrag&&e.pointerId===camDrag.id)camDrag=null;};
 canvas.addEventListener("pointerup",camEnd);canvas.addEventListener("pointercancel",camEnd);
 function bindBtn(id,fn){const el=$(id);
  el.addEventListener("pointerdown",e=>{e.preventDefault();if(G.playing&&!G.paused)fn();});}
-bindBtn("btnAcao",()=>doAction());bindBtn("btnPular",()=>doJump());
+{const el=$("btnAcao");
+ el.addEventListener("pointerdown",e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId);}catch(err){}
+  if(G.playing&&!G.paused)doAction();});
+ const solta=()=>{G.cdHeld=false;G.cdBuffer=false;};
+ el.addEventListener("pointerup",solta);el.addEventListener("pointercancel",solta);}
+bindBtn("btnPular",()=>doJump());
 bindBtn("btnComer",()=>eat());bindBtn("btnBeber",()=>drink());
 $("btnSom").addEventListener("click",()=>{G.sound=!G.sound;
  if(oceanGain)oceanGain.gain.value=G.sound?0.05:0;if(G.sound)initAudio();updateHUD();saveGame();});
@@ -472,7 +484,7 @@ $("btnPausa").addEventListener("click",()=>{if(!G.playing)return;G.paused=true;
 $("btnVoltar").addEventListener("click",()=>{G.paused=false;$("pauseScreen").classList.add("hidden");});
 function startGame(continuar){initAudio();if(AC&&AC.state==="suspended")AC.resume();
  if(continuar&&loadGame()){}else newGame();
- G.playing=true;G.paused=false;G.over=false;
+ G.playing=true;G.paused=false;G.over=false;G.cd=0;G.cdBuffer=false;G.cdHeld=false;G.eatCd=0;G.drinkCd=0;
  $("startScreen").classList.add("hidden");$("pauseScreen").classList.add("hidden");$("endScreen").classList.add("hidden");
  updateHUD();toast("Explore a ilha! Siga o objetivo no topo 🌴");}
 $("btnJogar").addEventListener("click",()=>startGame(false));
@@ -508,18 +520,56 @@ function promptText(){
  return "";}
 function doJump(){if(G.naCanoa)return;const g=groundH(G.px,G.pz);
  if(G.py<=Math.max(g,0)+0.05){G.vy=6.4;beep(420,0.12,"sine",0.07);}}
-function eat(){if(G.peixeCozido>0){G.peixeCozido--;G.fome=clamp(G.fome+55,0,100);toast("🍖 Peixe cozido, delícia!");}
+function eat(){if(G.eatCd>0)return;G.eatCd=0.4;if(G.peixeCozido>0){G.peixeCozido--;G.fome=clamp(G.fome+55,0,100);toast("🍖 Peixe cozido, delícia!");}
  else if(G.caranguejo>0){G.caranguejo--;G.fome=clamp(G.fome+38,0,100);toast("🦀 Caranguejo comido!");}
  else if(G.cocos>0){G.cocos--;G.fome=clamp(G.fome+24,0,100);G.sede=clamp(G.sede+18,0,100);toast("🥥 Coco comido!");}
  else if(G.peixeCru>0){G.peixeCru--;G.fome=clamp(G.fome+14,0,100);G.vida=clamp(G.vida-4,0,100);toast("🐟 Peixe cru… melhor cozinhar!");}
  else{toast("Nada pra comer. Pegue cocos ou pesque!");return;}
  beep(520,0.14,"triangle",0.1);updateHUD();saveGame();}
-function drink(){if(G.agua>0){G.agua--;G.sede=clamp(G.sede+55,0,100);toast("💧 Água bebida!");}
+function drink(){if(G.drinkCd>0)return;G.drinkCd=0.4;if(G.agua>0){G.agua--;G.sede=clamp(G.sede+55,0,100);toast("💧 Água bebida!");}
  else if(G.cocos>0){G.cocos--;G.sede=clamp(G.sede+32,0,100);G.fome=clamp(G.fome+10,0,100);toast("🥥 Água de coco!");}
  else if(groundH(G.px,G.pz)<0.7){G.sede=clamp(G.sede+22,0,100);toast("💧 Bebeu da beira do mar (salgada!)");}
  else{toast("Sem água. Pegue cocos ou cave na areia!");return;}
  beep(600,0.14,"triangle",0.1);updateHUD();saveGame();}
-function doAction(){
+/* Cooldown amigável: tempinho entre ações, casando com a animação.
+   Toque um pouquinho adiantado fica guardado e dispara quando libera;
+   segurar AÇÃO (ou E) repete cortar/cavar no ritmo do cooldown. */
+function actionContext(){ /* {cd, repetir} da ação que sairia agora */
+ if(G.fishState===2)return{cd:0,repetir:false};        /* fisgou: puxar é na hora */
+ if(G.fishState===1)return{cd:0.30,repetir:false};     /* cancelar a pesca */
+ if(G.naCanoa)return{cd:0.60,repetir:false};           /* desembarcar */
+ if(crabs.some(c=>dist(c.x,c.z)<2.2))return{cd:0.45,repetir:false}; /* pegar caranguejo */
+ if(nearestPalm())return{cd:0.55,repetir:true};        /* golpe no coqueiro */
+ if(nearestDig())return{cd:0.55,repetir:true};         /* cavada na areia */
+ if(G.objetivo===1&&dist(fireSpot.x,fireSpot.z)<3.6)return{cd:0.70,repetir:false}; /* fogueira */
+ if(G.fogueira&&dist(fireSpot.x,fireSpot.z)<3.6&&G.peixeCru>0)return{cd:0.70,repetir:false}; /* cozinhar */
+ if(dist(G.canoaX,G.canoaZ)<4.4)return{cd:G.canoaOk?0.60:0.80,repetir:false}; /* canoa */
+ if(G.objetivo===6&&dist(signalSpot.x,signalSpot.z)<3.8)return{cd:0.80,repetir:false}; /* sinal */
+ const h=groundH(G.px,G.pz);
+ if(h<0.55&&h>-1.2)return{cd:0.50,repetir:false};     /* lançar a pesca */
+ return{cd:0.35,repetir:false};}                       /* nada por perto */
+function executarAcao(){const ctx=actionContext();
+ G.cdMax=Math.max(ctx.cd,0.01);G.cd=ctx.cd;G.cdBuffer=false;performAction();}
+function doAction(){ /* toque no AÇÃO / tecla E */
+ if(!G.playing||G.paused)return;
+ G.cdHeld=true;
+ if(G.fishState===2){performAction();return;}          /* sem cooldown pra fisgar */
+ if(G.cd<=0){executarAcao();return;}
+ if(G.cd<=0.25)G.cdBuffer=true;                        /* adiantou um pouquinho: guarda */
+ /* cedo demais: ignora de boa, sem castigo */}
+function updateCooldowns(dt){
+ if(G.eatCd>0)G.eatCd-=dt;
+ if(G.drinkCd>0)G.drinkCd-=dt;
+ if(G.cd>0){G.cd-=dt;
+  if(G.cd<=0){G.cd=0;
+   if((G.cdBuffer||(G.cdHeld&&actionContext().repetir))&&G.fishState!==2)executarAcao();
+   else{const el=$("btnAcao");el.classList.remove("pronto");void el.offsetWidth;
+    el.classList.add("pronto");beep(880,0.05,"sine",0.03);}}} /* liberou: popzinho */
+ const pct=(cd,max)=>Math.round(clamp(cd/max,0,1)*100);
+ $("btnAcao").style.setProperty("--cd",pct(G.cd,G.cdMax));
+ $("btnComer").style.setProperty("--cd",pct(G.eatCd,0.4));
+ $("btnBeber").style.setProperty("--cd",pct(G.drinkCd,0.4));}
+function performAction(){
  G.actionAnim=0.45;
  if(G.fishState===2){G.fishState=0;G.peixeCru++;toast("🐟 Pegou um peixe!");beep(760,0.2,"triangle",0.14);
   burst(G.px,0.6,G.pz,[0.6,0.85,1],16,2.4);updateHUD();saveGame();return;}
@@ -586,6 +636,7 @@ function gameOver(){G.over=true;G.paused=true;
 let sharkT=0;
 function update(dt){
  G.time+=dt;G.playTime+=dt;G.dayT=(G.dayT+dt/240)%1;
+ updateCooldowns(dt);
  G.weatherT-=dt;
  if(G.weatherT<=0){G.weatherT=rr(55,95);const r=rnd();
   G.weather=r<0.55?0:(r<0.85?1:2);
