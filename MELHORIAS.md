@@ -84,5 +84,8 @@ sem quebrar a estabilidade.
       e tenta de novo sozinho se vier incompleto (v1.4)
 - [x] Save compatível entre versões (itens novos começam do zero)
 - [x] Tetos de partículas/animais e qualidade baixa pra celular fraco
+- [x] **Versão web jogável no navegador** (`docs/index.html`, arquivo único
+      WebGL sem dependências): jogar sem instalar, com botão pra baixar o
+      APK completo — porta de entrada enquanto a Play Store não libera
 - [ ] Teste automático de fumaça antes de publicar
 - [ ] Publicar na Play Store (precisa conta de desenvolvedor)

@@ -8,6 +8,16 @@ Você é uma exploradora em ilhas desertas. Colete recursos, cuide da fome e da 
 
 📋 Veja o [checklist de melhorias](MELHORIAS.md) — o que já foi feito e o que vem depois.
 
+## ▶ Jogar no navegador (sem instalar)
+
+**https://tpolltech.github.io/Ilha-Viva-Survival/**
+
+Versão web em arquivo único (`docs/index.html`, WebGL puro, sem bibliotecas):
+explorar as ilhas, derrubar coqueiros, cavar, fogueira, pesca, canoa,
+conchas e sinal — direto no navegador do celular ou do computador, com
+joystick na tela ou WASD + mouse. A tela inicial tem o botão pra baixar o
+jogo completo pra Android.
+
 ## Como jogar
 
 - **Joystick esquerdo** — mover (relativo à câmera); empurre até o fim para **correr**
