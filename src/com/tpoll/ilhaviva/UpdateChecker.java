@@ -110,8 +110,12 @@ public class UpdateChecker {
         }).start();
     }
 
+    private boolean alive() {
+        return !activity.isFinishing()
+                && !(android.os.Build.VERSION.SDK_INT >= 17 && activity.isDestroyed());
+    }
     private void showUpdateDialog(String versionName, String notes, final String apkUrl) {
-        if (activity.isFinishing()) return;
+        if (!alive()) return;
         synchronized (game) {
             if (game.state == Game.PLAY) { game.state = Game.PAUSED; game.save(); }
         }
@@ -132,6 +136,7 @@ public class UpdateChecker {
     }
 
     private void download(final String apkUrl) {
+        if (!alive()) return;
         downloadCancelled = false;
         final TextView label = new TextView(activity);
         label.setText("Baixando atualização... 0%");
@@ -150,7 +155,9 @@ public class UpdateChecker {
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
-                    File dir = new File(activity.getExternalFilesDir(null), "updates");
+                    File base = activity.getExternalFilesDir(null);
+                    if (base == null) base = activity.getCacheDir();
+                    File dir = new File(base, "updates");
                     if (!dir.exists()) dir.mkdirs();
                     final File out = new File(dir, "update.apk");
                     HttpURLConnection conn = open(apkUrl);
@@ -203,6 +210,7 @@ public class UpdateChecker {
     }
 
     private void install(File apk) {
+        if (!alive()) return;
         if (!canInstall()) {
             pendingInstallFile = apk;
             retriedAfterSettings = false;
@@ -281,7 +289,9 @@ public class UpdateChecker {
     private void toast(final String msg) {
         activity.runOnUiThread(new Runnable() {
             @Override public void run() {
-                Toast.makeText(activity, msg, Toast.LENGTH_LONG).show();
+                if (!alive()) return;
+                try { Toast.makeText(activity, msg, Toast.LENGTH_LONG).show(); }
+                catch (Exception e) { }
             }
         });
     }

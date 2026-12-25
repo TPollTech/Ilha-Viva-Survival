@@ -24,6 +24,7 @@ public class HudView extends View {
     private final RectF[] btns = new RectF[5];
     private final RectF btnMain = new RectF(), btnSecond = new RectF();
     private final RectF btnUpdate = new RectF();
+    private final RectF tmpRect = new RectF();
 
     public HudView(Context ctx, Game game, UpdateChecker updater) {
         super(ctx);
@@ -34,11 +35,12 @@ public class HudView extends View {
 
     private void layoutButtons(int w, int h) {
         float r = Math.min(w, h) * 0.085f;
-        btns[0] = new RectF(w - r * 2.5f, h - r * 2.5f, w - r * 0.5f, h - r * 0.5f);            // AÇÃO
-        btns[1] = new RectF(w - r * 4.9f, h - r * 2.3f, w - r * 3.1f, h - r * 0.5f);            // PULAR
-        btns[2] = new RectF(w - r * 2.5f, h - r * 4.9f, w - r * 0.7f, h - r * 3.1f);            // COMER
-        btns[3] = new RectF(w - r * 4.7f, h - r * 4.7f, w - r * 2.9f, h - r * 2.9f);            // BEBER
-        btns[4] = new RectF(w - r * 1.5f, r * 0.35f, w - r * 0.35f, r * 1.5f);                  // pausa
+        for (int i = 0; i < btns.length; i++) if (btns[i] == null) btns[i] = new RectF();
+        btns[0].set(w - r * 2.5f, h - r * 2.5f, w - r * 0.5f, h - r * 0.5f);            // AÇÃO
+        btns[1].set(w - r * 4.9f, h - r * 2.3f, w - r * 3.1f, h - r * 0.5f);            // PULAR
+        btns[2].set(w - r * 2.5f, h - r * 4.9f, w - r * 0.7f, h - r * 3.1f);            // COMER
+        btns[3].set(w - r * 4.7f, h - r * 4.7f, w - r * 2.9f, h - r * 2.9f);            // BEBER
+        btns[4].set(w - r * 1.5f, r * 0.35f, w - r * 0.35f, r * 1.5f);                  // pausa
         float bw = Math.min(w * 0.42f, 460f), bh = Math.min(h * 0.13f, 92f);
         btnMain.set(w / 2f - bw / 2, h * 0.56f, w / 2f + bw / 2, h * 0.56f + bh);
         btnSecond.set(w / 2f - bw / 2, h * 0.56f + bh * 1.25f, w / 2f + bw / 2, h * 0.56f + bh * 2.25f);
@@ -47,7 +49,9 @@ public class HudView extends View {
     }
 
     @Override protected void onDraw(Canvas c) {
-        super.onDraw(c);
+        synchronized (game) { drawHud(c); }
+    }
+    private void drawHud(Canvas c) {
         int w = getWidth(), h = getHeight();
         layoutButtons(w, h);
         float u = Math.min(w, h) / 100f;
@@ -159,9 +163,9 @@ public class HudView extends View {
     private void drawBar(Canvas c, float x, float y, float w, float h, float frac, int color, String label) {
         frac = Math.max(0, Math.min(1, frac));
         paint.setColor(0xAA06222E);
-        c.drawRoundRect(new RectF(x, y, x + w, y + h), h / 2, h / 2, paint);
+        tmpRect.set(x, y, x + w, y + h); c.drawRoundRect(tmpRect, h / 2, h / 2, paint);
         paint.setColor(color);
-        if (frac > 0.02f) c.drawRoundRect(new RectF(x + 3, y + 3, x + 3 + (w - 6) * frac, y + h - 3), h / 2, h / 2, paint);
+        if (frac > 0.02f) { tmpRect.set(x + 3, y + 3, x + 3 + (w - 6) * frac, y + h - 3); c.drawRoundRect(tmpRect, h / 2, h / 2, paint); }
         paint.setColor(0xFFFFFFFF);
         paint.setTextSize(h * 0.78f);
         paint.setTextAlign(Paint.Align.LEFT);
@@ -225,6 +229,7 @@ public class HudView extends View {
     @Override public boolean onTouchEvent(MotionEvent e) {
         int action = e.getActionMasked();
         int idx = e.getActionIndex();
+        if (idx < 0 || idx >= e.getPointerCount()) return true;
         int id = e.getPointerId(idx);
         float x = e.getX(idx), y = e.getY(idx);
         int w = getWidth(), h = getHeight();
@@ -280,11 +285,12 @@ public class HudView extends View {
                     float px2 = e.getX(i), py2 = e.getY(i);
                     if ("joy".equals(role)) {
                         float dx = px2 - joyBaseX, dy = py2 - joyBaseY;
-                        float max = Math.min(w, h) * 0.11f;
+                        float max = Math.max(1f, Math.min(w, h) * 0.11f);
                         float len = (float) Math.sqrt(dx * dx + dy * dy);
                         if (len > max) { dx = dx / len * max; dy = dy / len * max; }
                         joyKnobX = joyBaseX + dx; joyKnobY = joyBaseY + dy;
-                        game.joyX = dx / max; game.joyY = dy / max;
+                        game.joyX = Math.max(-1f, Math.min(1f, dx / max));
+                        game.joyY = Math.max(-1f, Math.min(1f, dy / max));
                     } else if ("cam".equals(role)) {
                         game.camYaw -= (px2 - lastCamX) * 0.0052f;
                         game.camPitch += (py2 - lastCamY) * 0.0038f;

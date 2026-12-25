@@ -74,6 +74,7 @@ public class Game {
     public final float signalX = 0f, signalZ = ISLE2_Z + 4f; // sinal ilha 2
 
     private ToneGenerator tone;
+    private volatile boolean toneReleased = false;
     private final Context ctx;
     private float saveT = 0f, fireParticleT = 0f, stepT = 0f, sparkleT = 0f;
     private final Random rnd = new Random(42);
@@ -173,8 +174,15 @@ public class Game {
     }
 
     public void beep(int freqMs) {
-        if (tone == null) return;
-        try { tone.startTone(ToneGenerator.TONE_PROP_BEEP, freqMs); } catch (Exception e) { }
+        // Chamado da thread GL e da UI: sincronizar evita uso apos release (crash nativo).
+        synchronized (this) {
+            if (tone == null || toneReleased) return;
+            try { tone.startTone(ToneGenerator.TONE_PROP_BEEP, freqMs); } catch (Exception e) { }
+        }
+    }
+    private static float sane(float v, float def, float lo, float hi) {
+        if (Float.isNaN(v) || Float.isInfinite(v)) return def;
+        return Math.max(lo, Math.min(hi, v));
     }
 
     public void showToast(String s) { toast = s; toastT = 3.2f; }
@@ -205,6 +213,7 @@ public class Game {
     }
 
     public void save() {
+      try {
         SharedPreferences.Editor e = ctx.getSharedPreferences("ilha", Context.MODE_PRIVATE).edit();
         e.putBoolean("tem", true);
         e.putFloat("px", px); e.putFloat("pz", pz); e.putFloat("vida", vida);
@@ -234,6 +243,7 @@ public class Game {
         }
         e.putString("drops", sd.toString());
         e.apply();
+      } catch (Exception ex) { /* salvar nunca pode derrubar o jogo */ }
     }
 
     public void load() {
@@ -260,7 +270,7 @@ public class Game {
                 int idx = Integer.parseInt(f[0]);
                 if (idx < 0 || idx >= palms.size()) continue;
                 Palm p = palms.get(idx);
-                p.estado = Integer.parseInt(f[1]);
+                p.estado = Math.max(0, Math.min(3, Integer.parseInt(f[1])));
                 p.regrow = Float.parseFloat(f[2]);
                 p.fallDx = Float.parseFloat(f[3]); p.fallDz = Float.parseFloat(f[4]);
                 p.hp = 0;
@@ -280,6 +290,16 @@ public class Game {
                 drops.add(d);
             }
         } catch (Exception ex) { }
+        // Sanear save antigo/corrompido: NaN aqui = tela preta / crash.
+        px = sane(px, 0, -60, 60); pz = sane(pz, 14, -165, 45);
+        boatX = sane(boatX, 3, -70, 70); boatZ = sane(boatZ, -23, -175, 55);
+        vida = sane(vida, 100, 1, 100); fome = sane(fome, 82, 0, 100); sede = sane(sede, 78, 0, 100);
+        dayTime = sane(dayTime, 0.32f, 0, 0.999f);
+        objetivo = Math.max(0, Math.min(7, objetivo));
+        cocos = Math.max(0, cocos); madeira = Math.max(0, madeira);
+        peixeCru = Math.max(0, peixeCru); peixeCozido = Math.max(0, peixeCozido);
+        conchas = Math.max(0, conchas); caranguejos = Math.max(0, caranguejos);
+        garrafas = Math.max(0, garrafas); totalCocosPegos = Math.max(0, totalCocosPegos);
         py = inBoat ? 0.25f : terrainHeight(px, pz);
         state = PLAY;
         showToast("Progresso carregado. Bom jogo!");
@@ -301,7 +321,7 @@ public class Game {
     }
 
     private void burst(float x, float y, float z, float r, float g, float b, int n, float power) {
-        for (int i = 0; i < n && particles.size() < 320; i++) {
+        for (int i = 0; i < n && particles.size() < 240; i++) {
             Particle p = new Particle();
             p.x = x; p.y = y; p.z = z;
             p.vx = (rnd.nextFloat() - 0.5f) * power; p.vz = (rnd.nextFloat() - 0.5f) * power;
@@ -505,6 +525,10 @@ public class Game {
     }
 
     public void update(float dt) {
+        if (Float.isNaN(dt) || Float.isInfinite(dt) || dt <= 0f) dt = 0.016f;
+        if (dt > 0.05f) dt = 0.05f;
+        joyX = sane(joyX, 0, -1, 1); joyY = sane(joyY, 0, -1, 1);
+        if (Float.isNaN(px) || Float.isNaN(pz)) { px = 0; pz = 14; py = terrainHeight(px, pz); }
         if (toastT > 0) toastT -= dt;
         if (bannerT > 0) bannerT -= dt;
         if (pulseT > 0) pulseT -= dt;
@@ -580,6 +604,7 @@ public class Game {
                             d.x += (p.x - d.x) * 0.25f; d.z += (p.z - d.z) * 0.25f;
                         }
                     }
+                    while (drops.size() > 90) drops.remove(0);
                     showToast("Caiu! Pegue os troncos 🪵 e cocos 🥥 do chão.");
                     save();
                 }
@@ -700,7 +725,7 @@ public class Game {
     }
 
     private void spawnFire(float x, float y, float z) {
-        if (particles.size() > 300) return;
+        if (particles.size() > 220) return;
         Particle p = new Particle();
         p.x = x + (rnd.nextFloat() - 0.5f) * 0.7f; p.z = z + (rnd.nextFloat() - 0.5f) * 0.7f;
         p.y = y + 0.45f;
@@ -765,6 +790,9 @@ public class Game {
 
     public void release() {
         save();
-        if (tone != null) { try { tone.release(); } catch (Exception e) { } tone = null; }
+        synchronized (this) {
+            toneReleased = true;
+            if (tone != null) { try { tone.release(); } catch (Exception e) { } tone = null; }
+        }
     }
 }

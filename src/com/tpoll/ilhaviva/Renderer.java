@@ -21,7 +21,9 @@ public class Renderer implements GLSurfaceView.Renderer {
             uCamPos, uFirePos, uFireI, uAlpha, uTint;
     private int wPos, wMVP, wTime, wCamPos, wFogColor, wFogDensity, wSunDir, wTint;
     private final float[] proj = new float[16], view = new float[16], vp = new float[16],
-            model = new float[16], mvp = new float[16], tmp = new float[16];
+            model = new float[16], mvp = new float[16], tmp = new float[16],
+            baseM = new float[16], localM = new float[16];
+    private final float[] tgtReuse = new float[2];
     private Mesh terrain, grassMesh, water, cube, sphere, cone;
     private java.util.List<Mesh> palmMeshes, rocksMeshes; // 1 mesh por palmeira (pra poder cair)
     private long lastNs = 0;
@@ -256,7 +258,8 @@ public class Renderer implements GLSurfaceView.Renderer {
     }
 
     private void drawPalms() {
-        for (int i = 0; i < game.palms.size(); i++) {
+        if (palmMeshes == null) return;
+        for (int i = 0; i < game.palms.size() && i < palmMeshes.size(); i++) {
             Game.Palm p = game.palms.get(i);
             float gy = Game.terrainHeight(p.x, p.z);
             Matrix.setIdentityM(model, 0);
@@ -369,7 +372,7 @@ public class Renderer implements GLSurfaceView.Renderer {
     private Mesh buildGrass() {
         Builder b = new Builder();
         Random r = new Random(23);
-        for (int i = 0; i < 700; i++) {
+        for (int i = 0; i < 520; i++) {
             float island = r.nextFloat() < 0.68f ? 0f : Game.ISLE2_Z;
             float a = r.nextFloat() * 6.283f, d = r.nextFloat() * (island == 0 ? 23f : 16f);
             float x = (float) Math.cos(a) * d, z = island + (float) Math.sin(a) * d;
@@ -392,7 +395,7 @@ public class Renderer implements GLSurfaceView.Renderer {
 
     private Mesh buildWater() {
         Builder b = new Builder();
-        float x0 = -190, x1 = 190, z0 = -300, z1 = 150, step = 10f;
+        float x0 = -190, x1 = 190, z0 = -300, z1 = 150, step = 12f;
         for (float x = x0; x < x1; x += step) for (float z = z0; z < z1; z += step) {
             b.quad(new float[]{x, 0, z}, new float[]{x, 0, z + step},
                     new float[]{x + step, 0, z + step}, new float[]{x + step, 0, z}, 1, 1, 1);
@@ -471,10 +474,15 @@ public class Renderer implements GLSurfaceView.Renderer {
 
     @Override public void onDrawFrame(GL10 gl) {
         long now = System.nanoTime();
-        float dt = Math.min(0.05f, (now - lastNs) / 1e9f);
+        float dt = (now - lastNs) / 1e9f;
+        if (Float.isNaN(dt) || dt <= 0f) dt = 0.016f;
+        if (dt > 0.05f) dt = 0.05f;
         lastNs = now;
         time += dt;
-        synchronized (game) { game.update(dt); }
+        // Frame inteiro sob o mesmo lock do toque (HudView): sem isso a UI
+        // modifica particles/drops/palms enquanto o GL itera -> crash.
+        synchronized (game) {
+        game.update(dt);
         computeDay();
 
         // Câmera atrás do jogador (ou órbita lenta no menu)
@@ -565,11 +573,13 @@ public class Renderer implements GLSurfaceView.Renderer {
         GLES20.glDisableVertexAttribArray(wPos);
         GLES20.glDepthMask(true);
         GLES20.glDisable(GLES20.GL_BLEND);
+        } // synchronized (game)
     }
 
     private float[] identity() { Matrix.setIdentityM(model, 0); return model; }
 
     private void drawMesh(Mesh m, float[] modelM) {
+        if (m == null || prog == 0) return;
         Matrix.multiplyMM(mvp, 0, vp, 0, modelM, 0);
         GLES20.glUniformMatrix4fv(uMVP, 1, false, mvp, 0);
         GLES20.glUniformMatrix4fv(uModel, 1, false, modelM, 0);
@@ -652,15 +662,15 @@ public class Renderer implements GLSurfaceView.Renderer {
     private float[] objectiveTarget() {
         switch (game.objetivo) {
             case 0:
-                for (Game.Item it : game.coconutItems) if (it.ativo) return new float[]{it.x, it.z};
+                for (Game.Item it : game.coconutItems) if (it.ativo) { tgtReuse[0]=it.x; tgtReuse[1]=it.z; return tgtReuse; }
                 return null;
-            case 1: return new float[]{game.fireX, game.fireZ};
-            case 2: return game.peixeCru > 0 ? new float[]{game.fireX, game.fireZ} : new float[]{0f, -22f};
-            case 3: case 4: return game.inBoat ? new float[]{0f, Game.ISLE2_Z + 16f} : new float[]{game.boatX, game.boatZ};
+            case 1: tgtReuse[0]=game.fireX; tgtReuse[1]=game.fireZ; return tgtReuse;
+            case 2: tgtReuse[0]=game.peixeCru>0?game.fireX:0f; tgtReuse[1]=game.peixeCru>0?game.fireZ:-22f; return tgtReuse;
+            case 3: case 4: tgtReuse[0]=game.inBoat?0f:game.boatX; tgtReuse[1]=game.inBoat?Game.ISLE2_Z+16f:game.boatZ; return tgtReuse;
             case 5:
-                for (Game.Item it : game.shells) if (it.ativo) return new float[]{it.x, it.z};
+                for (Game.Item it : game.shells) if (it.ativo) { tgtReuse[0]=it.x; tgtReuse[1]=it.z; return tgtReuse; }
                 return null;
-            case 6: return new float[]{game.signalX, game.signalZ};
+            case 6: tgtReuse[0]=game.signalX; tgtReuse[1]=game.signalZ; return tgtReuse;
             default: return null;
         }
     }
@@ -716,86 +726,212 @@ public class Renderer implements GLSurfaceView.Renderer {
         }
     }
 
+    // ---------- boneca (modelo estilizado com volume, sem palitos) ----------
+    private float smSwing = 0f, smLean = 0f, smArmSwing = 0f;
+    private static final float SKIN_R = 0.72f, SKIN_G = 0.48f, SKIN_B = 0.33f;
+    private static final float HAIR_R = 0.13f, HAIR_G = 0.08f, HAIR_B = 0.06f;
+
+    /** Parte no espaço local da boneca: +X direita, +Y cima, +Z frente. */
+    private void part(Mesh m, float lx, float ly, float lz, float rotX, float rotZ,
+                      float ox, float oy, float oz,
+                      float sx, float sy, float sz, float r, float g, float b) {
+        GLES20.glUniform3f(uTint, tint[0] * r, tint[1] * g, tint[2] * b);
+        Matrix.setIdentityM(localM, 0);
+        Matrix.translateM(localM, 0, lx, ly, lz);
+        if (rotX != 0) Matrix.rotateM(localM, 0, rotX * 57.2958f, 1, 0, 0);
+        if (rotZ != 0) Matrix.rotateM(localM, 0, rotZ * 57.2958f, 0, 0, 1);
+        Matrix.translateM(localM, 0, ox, oy, oz);
+        Matrix.scaleM(localM, 0, sx, sy, sz);
+        Matrix.multiplyMM(model, 0, baseM, 0, localM, 0);
+        drawMesh(m, model);
+        GLES20.glUniform3f(uTint, tint[0], tint[1], tint[2]);
+    }
+    private void part(Mesh m, float lx, float ly, float lz,
+                      float sx, float sy, float sz, float r, float g, float b) {
+        part(m, lx, ly, lz, 0, 0, 0, 0, 0, sx, sy, sz, r, g, b);
+    }
+    /** Segmento de membro a partir da junta; pitch>0 = pra frente. Retorna junta seguinte em out[3]. */
+    private void limb(float jx, float jy, float jz, float pitch, float roll, float len, float thick,
+                      float r, float g, float b, float[] out) {
+        part(cube, jx, jy, jz, -pitch, roll, 0, -len / 2f, 0, thick, len, thick, r, g, b);
+        // esfera na junta pra não abrir buraco ao dobrar
+        part(sphere, jx, jy, jz, thick * 1.05f, thick * 1.05f, thick * 1.05f, r, g, b);
+        out[0] = jx + (float) Math.sin(roll) * len * 0.9f;
+        out[1] = jy - (float) Math.cos(pitch) * len;
+        out[2] = jz + (float) Math.sin(pitch) * len;
+    }
+    private final float[] jnt = new float[3], jnt2 = new float[3];
+
     private void drawPlayer() {
         float x = game.px, z = game.pz;
-        float bob = game.inBoat ? 0f : Math.abs((float) Math.sin(game.walkCycle)) * 0.09f * Math.min(1f, game.speedNow / 4f);
-        // agacha pra cavar / abaixa pra pegar
-        float animP = game.animTipo != 0 ? Math.min(1f, game.animT / game.animDur) : 0f;
+        float speedF = Math.min(1f, game.speedNow / 6f);
+        float animP = game.animTipo != 0 ? Math.min(1f, game.animT / Math.max(0.01f, game.animDur)) : 0f;
         float animSin = (float) Math.sin(animP * Math.PI);
-        float crouch = 0f;
-        if (game.animTipo == 2) crouch = 0.34f * animSin;
-        else if (game.animTipo == 3) crouch = 0.26f * animSin;
-        float y = game.py + bob + (game.inBoat ? 0.55f : 0f) - crouch;
-        float yaw = game.facing;
-        float swing = game.inBoat ? 0f : (float) Math.sin(game.walkCycle) * 0.75f * Math.min(1f, game.speedNow / 5f);
-        float fx = (float) Math.sin(yaw), fz = (float) Math.cos(yaw);
-        float rx = fz, rz = -fx;
-        // sombra
+        float crouch = game.animTipo == 2 ? 0.30f * animSin
+                : game.animTipo == 3 ? 0.24f * animSin : 0f;
+        boolean airborne = !game.inBoat && !game.grounded;
+        float bob = game.inBoat ? 0f
+                : Math.abs((float) Math.sin(game.walkCycle)) * 0.07f * speedF
+                + (speedF < 0.1f && !airborne ? (float) Math.sin(time * 2.2f) * 0.018f : 0f);
+        float y = game.py + bob + (game.inBoat ? 0.42f : 0f) - crouch;
+
+        // sombra suave
         GLES20.glEnable(GLES20.GL_BLEND);
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
         GLES20.glUniform1f(uAlpha, 0.3f);
         float gy = Math.max(Game.terrainHeight(x, z), 0.02f);
-        drawPrim(sphere, x, gy + 0.06f, z, 1.15f, 0.1f, 1.15f, 0, 0, 0.05f, 0.05f, 0.05f);
+        drawPrim(sphere, x, gy + 0.06f, z, 1.2f, 0.1f, 1.2f, 0, 0, 0.05f, 0.05f, 0.05f);
         GLES20.glUniform1f(uAlpha, 1f);
         GLES20.glDisable(GLES20.GL_BLEND);
-        // pernas
-        if (!game.inBoat) {
-            drawPrim(cube, x + rx * 0.17f + fx * swing * 0.32f, y + 0.42f, z + rz * 0.17f + fz * swing * 0.32f,
-                    0.24f, 0.85f, 0.24f, yaw, swing * 0.55f, 0.62f, 0.42f, 0.3f);
-            drawPrim(cube, x - rx * 0.17f - fx * swing * 0.32f, y + 0.42f, z - rz * 0.17f - fz * swing * 0.32f,
-                    0.24f, 0.85f, 0.24f, yaw, -swing * 0.55f, 0.62f, 0.42f, 0.3f);
+
+        // poses suavizadas (sem tranco)
+        float swingT = game.inBoat || airborne ? 0f
+                : (float) Math.sin(game.walkCycle) * (0.55f + 0.45f * speedF) * Math.min(1f, game.speedNow / 4f);
+        float leanT = game.inBoat ? 0.08f : (game.correndo ? 0.24f : 0.10f * speedF)
+                + (game.animTipo == 2 || game.animTipo == 3 ? 0.38f * animSin : 0f)
+                + (game.animTipo == 1 ? 0.22f * animSin : 0f);
+        smSwing += (swingT - smSwing) * 0.45f;
+        smLean += (leanT - smLean) * 0.18f;
+        smArmSwing += ((game.inBoat ? 0f : -smSwing * 0.8f) - smArmSwing) * 0.45f;
+        float swing = smSwing;
+
+        Matrix.setIdentityM(baseM, 0);
+        Matrix.translateM(baseM, 0, x, y, z);
+        Matrix.rotateM(baseM, 0, game.facing * 57.2958f, 0, 1, 0);
+        Matrix.rotateM(baseM, 0, smLean * 57.2958f, 1, 0, 0);
+
+        float hairSway = (float) Math.sin(game.walkCycle * 0.9f) * 0.10f * speedF
+                + (game.correndo ? 0.30f : 0.06f * speedF);
+        float skirtSway = (float) Math.sin(game.walkCycle) * 0.13f * speedF;
+
+        // ----- pernas: coxa + canela + pé -----
+        if (game.inBoat) { // sentada remando
+            for (int sgn = -1; sgn <= 1; sgn += 2) {
+                limb(sgn * 0.16f, 0.52f, 0.05f, 1.25f, 0, 0.42f, 0.20f, SKIN_R, SKIN_G, SKIN_B, jnt);
+                limb(jnt[0], jnt[1], jnt[2], 0.25f, 0, 0.40f, 0.155f, SKIN_R, SKIN_G, SKIN_B, jnt2);
+                part(cube, jnt2[0], jnt2[1] + 0.03f, jnt2[2] + 0.09f, 0.15f, 0.09f, 0.30f, SKIN_R * 0.92f, SKIN_G * 0.92f, SKIN_B * 0.92f);
+            }
+        } else {
+            for (int sgn = -1; sgn <= 1; sgn += 2) {
+                float hip = sgn > 0 ? swing : -swing;
+                float knee = airborne ? 0.75f : Math.max(0f, (sgn > 0 ? -swing : swing)) * 0.85f + 0.06f;
+                if (airborne && sgn < 0) { hip = -0.35f; knee = 0.35f; }
+                limb(sgn * 0.16f, 0.92f, 0f, hip, sgn * 0.03f, 0.46f, 0.215f, SKIN_R, SKIN_G, SKIN_B, jnt);
+                limb(jnt[0], jnt[1], jnt[2], hip - knee, sgn * 0.02f, 0.44f, 0.165f, SKIN_R, SKIN_G, SKIN_B, jnt2);
+                part(cube, jnt2[0], Math.max(0.05f, jnt2[1]) , jnt2[2] + 0.08f,
+                        0.16f, 0.10f, 0.32f, SKIN_R * 0.92f, SKIN_G * 0.92f, SKIN_B * 0.92f);
+            }
         }
-        // saia/shorts + torso
-        drawPrim(cone, x, y + 0.95f, z, 0.85f, 0.55f, 0.85f, yaw, 3.14159f, 0.85f, 0.4f, 0.22f);
-        drawPrim(cube, x, y + 1.32f, z, 0.62f, 0.72f, 0.4f, yaw, 0, 0.08f, 0.62f, 0.62f);
-        // braços + mãos (com animação de cortar/cavar/pegar/pescar)
-        float paddle = game.inBoat && game.speedNow > 0.6f ? (float) Math.sin(time * 4.2f) * 0.8f : -swing;
-        float armR = paddle * 0.6f, armL = -paddle * 0.6f;   // rotação X de cada braço
-        float fwdR = paddle * 0.25f, fwdL = -paddle * 0.25f; // avanço da mão
-        float liftR = 0f, liftL = 0f;
-        boolean comFerramenta = false;
-        if (game.animTipo == 1) { // cortar: levanta os dois braços e desce com força
-            float golpe = (float) Math.sin(animP * Math.PI * 1.15f);
-            armR = armL = -2.1f * golpe + 0.7f * animSin;
-            fwdR = fwdL = 0.55f * animSin;
-            liftR = liftL = 0.35f * (1f - animP);
-            comFerramenta = true;
-        } else if (game.animTipo == 2) { // cavar: braços pra baixo, alternando
-            float escava = (float) Math.sin(animP * Math.PI * 2f);
-            armR = 0.9f + escava * 0.45f; armL = 0.9f - escava * 0.45f;
-            fwdR = 0.5f + escava * 0.15f; fwdL = 0.5f - escava * 0.15f;
-            liftR = liftL = -0.22f;
-            comFerramenta = true;
-        } else if (game.animTipo == 3) { // pegar: um braço desce até o chão
-            armR = 1.15f * animSin; fwdR = 0.45f * animSin; liftR = -0.3f * animSin;
-            armL = -0.25f * animSin;
-        } else if (game.animTipo == 4 || game.pescaEstado != 0) { // pescar: segura a vara
-            armR = -0.85f; armL = -0.7f; fwdR = 0.5f; fwdL = 0.42f; liftR = liftL = 0.08f;
+
+        // ----- saia com movimento + cinto -----
+        float skirtY = game.inBoat ? 0.62f : 0.98f;
+        part(cone, 0, skirtY, -0.02f, 3.14159f + skirtSway * 0.4f, skirtSway,
+                0, 0, 0, 0.88f, 0.52f, 0.88f, 0.88f, 0.38f, 0.20f);
+        part(cone, 0, skirtY - 0.16f, -0.02f, 3.14159f + skirtSway * 0.55f, skirtSway * 1.3f,
+                0, 0, 0, 0.96f, 0.30f, 0.96f, 0.95f, 0.55f, 0.22f);
+        part(cube, 0, skirtY + 0.24f, 0, 0.60f, 0.16f, 0.42f, 0.98f, 0.72f, 0.25f); // faixa na cintura
+
+        // ----- torso: blusa com faixa e estampa -----
+        float torsoY = game.inBoat ? 0.92f : 1.28f;
+        part(cube, 0, torsoY, 0, 0.58f, 0.60f, 0.36f, 0.05f, 0.58f, 0.60f);
+        part(cube, 0, torsoY + 0.20f, 0.01f, 0.60f, 0.20f, 0.38f, 0.88f, 0.30f, 0.28f); // faixa vermelha
+        for (int i = -1; i <= 1; i++)
+            part(sphere, i * 0.17f, torsoY - 0.10f, 0.19f, 0.09f, 0.09f, 0.05f, 0.98f, 0.85f, 0.45f);
+        // colar de conchinhas + pingente
+        for (int i = 0; i < 7; i++) {
+            float a = -0.9f + i * 0.3f;
+            part(sphere, (float) Math.sin(a) * 0.20f, torsoY + 0.33f - (float) Math.cos(a) * 0.10f,
+                    0.16f + (float) Math.cos(a) * 0.06f, 0.07f, 0.07f, 0.07f, 0.97f, 0.93f, 0.85f);
         }
-        float handRx = x + rx * 0.44f + fx * fwdR, handRy = y + 0.95f + liftR, handRz = z + rz * 0.44f + fz * fwdR;
-        float handLx = x - rx * 0.44f + fx * fwdL, handLy = y + 0.95f + liftL, handLz = z - rz * 0.44f + fz * fwdL;
-        drawPrim(cube, x + rx * 0.44f + fx * fwdR * 0.6f, y + 1.3f + liftR * 0.6f, z + rz * 0.44f + fz * fwdR * 0.6f,
-                0.2f, 0.78f, 0.2f, yaw, armR, 0.62f, 0.42f, 0.3f);
-        drawPrim(cube, x - rx * 0.44f + fx * fwdL * 0.6f, y + 1.3f + liftL * 0.6f, z - rz * 0.44f + fz * fwdL * 0.6f,
-                0.2f, 0.78f, 0.2f, yaw, armL, 0.62f, 0.42f, 0.3f);
-        // mãos bem visíveis
-        drawPrim(sphere, handRx, handRy, handRz, 0.27f, 0.27f, 0.27f, 0, 0, 0.7f, 0.5f, 0.35f);
-        drawPrim(sphere, handLx, handLy, handLz, 0.27f, 0.27f, 0.27f, 0, 0, 0.7f, 0.5f, 0.35f);
-        if (comFerramenta) { // machadinha/pá de pedra na mão direita
-            drawPrim(cube, handRx + fx * 0.18f, handRy + 0.22f, handRz + fz * 0.18f,
-                    0.09f, 0.85f, 0.09f, yaw, armR * 0.7f, 0.5f, 0.36f, 0.2f);
-            drawPrim(cube, handRx + fx * 0.42f, handRy + 0.52f, handRz + fz * 0.42f,
-                    0.34f, 0.3f, 0.12f, yaw, armR * 0.7f, 0.55f, 0.57f, 0.6f);
+        part(sphere, 0, torsoY + 0.16f, 0.24f, 0.13f, 0.16f, 0.07f, 0.99f, 0.80f, 0.72f);
+
+        // ----- braços: ombro + antebraço + mão, com cotovelo -----
+        float shY = torsoY + 0.24f;
+        float row = game.inBoat && game.speedNow > 0.6f ? (float) Math.sin(time * 4.2f) : 0f;
+        for (int sgn = -1; sgn <= 1; sgn += 2) {
+            float shoulder, elbow;
+            boolean tool = false;
+            if (game.animTipo == 1) {           // cortar: sobe e desce com força
+                float golpe = (float) Math.sin(animP * Math.PI * 1.15f);
+                shoulder = -2.0f * golpe + 0.85f * animSin;
+                elbow = 0.55f * (1f - animSin) + 0.15f;
+                tool = sgn > 0;
+            } else if (game.animTipo == 2) {    // cavar: alterna pra baixo
+                float esc = (float) Math.sin(animP * Math.PI * 2f) * sgn;
+                shoulder = 0.95f + esc * 0.4f; elbow = 0.35f - esc * 0.2f;
+                tool = sgn > 0;
+            } else if (game.animTipo == 3) {    // pegar: braço direito até o chão
+                shoulder = sgn > 0 ? 1.25f * animSin : -0.3f * animSin;
+                elbow = sgn > 0 ? 0.15f : 0.4f;
+            } else if (game.animTipo == 4 || game.pescaEstado != 0) { // segurar a vara
+                shoulder = sgn > 0 ? 0.85f : 0.65f; elbow = 0.45f;
+            } else if (game.inBoat) {           // remar
+                shoulder = 0.55f + row * 0.55f; elbow = 0.5f - row * 0.3f;
+            } else if (airborne) {              // pulando: braços abertos pra cima
+                shoulder = -1.9f; elbow = 0.35f;
+            } else {                            // andar/correr/parada
+                shoulder = (sgn > 0 ? smArmSwing : -smArmSwing)
+                        + (speedF < 0.1f ? (float) Math.sin(time * 2.2f + sgn) * 0.05f : 0f);
+                elbow = 0.35f + speedF * 0.55f;
+            }
+            float roll = sgn * (airborne ? 0.55f : 0.16f);
+            // manga no ombro
+            part(sphere, sgn * 0.35f, shY + 0.02f, 0, 0.27f, 0.27f, 0.27f, 0.88f, 0.30f, 0.28f);
+            limb(sgn * 0.37f, shY, 0f, shoulder, roll, 0.34f, 0.175f, SKIN_R, SKIN_G, SKIN_B, jnt);
+            limb(jnt[0], jnt[1], jnt[2], shoulder + elbow, roll * 0.7f, 0.32f, 0.145f, SKIN_R, SKIN_G, SKIN_B, jnt2);
+            part(sphere, jnt2[0], jnt2[1], jnt2[2], 0.20f, 0.22f, 0.20f,
+                    SKIN_R * 1.05f, SKIN_G * 1.05f, SKIN_B * 1.05f); // mão
+            if (tool) { // machadinha/pá de pedra
+                part(cube, jnt2[0], jnt2[1] + 0.16f, jnt2[2] + 0.10f, -shoulder * 0.6f, 0,
+                        0, 0, 0, 0.09f, 0.80f, 0.09f, 0.50f, 0.36f, 0.20f);
+                part(cube, jnt2[0], jnt2[1] + 0.46f, jnt2[2] + 0.30f, -shoulder * 0.6f, 0,
+                        0, 0, 0, 0.36f, 0.30f, 0.13f, 0.55f, 0.57f, 0.60f);
+            }
         }
-        // cabeça + cabelo + flor
-        drawPrim(sphere, x, y + 1.98f, z, 0.58f, 0.62f, 0.58f, yaw, 0, 0.68f, 0.47f, 0.33f);
-        drawPrim(sphere, x - fx * 0.07f, y + 2.12f, z - fz * 0.07f, 0.64f, 0.55f, 0.64f, yaw, 0, 0.16f, 0.1f, 0.08f);
-        drawPrim(cube, x - fx * 0.3f, y + 1.62f, z - fz * 0.3f, 0.5f, 0.85f, 0.18f, yaw, 0.12f, 0.16f, 0.1f, 0.08f);
-        drawPrim(sphere, x + rx * 0.3f + fx * 0.12f, y + 2.22f, z + rz * 0.3f + fz * 0.12f,
-                0.2f, 0.2f, 0.2f, 0, 0, 1f, 0.45f, 0.65f);
-        // olhos
-        drawPrim(sphere, x + fx * 0.27f + rx * 0.12f, y + 2.0f, z + fz * 0.27f + rz * 0.12f, 0.09f, 0.11f, 0.09f, 0, 0, 0.08f, 0.06f, 0.06f);
-        drawPrim(sphere, x + fx * 0.27f - rx * 0.12f, y + 2.0f, z + fz * 0.27f - rz * 0.12f, 0.09f, 0.11f, 0.09f, 0, 0, 0.08f, 0.06f, 0.06f);
+
+        // ----- cabeça com rosto -----
+        float headY = torsoY + 0.62f;
+        part(cube, 0, headY - 0.30f, 0, 0.20f, 0.22f, 0.20f, SKIN_R, SKIN_G, SKIN_B); // pescoço
+        part(sphere, 0, headY, 0, 0.60f, 0.66f, 0.58f, SKIN_R, SKIN_G, SKIN_B);
+        part(sphere, 0, headY - 0.16f, 0.10f, 0.44f, 0.36f, 0.42f, SKIN_R, SKIN_G, SKIN_B); // queixo/bochechas
+        for (int sgn = -1; sgn <= 1; sgn += 2) {
+            part(sphere, sgn * 0.115f, headY + 0.045f, 0.255f, 0.105f, 0.13f, 0.06f, 1f, 1f, 1f); // olho branco
+            part(sphere, sgn * 0.115f, headY + 0.04f, 0.29f, 0.055f, 0.075f, 0.04f, 0.10f, 0.06f, 0.05f); // pupila
+            part(sphere, sgn * 0.10f, headY + 0.075f, 0.315f, 0.025f, 0.025f, 0.02f, 1f, 1f, 1f); // brilho
+            part(cube, sgn * 0.12f, headY + 0.16f, 0.27f, 0, sgn * -0.18f, 0, 0, 0,
+                    0.13f, 0.035f, 0.04f, HAIR_R, HAIR_G, HAIR_B); // sobrancelha
+            part(sphere, sgn * 0.20f, headY - 0.10f, 0.21f, 0.13f, 0.09f, 0.06f, 0.96f, 0.55f, 0.45f); // bochecha rosada
+            part(sphere, sgn * 0.30f, headY - 0.02f, 0, 0.09f, 0.14f, 0.09f, SKIN_R, SKIN_G, SKIN_B); // orelha
+        }
+        part(sphere, 0, headY - 0.045f, 0.30f, 0.09f, 0.11f, 0.09f, SKIN_R * 0.94f, SKIN_G * 0.94f, SKIN_B * 0.94f); // nariz
+        // sorriso (3 pedacinhos em arco)
+        part(cube, 0, headY - 0.175f, 0.265f, 0.14f, 0.035f, 0.04f, 0.62f, 0.25f, 0.22f);
+        part(cube, -0.085f, headY - 0.15f, 0.25f, 0, 0.5f, 0, 0, 0, 0.08f, 0.035f, 0.04f, 0.62f, 0.25f, 0.22f);
+        part(cube, 0.085f, headY - 0.15f, 0.25f, 0, -0.5f, 0, 0, 0, 0.08f, 0.035f, 0.04f, 0.62f, 0.25f, 0.22f);
+
+        // ----- cabelo longo ondulado com balanço -----
+        part(sphere, 0, headY + 0.14f, -0.07f, 0.68f, 0.60f, 0.68f, HAIR_R, HAIR_G, HAIR_B); // topo
+        part(sphere, 0, headY + 0.24f, 0.13f, 0.60f, 0.34f, 0.44f, HAIR_R, HAIR_G, HAIR_B); // franja
+        for (int i = 0; i < 3; i++) { // costas em 3 camadas até a cintura
+            float yy = headY - 0.18f - i * 0.34f;
+            float zz = -0.30f - i * 0.07f - hairSway * (0.25f + i * 0.22f);
+            part(sphere, (float) Math.sin(time * 2.6f + i * 1.2f) * 0.03f * (1f + speedF * 2f), yy, zz,
+                    0.62f - i * 0.06f, 0.46f, 0.34f, HAIR_R, HAIR_G, HAIR_B);
+        }
+        for (int sgn = -1; sgn <= 1; sgn += 2) { // mechas laterais
+            part(sphere, sgn * 0.31f, headY - 0.22f, -0.04f - hairSway * 0.15f,
+                    0.20f, 0.62f, 0.30f, HAIR_R, HAIR_G, HAIR_B);
+            part(sphere, sgn * 0.29f, headY - 0.62f, -0.10f - hairSway * 0.3f,
+                    0.17f, 0.44f, 0.24f, HAIR_R, HAIR_G, HAIR_B);
+        }
+        // flor no cabelo
+        float fx2 = 0.30f, fy2 = headY + 0.26f, fz2 = 0.16f;
+        for (int i = 0; i < 5; i++) {
+            float a = i * 1.257f;
+            part(sphere, fx2 + (float) Math.cos(a) * 0.085f, fy2 + (float) Math.sin(a) * 0.085f, fz2,
+                    0.11f, 0.11f, 0.06f, 1f, 0.45f, 0.65f);
+        }
+        part(sphere, fx2, fy2, fz2 + 0.03f, 0.09f, 0.09f, 0.07f, 1f, 0.85f, 0.35f);
     }
 
     private void drawParticles() {

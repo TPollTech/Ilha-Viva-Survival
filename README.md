@@ -96,3 +96,7 @@ Build manual, sem Gradle: `aapt2` + `javac` + `d8` + `zipalign` + `apksigner`.
 - Ideias: chuva/tempestade, tubarões na travessia, construir abrigo, mais ilhas, inventário visual, sons de verdade
 
 > Nota: o ícone `res/drawable/ic_launcher.png` é um arquivo binário e não está neste repositório (o push usado aceita só texto UTF-8). Para compilar a partir daqui, gere um PNG simples nesse caminho ou troque o `android:icon` do manifest.
+
+## v1.3
+- Corrigido o jogo fechando sozinho (concorrência entre thread de desenho e toque, som liberado com segurança, save saneado, diálogos de atualização protegidos).
+- Boneca nova com volume: rosto completo, cabelo longo com balanço, flor, colar de conchas, braços e pernas articulados (cotovelo/joelho) e animações suaves de andar, correr, pular, cortar, cavar, pescar e remar.

@@ -17,6 +17,7 @@ public class MainActivity extends Activity {
         game = new Game(this);
         glView = new GLSurfaceView(this);
         glView.setEGLContextClientVersion(2);
+        glView.setPreserveEGLContextOnPause(true);
         glView.setRenderer(new Renderer(game));
         glView.setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
         updater = new UpdateChecker(this, game);
@@ -45,7 +46,8 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
-        if (game != null) game.release();
+        if (glView != null) glView.onPause(); // para a thread GL antes de liberar som/save
+        if (game != null) synchronized (game) { game.release(); }
         super.onDestroy();
     }
 }
