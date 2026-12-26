@@ -61,15 +61,15 @@ sem quebrar a estabilidade.
 - [x] **Estrelas à noite** e pôr do sol mais forte (v1.4)
 - [x] Flores variadas (vermelhas na ilha do farol) (v1.4)
 - [x] Feixe de luz do farol girando depois de aceso (v1.4)
-- [ ] Texturas nas superfícies (areia, madeira, pedra)
-- [ ] Sombras de verdade das palmeiras
+- [x] **Texturas nas superfícies** (v1.6): atlas procedural gerado por código — areia, grama, casca, folha, pedra, madeira, palha, tecido, vela, terra, cristal e pedra do farol, sem nenhum arquivo de imagem
+- [x] **Sombras suaves das palmeiras** (v1.6): sombra "blob" que estica conforme o sol baixa (personagem, palmeiras, canoa, cabana, caranguejos) — leve, sem shadow map
 - [ ] Modelos 3D de verdade (Unity/Godot) — salto grande, fica pra depois
 
 ## 🎒 Interface / Qualidade de vida
 
 - [x] Objetivo sempre visível + feixe de luz marcando o alvo
 - [x] **Mochila na pausa** com todos os itens e construções (v1.4)
-- [x] **Configurações**: som e qualidade gráfica baixa/alta (v1.4)
+- [x] **Configurações**: som e qualidade gráfica (v1.4; v1.6 virou baixa/média/alta/automática)
 - [x] Indicador de clima ao lado do relógio do dia (v1.4)
 - [x] Continuar explorando depois de vencer (v1.4)
 - [x] **Cooldown amigável das ações** (v1.4.1 + web): tempinho entre uma
@@ -96,5 +96,43 @@ sem quebrar a estabilidade.
 - [x] **Versão web jogável no navegador** (`docs/index.html`, arquivo único
       WebGL sem dependências): jogar sem instalar, com botão pra baixar o
       APK completo — porta de entrada enquanto a Play Store não libera
+- [x] **Refinamento gráfico completo** (v1.6): luz hemisférica + sol quente, brilho especular, céu em gradiente com halo do sol/lua, nuvens macias, água com espuma na beira e brilho do sol, terreno com transição suave e areia molhada, mais detalhe no chão (flores, pedrinhas, conchinhas)
 - [ ] Teste automático de fumaça antes de publicar
 - [ ] Publicar na Play Store (precisa conta de desenvolvedor)
+
+## 🎨 Padrão gráfico (v1.6)
+
+O padrão que o jogo segue pra ficar bonito **e** leve no celular. Vale pra
+toda versão nova: se um efeito novo não cabe aqui, ele entra só no nível
+alto ou não entra.
+
+- **Meta: 60 fps num celular intermediário**, sem esquentar. O nível
+  **Automática** (padrão) mede o FPS e sobe/desce de nível sozinho:
+  abaixo de 45 fps sustentado desce, acima de 57 sustentado sobe, com
+  espera entre trocas pra não oscilar.
+- **4 níveis** (Configurações ou pausa): **baixa** (60% da resolução,
+  atlas 256, 35% do detalhe do chão, teto de 120 partículas), **média**
+  (80% da resolução, atlas 512, 65% do detalhe, 180 partículas), **alta**
+  (resolução nativa, tudo no máximo, 240 partículas) e **automática**
+  (começa na média e ajusta). O HUD fica sempre na resolução nativa.
+- **Resolução dinâmica**: só a cena 3D encolhe (a superfície é ampliada
+  pra tela cheia pelo sistema); texto e botões continuam nítidos.
+- **Textura: um atlas só**, gerado por código ao abrir (sem arquivos de
+  imagem no APK): 512×512 com mipmaps ≈ 1,4 MB na GPU (256 no nível
+  baixo, ≈ 0,35 MB). Nada de textura nova por objeto — padrão novo entra
+  como tile do atlas ou não entra.
+- **Sem shadow map**: sombra é disco com gradiente ("blob"), com teto de
+  quantidade e distância por nível; some à noite e na tempestade.
+- **Culling por distância**: palmeiras, pedras e detalhe do chão (1 chunk
+  por ilha) só desenham perto da câmera; detalhe ainda desenha só uma
+  fração dos índices nos níveis menores.
+- **Tetos de partículas** por nível (chuva, fogo, explosões) e grade da
+  água mais grossa nos níveis menores.
+- **Disciplina de draw calls**: geometria estática fundida em meshes
+  (terreno, pedras, detalhe por ilha), primitivos compartilhados
+  (cubo/esfera/cone) e **zero alocação por frame** no loop de desenho —
+  objeto novo no frame é bug de performance.
+- **Luz barata e bonita**: ambiente hemisférico + sol com difuso suave +
+  especular Blinn + rim fresnel, tudo num shader só; grade de cor
+  (saturação/contraste, pôr do sol quente, noite azul) e vinheta leve no
+  mesmo passo. Sem pós-processamento com framebuffer extra.

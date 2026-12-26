@@ -38,7 +38,22 @@ public class Game {
     // Clima: 0 sol, 1 nublado, 2 chuva, 3 tempestade
     public int clima = 0; public float climaT = 55f, chuva = 0f, vento = 0f;
     public float relampagoT = 0f, trovaoT = 0f;
-    public boolean somOn = true; public int qualidade = 1; // 0 baixa 1 alta
+    public boolean somOn = true;
+    // Qualidade gráfica (v1.6): 0 baixa, 1 média, 2 alta, 3 automática (padrão).
+    // qualidadeEfetiva (0..2) é o nível que o Renderer está usando de fato —
+    // no automático ele sobe/desce sozinho conforme o FPS do aparelho.
+    public int qualidade = 3;
+    public volatile int qualidadeEfetiva = 1;
+    public static final String[] QUALIDADE_NOMES = {"baixa", "média", "alta", "automática"};
+    /** Teto de partículas pelo nível efetivo (chuva, fogo, explosões). */
+    public int capParticulas() { return qualidadeEfetiva == 0 ? 120 : qualidadeEfetiva == 1 ? 180 : 240; }
+    /** Lê a qualidade salva migrando do formato antigo (0 baixa / 1 alta):
+        quem tinha escolhido "baixo" continua no baixo; o resto vai pro automático. */
+    static int lerQualidade(SharedPreferences s) {
+        if (s.contains("qualidadeV2")) return clampInt(s.getInt("qualidadeV2", 3), 0, 3);
+        if (s.contains("qualidade")) return s.getInt("qualidade", 1) == 0 ? 0 : 3;
+        return 3;
+    }
     // Perfil local + personagem (v1.5): tudo salvo só neste aparelho,
     // sem servidor, sem e-mail e sem senha.
     public int menuScreen = 0; // 0 menu 1 perfil 2 personagem 3 como jogar 4 configurações
@@ -71,7 +86,7 @@ public class Game {
             roupa = clampInt(s.getInt("roupa", 0), 0, ROUPAS.length - 1);
             flor = clampInt(s.getInt("flor", 0), 0, FLORES.length - 1);
             somOn = s.getBoolean("somOn", true);
-            qualidade = clampInt(s.getInt("qualidade", 1), 0, 1);
+            qualidade = lerQualidade(s);
             if (!perfilPerguntado) menuScreen = 1; // primeira vez: cria o perfil (pode pular)
         } catch (Exception e) { }
     }
@@ -86,6 +101,8 @@ public class Game {
             e.putInt("pele", pele); e.putInt("cabeloCor", cabeloCor);
             e.putInt("cabeloEstilo", cabeloEstilo);
             e.putInt("roupa", roupa); e.putInt("flor", flor);
+            e.putInt("qualidadeV2", qualidade);
+            e.putInt("qualidade", qualidade == 0 ? 0 : 1); // compat. com versão antiga
             e.apply();
         } catch (Exception ex) { }
     }
@@ -360,7 +377,7 @@ public class Game {
         e.putBoolean("tocha", temTocha); e.putBoolean("lanca", temLanca);
         e.putBoolean("cabana", cabanaPronta); e.putBoolean("rede", redePronta);
         e.putBoolean("sinal", sinalAceso);
-        e.putBoolean("somOn", somOn); e.putInt("qualidade", qualidade);
+        e.putBoolean("somOn", somOn); e.putInt("qualidadeV2", qualidade); e.putInt("qualidade", qualidade == 0 ? 0 : 1);
         e.putString("perfilNome", perfilNome); e.putBoolean("perfilCriado", perfilCriado);
         e.putBoolean("perfilPerguntado", perfilPerguntado); e.putString("charNome", charNome);
         e.putInt("pele", pele); e.putInt("cabeloCor", cabeloCor); e.putInt("cabeloEstilo", cabeloEstilo);
@@ -405,7 +422,7 @@ public class Game {
         temTocha = s.getBoolean("tocha", false); temLanca = s.getBoolean("lanca", false);
         cabanaPronta = s.getBoolean("cabana", false); redePronta = s.getBoolean("rede", false);
         sinalAceso = s.getBoolean("sinal", false);
-        somOn = s.getBoolean("somOn", true); qualidade = s.getInt("qualidade", 1);
+        somOn = s.getBoolean("somOn", true); qualidade = lerQualidade(s);
         som.setMuted(!somOn);
         // Palmeiras caídas / brotando (save antigo sem isso = tudo em pé)
         for (Palm p : palms) { p.estado = 0; p.hp = 3; p.fallAngle = 0; p.sprout = 1f; }
@@ -444,7 +461,7 @@ public class Game {
         objetivo = Math.max(0, Math.min(9, objetivo));
         if (objetivo == 7 && sinalAceso && cristais < 3) { /* save antigo venceu: continua explorando */ }
         folhas = Math.max(0, folhas); cristais = Math.max(0, cristais);
-        qualidade = Math.max(0, Math.min(1, qualidade));
+        qualidade = Math.max(0, Math.min(3, qualidade));
         cocos = Math.max(0, cocos); madeira = Math.max(0, madeira);
         peixeCru = Math.max(0, peixeCru); peixeCozido = Math.max(0, peixeCozido);
         conchas = Math.max(0, conchas); caranguejos = Math.max(0, caranguejos);
@@ -472,7 +489,8 @@ public class Game {
     }
 
     private void burst(float x, float y, float z, float r, float g, float b, int n, float power) {
-        for (int i = 0; i < n && particles.size() < 240; i++) {
+        int cap = capParticulas();
+        for (int i = 0; i < n && particles.size() < cap; i++) {
             Particle p = new Particle();
             p.x = x; p.y = y; p.z = z;
             p.vx = (rnd.nextFloat() - 0.5f) * power; p.vz = (rnd.nextFloat() - 0.5f) * power;
@@ -1056,8 +1074,8 @@ public class Game {
         chuva += (alvoChuva - chuva) * Math.min(1f, dt * 0.5f);
         vento += ((clima == 3 ? 1f : clima == 2 ? 0.45f : clima == 1 ? 0.18f : 0.05f) - vento) * Math.min(1f, dt * 0.5f);
         // Chuva ao redor do jogador (com teto de partículas)
-        if (chuva > 0.05f && particles.size() < (qualidade == 0 ? 150 : 235)) {
-            int n = qualidade == 0 ? 2 : 5;
+        if (chuva > 0.05f && particles.size() < capParticulas() - 10) {
+            int n = qualidadeEfetiva == 0 ? 1 : qualidadeEfetiva == 1 ? 3 : 5;
             for (int i = 0; i < n; i++) {
                 Particle p = new Particle();
                 p.x = px + (rnd.nextFloat() - 0.5f) * 34f;
@@ -1128,7 +1146,7 @@ public class Game {
     }
 
     private void spawnFire(float x, float y, float z) {
-        if (particles.size() > 220) return;
+        if (particles.size() > capParticulas() - 20) return;
         Particle p = new Particle();
         p.x = x + (rnd.nextFloat() - 0.5f) * 0.7f; p.z = z + (rnd.nextFloat() - 0.5f) * 0.7f;
         p.y = y + 0.45f;

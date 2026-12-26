@@ -107,11 +107,39 @@ Build manual, sem Gradle: `aapt2` + `javac` + `d8` + `zipalign` + `apksigner`.
 
 ## Limitações conhecidas / próximos passos
 
-- Gráficos **estilizados**, não realistas: realismo de verdade pediria Unity/Godot com modelos 3D, texturas e iluminação avançada
+- Gráficos **estilizados**, não realistas: o refinamento é feito dentro do OpenGL ES 2.0 próprio (texturas procedurais, luz e sombras leves); realismo de verdade pediria Unity/Godot
 - Sem multiplayer, uma única exploradora
 - Próximas ideias no [MELHORIAS.md](MELHORIAS.md)
 
 > Nota: o ícone `res/drawable/ic_launcher.png` é um arquivo binário e não está neste repositório (o push usado aceita só texto UTF-8). Para compilar a partir daqui, gere um PNG simples nesse caminho ou troque o `android:icon` do manifest.
+
+## Gráficos e qualidade (v1.6)
+
+Refinamento visual pensado pra celular, sem pesar: **texturas procedurais**
+(areia, grama, casca de palmeira, folha, pedra, madeira, palha, tecido da
+roupa, vela da canoa, cristal, pedra do farol) geradas por código num atlas
+único — nenhum arquivo de imagem no APK. Luz do sol quente com ambiente
+hemisférico e brilho especular (areia molhada, cabelo, cristal), **sombras
+suaves** que esticam conforme o sol baixa, céu em gradiente com halo do sol
+e da lua, nuvens macias, **água com espuma na beira** das ilhas e caminho de
+brilho do sol, terreno com transição suave entre areia/grama/pedra e mais
+detalhe no chão (flores, pedrinhas, conchinhas).
+
+Nas **Configurações** (ou na pausa) dá pra escolher a qualidade:
+**baixa / média / alta / automática** (padrão). A automática mede o FPS do
+aparelho e ajusta sozinha resolução da cena 3D, quantidade de detalhe e
+partículas pra manter o jogo liso; o HUD fica sempre nítido. Quem tinha
+escolhido "gráficos no baixo" na versão anterior continua no baixo. O padrão
+completo está em [MELHORIAS.md](MELHORIAS.md).
+
+## v1.6 — refinamento gráfico
+
+- Texturas em tudo (atlas procedural), luz e grade de cor novas, sombras
+  suaves, água com espuma/brilho, céu em gradiente, nuvens macias e terreno
+  mais suave e detalhado — ver "Gráficos e qualidade" acima.
+- Qualidade **baixa/média/alta/automática** com resolução dinâmica: o jogo
+  se ajusta ao celular pra ficar liso sem perder a beleza.
+- Jogabilidade, menu, perfil, personagem e progresso salvo: iguais.
 
 ## v1.5 — novo nome: Náufraga + menu e personagem
 

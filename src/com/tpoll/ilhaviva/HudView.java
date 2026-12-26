@@ -266,7 +266,7 @@ public class HudView extends View {
         c.drawText((game.temTocha ? "🔦 Tocha " : "") + (game.temLanca ? "🎣 Lança " : "")
                 + (game.cabanaPronta ? "🏠 Cabana " : "") + (game.redePronta ? "🌙 Rede" : ""), w / 2f, h * 0.345f, paint);
         String[] labels = {"▶ Continuar", "⚒ Construir", game.somOn ? "🔊 Som: ligado" : "🔇 Som: desligado",
-                game.qualidade == 1 ? "✨ Gráficos: alto" : "✨ Gráficos: baixo",
+                "✨ Gráficos: " + Game.QUALIDADE_NOMES[game.qualidade],
                 "⟳ Atualização", "↺ Recomeçar", "Menu"};
         for (int i = 0; i < labels.length; i++)
             drawBtn(c, menuBtns[i], labels[i], i == 0 ? 0xE622C55E : 0xE60EA5B7, u * 1.05f, false);
@@ -385,7 +385,7 @@ public class HudView extends View {
     }
     private void rodapeMenu(Canvas c, int w, int h, float u) {
         paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(u * 3.1f); paint.setColor(0xFFDFF6FF);
-        c.drawText("v1.5 • Um jogo de TPoll", w / 2f, h * 0.965f, paint);
+        c.drawText("v1.6 • Um jogo de TPoll", w / 2f, h * 0.965f, paint);
     }
 
     private void drawMenu(Canvas c, int w, int h, float u) {
@@ -479,7 +479,7 @@ public class HudView extends View {
         drawChip(c, u);
         String[] labels = {
             game.somOn ? "🔊 Som: ligado" : "🔇 Som: desligado",
-            game.qualidade == 1 ? "✨ Gráficos: alto" : "✨ Gráficos: baixo",
+            "✨ Gráficos: " + Game.QUALIDADE_NOMES[game.qualidade],
             "👤 Perfil: " + (game.perfilCriado && game.perfilNome.length() > 0 ? game.perfilNome : "sem perfil"),
             "← Voltar"};
         for (int i = 0; i < labels.length; i++)
@@ -577,7 +577,7 @@ public class HudView extends View {
                         if (backRect.contains(x, y)) game.menuScreen = 0;
                     } else if (game.menuScreen == 4) { // configurações
                         if (setBtns[0].contains(x, y)) { game.somOn = !game.somOn; game.som.setMuted(!game.somOn); game.save(); }
-                        else if (setBtns[1].contains(x, y)) { game.qualidade = game.qualidade == 1 ? 0 : 1; game.save(); }
+                        else if (setBtns[1].contains(x, y)) { game.qualidade = (game.qualidade + 1) % 4; game.save(); }
                         else if (setBtns[2].contains(x, y) || chipRect.contains(x, y)) game.menuScreen = 1;
                         else if (setBtns[3].contains(x, y)) game.menuScreen = 0;
                     } else { // menu principal
@@ -603,8 +603,8 @@ public class HudView extends View {
                         if (i == 0) game.state = Game.PLAY;
                         else if (i == 1) game.state = Game.CRAFT;
                         else if (i == 2) { game.somOn = !game.somOn; game.som.setMuted(!game.somOn); game.save(); }
-                        else if (i == 3) { game.qualidade = game.qualidade == 1 ? 0 : 1; game.save();
-                            game.showToast(game.qualidade == 1 ? "Gráficos no alto ✨" : "Gráficos no baixo (mais leve)"); }
+                        else if (i == 3) { game.qualidade = (game.qualidade + 1) % 4; game.save();
+                            game.showToast("Gráficos: " + Game.QUALIDADE_NOMES[game.qualidade] + " ✨"); }
                         else if (i == 4) updater.checkManual();
                         else if (i == 5) game.newGame();
                         else game.state = Game.MENU;
