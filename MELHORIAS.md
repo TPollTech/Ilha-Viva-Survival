@@ -136,3 +136,4 @@ alto ou não entra.
   especular Blinn + rim fresnel, tudo num shader só; grade de cor
   (saturação/contraste, pôr do sol quente, noite azul) e vinheta leve no
   mesmo passo. Sem pós-processamento com framebuffer extra.
+- [x] **Correção das texturas** (v1.6.1): valores da textura web passavam de 1,0 e "davam a volta" no byte (roxo/listras no terreno e nas palmeiras); tiles redesenhados suaves nas duas versões, com regra dura valor/tint ≤ 1,0, menos vazamento entre tiles do atlas, areia/grama/água mais claras e turquesa de verdade

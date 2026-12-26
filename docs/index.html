@@ -102,7 +102,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
       <a class="bigBtn" href="https://github.com/TPollTech/Ilha-Viva-Survival/releases/latest/download/Ilha-Viva-Survival.apk">📱 Baixar pra Android</a>
     </div>
     <p style="margin:4px 0 0;opacity:.92">Na versão Android tem cabana, rede, tocha e sons — e as <b>atualizações chegam dentro do jogo</b>.</p>
-    <p class="cred">v1.6 • Um jogo de TPoll • <a href="https://github.com/TPollTech/Ilha-Viva-Survival" target="_blank" rel="noopener" style="color:#9adcff">projeto no GitHub</a></p>
+    <p class="cred">v1.6.1 • Um jogo de TPoll • <a href="https://github.com/TPollTech/Ilha-Viva-Survival" target="_blank" rel="noopener" style="color:#9adcff">projeto no GitHub</a></p>
   </div>
 </div>
 
@@ -152,7 +152,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     <p class="cred" style="margin-top:0">Automática ajusta sozinha pro celular rodar liso.</p>
     <button class="bigBtn blue" id="btnCfgPerfil">👤 Perfil</button>
     <button class="bigBtn" id="btnCfgVoltar">← Voltar</button>
-    <p class="cred">v1.6 • Um jogo de TPoll</p>
+    <p class="cred">v1.6.1 • Um jogo de TPoll</p>
   </div>
 </div>
 
@@ -237,11 +237,11 @@ const FS_PREC=((gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT)||{
    extensão) evita a linha borrada na emenda do repeat */
 const FS_SAMPLE=FS_EXT
  ?`vec4 texAtlas(vec2 uv,float tile){vec2 base=vec2(mod(tile,4.0),floor(tile/4.0))*0.25;
-   vec2 f=0.004+0.992*fract(uv);vec2 duv=fwidth(uv)*uTilePx;
-   float lod=clamp(log2(max(max(duv.x,duv.y),1.0)),0.0,6.0);
+   vec2 f=0.025+0.95*fract(uv);vec2 duv=fwidth(uv)*uTilePx;
+   float lod=clamp(log2(max(max(duv.x,duv.y),1.0)),0.0,3.5);
    return texture2DLodEXT(uTex,base+f*0.25,lod);}`
  :`vec4 texAtlas(vec2 uv,float tile){vec2 base=vec2(mod(tile,4.0),floor(tile/4.0))*0.25;
-   vec2 f=0.004+0.992*fract(uv);return texture2D(uTex,base+f*0.25);}`;
+   vec2 f=0.025+0.95*fract(uv);return texture2D(uTex,base+f*0.25);}`;
 const FS=FS_EXT+"precision "+FS_PREC+` float;
 varying vec3 vCol;varying vec3 vNor;varying float vDist;varying vec2 vUv;
 varying float vTile;varying float vSpec;varying float vEmi;varying vec3 vWorld;
@@ -254,8 +254,8 @@ uniform float uNight;uniform float uSunI;uniform float uRain;uniform float uTile
 uniform sampler2D uTex;
 `+FS_SAMPLE+`
 vec3 grade(vec3 c){float l=dot(c,vec3(0.299,0.587,0.114));
- c=mix(vec3(l),c,1.12);c=(c-0.5)*1.05+0.5;
- float vig=1.0-0.065*dot(vClip,vClip);return clamp(c*vig,0.0,1.0);}
+ c=mix(vec3(l),c,1.05);c=(c-0.5)*1.02+0.5;
+ float vig=1.0-0.035*dot(vClip,vClip);return clamp(c*vig,0.0,1.0);}
 vec3 applyFog(vec3 c){if(uNoFog>0.5)return c;
  float f=smoothstep(55.0,190.0,vDist);return mix(c,uFog,f*f*0.88);}
 void main(){
@@ -276,22 +276,22 @@ void main(){
  if(uWater>0.5){ /* água: 2 camadas rolando do tile, espuma, brilho do sol */
   vec4 s1=texAtlas(vUv+vec2(uTime*0.025,uTime*0.014),9.0);
   vec4 s2=texAtlas(vUv*1.7-vec2(uTime*0.021,-uTime*0.026),9.0);
-  float spark=clamp((s1.r+s2.r)*0.5,0.0,1.25);
-  vec3 n=normalize(vec3((s1.r-0.92)*0.9,1.0,(s2.r-0.92)*0.9));
-  vec3 c=vCol*(0.72+0.5*spark);
+  float spark=clamp((s1.r+s2.r)*0.5,0.0,1.0);
+  vec3 n=normalize(vec3((s1.r-0.965)*1.4,1.0,(s2.r-0.965)*1.4));
+  vec3 c=vCol*(0.86+0.22*spark);
   float fres=pow(1.0-max(dot(n,viewDir),0.0),3.0);
-  c=mix(c,uHorizon,0.18+0.5*fres);
+  c=mix(c,uHorizon,0.10+0.38*fres);
   vec3 hv=normalize(sunDir+viewDir);
-  c+=uSunCol*pow(max(dot(n,hv),0.0),90.0)*(0.25+1.1*spark)*uSunI;
+  c+=uSunCol*pow(max(dot(n,hv),0.0),70.0)*(0.15+0.7*spark)*uSunI;
   /* espuma na beira: distância até a linha da praia de cada ilha */
   float sd=min(length(vWorld.xz-vec2(0.0,0.0))-28.9,
     min(length(vWorld.xz-vec2(6.0,-118.0))-19.5,
         length(vWorld.xz-vec2(96.0,-84.0))-18.6));
-  float foam=1.0-smoothstep(0.25,2.4,abs(sd-0.55+sin(uTime*1.5+sd*1.7)*0.4));
-  foam*=0.55+0.45*sin(uTime*2.2+sd*3.1+vWorld.x*0.35+vWorld.z*0.3);
+  float foam=1.0-smoothstep(0.15,1.5,abs(sd-0.55+sin(uTime*1.5+sd*1.7)*0.4));
+  foam*=0.5+0.4*sin(uTime*2.2+sd*3.1+vWorld.x*0.35+vWorld.z*0.3);
   if(uRain>0.5){vec2 cell=fract(vWorld.xz*0.55)-0.5;
    c+=vec3(0.10,0.13,0.16)*max(sin(length(cell)*34.0-uTime*8.0),0.0)*uRain;}
-  c=mix(c,vec3(0.97,0.99,1.0),clamp(foam,0.0,1.0)*0.75);
+  c=mix(c,vec3(0.97,0.99,1.0),clamp(foam,0.0,1.0)*0.6);
   alpha=mix(0.93,0.66,vSpec); /* vSpec da água = raso (transparência) */
   alpha=mix(alpha,0.96,clamp(foam,0.0,1.0));
   c=mix(c,c*vec3(0.82,0.9,1.12),uNight*0.5);
@@ -302,7 +302,7 @@ void main(){
  vec3 n=normalize(vNor);
  vec3 hemi=mix(uHemiGround,uHemiSky,n.y*0.5+0.5);
  float wrap=clamp((dot(n,sunDir)+0.35)/1.35,0.0,1.0);
- vec3 c=base*(hemi*uAmb+uSunCol*wrap*wrap*0.62);
+ vec3 c=base*(hemi*uAmb+uSunCol*wrap*wrap*0.68);
  vec3 hv=normalize(sunDir+viewDir);
  float specPow=mix(16.0,90.0,vSpec);
  c+=uSunCol*pow(max(dot(n,hv),0.0),specPow)*vSpec*uSpec*0.55;
@@ -342,8 +342,11 @@ const PU={mvp:gl.getUniformLocation(pprog,"uMVP"),size:gl.getUniformLocation(ppr
 
 /* ---------- atlas de texturas procedural (v1.6, sem arquivos) ----------
    4x4 tiles gerados em código; a textura é detalhe multiplicativo
-   (perto de 1.0), a cor continua vindo do vértice. Na qualidade
-   Baixa o atlas cai pra 256 pra economizar memória/banda. */
+   suave (0.85–1.0), a cor continua vindo do vértice. REGRA DURA:
+   val<=1.0 e tint[c]<=1.0 sempre — valor acima de 255 num
+   Uint8Array "dá a volta" (278 vira 22) e foi isso que pintou o
+   terreno/folhas de roxo e listras escuras. Na qualidade Baixa o
+   atlas cai pra 256 pra economizar memória/banda. */
 const TILE={plain:0,sand:1,grass:2,bark:3,leaf:4,rock:5,wood:6,thatch:7,
  fabric:8,water:9,blob:10,sail:11,dirt:12,crystal:13,shell:14};
 let atlasTex=null,atlasSize=0;
@@ -359,41 +362,42 @@ function makeAtlas(size){const T=size/4,data=new Uint8Array(size*size*4);
  for(let tile=0;tile<16;tile++){const tx=(tile%4)*T,ty=Math.floor(tile/4)*T;
   for(let py=0;py<T;py++)for(let px=0;px<T;px++){
    const u=px/T,v=py/T;let val=0.97,tint=[1,1,1],alpha=255;
-   const sp=ahash(px,py,tile),nz=vnoise(u,v,6,tile);
+   const sp=ahash(px,py,tile),nz=vnoise(u,v,6,tile),nzF=vnoise(u,v,18,tile+7);
    switch(tile){
-    case 0:val=0.96+nz*0.07;break; /* liso */
-    case 1:val=0.9+sp*0.18+Math.sin((u+v)*TAU*4)*0.03;tint=[1.03,1,0.92];break; /* areia */
-    case 2:{const col=Math.floor(u*48),h=ahash(col,3,tile);
-      val=0.78+h*0.3+Math.sin((v*3+h)*TAU)*0.08;tint=[0.9,1.06,0.88];break;} /* grama */
-    case 3:val=0.8+Math.sin(u*TAU*7+nz*3)*0.14+Math.sin(v*TAU*9)*0.1; /* casca/ anéis */
-      tint=[1.02,0.94,0.85];break;
-    case 4:{const d=Math.abs(v-0.5); /* folha: nervura central + diagonais */
-      val=1.02-d*0.35-(Math.abs(((u*10-d*3)%1+1)%1)<0.09?0.22:0)-(d<0.025?0.3:0);
-      tint=[0.9,1.07,0.9];break;}
-    case 5:val=0.82+Math.sin(v*TAU*5+nz*2.4)*0.13+(sp>0.94?-0.25:0); /* pedra em camadas */
-      tint=[0.97,0.97,1.03];break;
-    case 6:{const row=(v*4)%1; /* tábuas + veio da madeira */
-      val=0.88+Math.sin((u*3+Math.sin(v*TAU*4)*0.25)*TAU*6)*0.07-(row<0.045?0.32:0);
-      tint=[1.04,0.96,0.86];break;}
-    case 7:val=0.8+(((u*12+v*3)%1+1)%1<0.4?0.16:0)+Math.sin(v*TAU*6)*0.08; /* palha */
-      tint=[1.05,0.98,0.82];break;
-    case 8:{const weave=((px>>2)+(py>>2))%2?0.05:-0.05; /* tecido: trama + losango */
+    case 0:val=0.985+nz*0.015;break; /* liso: quase chapado (pele/rosto) */
+    case 1:val=0.94+nz*0.04+(sp-0.5)*0.03; /* areia: grão fino, quente */
+      tint=[1,0.985,0.94];break;
+    case 2:val=0.89+nz*0.06+nzF*0.03+(sp-0.5)*0.02; /* grama: manchas suaves */
+      tint=[0.92,1,0.9];break;
+    case 3:val=0.9+Math.sin(u*TAU*5+nz*2.5)*0.035+nz*0.04; /* casca: veios verticais */
+      tint=[1,0.95,0.88];break;
+    case 4:{const d=Math.abs(v-0.5); /* folha: verde vivo, nervuras discretas */
+      val=0.96-d*0.1+Math.sin((u*8-d*2)*TAU)*0.015-0.05*Math.exp(-Math.pow(d/0.03,2));
+      tint=[0.9,1,0.9];break;}
+    case 5:val=0.91+nz*0.06+(sp-0.5)*0.03; /* pedra: manchada, sem faixas */
+      tint=[0.98,0.98,1];break;
+    case 6:{const row=(v*4)%1; /* tábuas + veio suave da madeira */
+      val=0.93+Math.sin((u*2+Math.sin(v*TAU*4)*0.2)*TAU*3)*0.025+nz*0.03-(row<0.04?0.1:0);
+      tint=[1,0.96,0.9];break;}
+    case 7:val=0.91+Math.sin(v*TAU*6)*0.02+nz*0.05+(sp-0.5)*0.02; /* palha */
+      tint=[1,0.97,0.88];break;
+    case 8:{const weave=((px>>2)+(py>>2))%2?0.012:-0.012; /* tecido: trama leve */
       const dia=Math.abs(((u*4)%1)-0.5)+Math.abs(((v*4)%1)-0.5);
-      val=0.94+weave+(dia<0.16?0.14:0)+Math.sin(v*TAU*2)*0.04;break;}
-    case 9:{const s=Math.sin((u*6+v*3)*TAU)+Math.sin((v*8-u*4)*TAU); /* água: brilho */
-      val=0.86+s*0.055+(sp>0.93?0.3:0);tint=[0.94,1.02,1.06];break;}
+      val=0.94+weave+(dia<0.16?0.035:0);break;}
+    case 9:val=0.94+nz*0.045+nzF*0.015; /* água: manchas macias, sem grade */
+      tint=[0.96,1,1];break;
     case 10:{const d=Math.min(Math.hypot(u-0.5,v-0.5)*2,1); /* sombra radial */
       const a=1-d;alpha=Math.round(a*a*(3-2*a)*255);val=1;break;}
     case 11:{const seam=(u*4)%1; /* lona da vela */
-      val=0.95+(((px>>2)+(py>>2))%2?0.03:-0.03)-(seam<0.03?0.18:0)+nz*0.05;break;}
-    case 12:val=0.72+nz*0.3+(sp>0.9?-0.2:0);tint=[1.02,0.93,0.82];break; /* terra */
+      val=0.96+(((px>>2)+(py>>2))%2?0.01:-0.01)-(seam<0.03?0.07:0)+nz*0.02;break;}
+    case 12:val=0.9+nz*0.07+(sp-0.5)*0.03;tint=[1,0.95,0.88];break; /* terra */
     case 13:{const cell=Math.floor(u*4)+Math.floor(v*4)*4; /* cristal facetado */
-      val=0.78+ahash(cell,7,tile)*0.42-((((u+v)*4)%1)<0.06?0.25:0);
-      tint=[0.92,1.02,1.08];break;}
-    case 14:val=0.9+Math.sin(u*TAU*6)*0.1;tint=[1.05,0.95,0.98];break; /* concha */
-    default:val=0.94+nz*0.1;}
+      val=0.92+ahash(cell,7,tile)*0.07;tint=[0.94,1,1];break;}
+    case 14:val=0.95+Math.sin(u*TAU*6)*0.025;tint=[1,0.97,0.98];break; /* concha */
+    default:val=0.95+nz*0.04;}
    const o=((ty+py)*size+(tx+px))*4;
-   for(let c=0;c<3;c++)data[o+c]=clamp(val*tint[c],0.4,1.18)*255;
+   /* clamp duro em 255: Uint8Array NÃO satura, ele dá a volta */
+   for(let c=0;c<3;c++)data[o+c]=Math.min(255,Math.max(0,Math.round(clamp(val,0,1)*tint[c]*255)));
    data[o+3]=alpha;}}
  const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
@@ -492,8 +496,8 @@ function flushDyn(alpha,emissive,opts){const b=dyn;
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,dynMesh.idx);
  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,b.idx.subarray(0,b.ni),gl.DYNAMIC_DRAW);
  dynMesh.count=b.ni;drawMesh(dynMesh,mIdent(),emissive||0,alpha==null?1:alpha,opts);b.reset();}
-let viewProj=mIdent(),sunDir=[0.5,0.8,0.3],fogCol=[0.62,0.82,0.94],ambient=0.5;
-let sunCol=[1.05,0.98,0.88],hemiSky=[0.55,0.8,0.95],hemiGround=[0.45,0.42,0.3];
+let viewProj=mIdent(),sunDir=[0.5,0.8,0.3],fogCol=[0.62,0.82,0.94],ambient=0.58;
+let sunCol=[1.05,0.98,0.88],hemiSky=[0.55,0.8,0.95],hemiGround=[0.52,0.48,0.34];
 let horizonCol=[0.75,0.88,0.97],zenithCol=[0.45,0.76,0.96];
 let nightF=0,sunsetF=0,sunI=1,shadowAlpha=0.32,moonPos=[0,-60,0];
 function drawMesh(mesh,model,emissive,alpha,opts){opts=opts||{};gl.useProgram(prog);
@@ -531,8 +535,8 @@ function groundH(x,z){let h=-3.2;
  for(const I of ISLANDS){const dx=x-I.x,dz=z-I.z,d2=dx*dx+dz*dz;
   h+= (I.h+3.2)*Math.exp(-d2/(2*Math.pow(I.r*0.52,2)));}
  h+=Math.sin(x*0.35)*Math.cos(z*0.3)*0.12;return h;}
-const C={sand:[0.93,0.82,0.58],sand2:[0.86,0.74,0.5],grass:[0.3,0.68,0.32],grass2:[0.22,0.56,0.28],
- trunk:[0.55,0.38,0.24],leaf:[0.16,0.62,0.3],leaf2:[0.24,0.72,0.36],rock:[0.52,0.52,0.55],rockD:[0.36,0.35,0.38],
+const C={sand:[0.96,0.86,0.62],sand2:[0.9,0.78,0.54],grass:[0.34,0.72,0.34],grass2:[0.26,0.62,0.3],
+ trunk:[0.58,0.41,0.26],leaf:[0.2,0.68,0.32],leaf2:[0.3,0.78,0.38],rock:[0.56,0.56,0.58],rockD:[0.4,0.39,0.42],
  wood:[0.62,0.44,0.27],coco:[0.42,0.3,0.16],white:[0.97,0.97,0.95],skin:[0.78,0.52,0.36],hair:[0.16,0.1,0.07],
  top:[0.05,0.62,0.62],topBand:[0.85,0.25,0.22],skirt:[0.95,0.5,0.16],skirt2:[0.98,0.68,0.2],pink:[0.98,0.45,0.62],
  flower:[1,0.45,0.65],yellow:[1,0.8,0.25],red:[0.85,0.25,0.22],shell:[1,0.92,0.75],crystal:[0.55,0.9,1],crab:[0.92,0.35,0.2]};
@@ -540,12 +544,12 @@ function terrainColor(x,h,z){ /* mistura suave: molhado→areia→grama→pedra 
  const n=Math.sin(x*12.9898+z*78.233)*43758.5453,hash=n-Math.floor(n);
  const mix3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
  const sm=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};
- let c=mix3([0.62,0.56,0.4],C.sand,sm(-1.6,0.05,h));       /* fundo → areia molhada */
- c=mix3(c,[0.78,0.66,0.44],sm(0.02,0.22,h)*(1-sm(0.22,0.55,h))); /* faixa molhada */
+ let c=mix3([0.68,0.6,0.44],C.sand,sm(-1.6,0.05,h));       /* fundo → areia molhada */
+ c=mix3(c,[0.84,0.72,0.5],sm(0.02,0.22,h)*(1-sm(0.22,0.55,h))); /* faixa molhada */
  c=mix3(c,C.grass2,sm(0.75,1.7,h));
  c=mix3(c,C.grass,sm(1.6,2.8,h)*(0.55+hash*0.45));
  c=mix3(c,C.rock,sm(3.1,4.1,h));
- const v=0.96+hash*0.08;return [c[0]*v,c[1]*v,c[2]*v];}
+ const v=0.98+hash*0.04;return [c[0]*v,c[1]*v,c[2]*v];}
 function buildTerrain(){const b=new Builder(),N=110,S=300;
  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
   const x0=-S/2+i/N*S,x1=-S/2+(i+1)/N*S,z0=-190+j/N*S,z1=-190+(j+1)/N*S;
@@ -642,8 +646,8 @@ const WN=42,waterPos=new Float32Array(WN*WN*3),waterCol=new Float32Array(WN*WN*3
   waterBase[k2]=x;waterBase[k2+1]=z;
   waterPos[k]=x;waterPos[k+1]=0;waterPos[k+2]=z;
   const shallow=clamp((groundH(x,z)+2.6)/2.6,0,1);
-  waterCol[k]=lerp(0.05,0.25,shallow);waterCol[k+1]=lerp(0.38,0.78,shallow);
-  waterCol[k+2]=lerp(0.62,0.85,shallow);
+  waterCol[k]=lerp(0.03,0.22,shallow);waterCol[k+1]=lerp(0.45,0.82,shallow);
+  waterCol[k+2]=lerp(0.66,0.82,shallow); /* turquesa rico, raso mais claro */
   waterNor[k]=0;waterNor[k+1]=1;waterNor[k+2]=0;
   waterUv[k2]=x*0.045;waterUv[k2+1]=z*0.045;
   waterTile[k/3]=TILE.water;waterSpec[k/3]=shallow;
@@ -1242,12 +1246,12 @@ function drawCharacter(b){
   b.cyl(0,-0.44,0,0.1,0.13,0.44,C.skin,7);
   b.box(0,-0.48,0.09,0.17,0.09,0.34,C.skin);b.pop();b.pop();}
  /* saia em camadas (tecido) */
- b.mat(TILE.fabric,0.08,0,2.6,true);
+ b.mat(TILE.fabric,0.08,0,1.6,true);
  b.push();b.tr(0,1.02,0);b.rotX(moving?sw*0.06:0);
  b.cyl(0,-0.34,0,0.52,0.3,0.36,C.skirt,11);
  b.cyl(0,-0.12,0,0.4,0.29,0.16,C.skirt2,11);b.pop();
  /* tronco + blusa + faixa (tecido) */
- b.mat(TILE.fabric,0.08,0,2.6,true);
+ b.mat(TILE.fabric,0.08,0,1.6,true);
  b.cyl(0,1.0,0,0.3,0.36,0.62,C.top,10);
  b.cyl(0,1.42,0,0.37,0.34,0.2,C.topBand,10);
  b.cyl(0,0.98,0,0.33,0.31,0.14,C.yellow,10);
@@ -1268,7 +1272,7 @@ function drawCharacter(b){
   else if(G.naCanoa)b.rotX(-0.7+sw*0.55*(s>0?1:-1));
   else b.rotX(ph*0.7);
   b.rotZ(0.16*s);
-  b.mat(TILE.fabric,0.08,0,2.6,true);b.sphere(0,0,0,0.17,C.top);
+  b.mat(TILE.fabric,0.08,0,1.6,true);b.sphere(0,0,0,0.17,C.top);
   b.mat(TILE.plain,0.16,0,0.6);
   b.cyl(0,-0.42,0,0.1,0.13,0.42,C.skin,7);
   b.push();b.tr(0,-0.42,0);b.rotX(-0.45-(G.actionAnim>0?act*0.7:0));
@@ -1525,10 +1529,10 @@ function skyColors(){const t=G.dayT;
  sunCol=sunCol.map((v,i)=>lerp(v,moonSun[i],nightF));
  sunCol=sunCol.map(v=>v*(0.35+0.65*sunI));
  hemiSky=horizonCol.map(v=>clamp(v*0.92+0.06,0,1));
- hemiGround=[0.45,0.42,0.3].map((v,i)=>lerp(v,[0.08,0.1,0.16][i],nightF));
+ hemiGround=[0.52,0.48,0.34].map((v,i)=>lerp(v,[0.08,0.1,0.16][i],nightF));
  if(G.weather>=1){hemiSky=hemiSky.map(v=>v*0.8+0.08);
   hemiGround=hemiGround.map(v=>v*0.8+0.04);}
- ambient=lerp(0.5,0.66,nightF);
+ ambient=lerp(0.58,0.7,nightF);
  shadowAlpha=clamp(Math.sin(ang),0,1)*0.36*(1-nightF*0.75)*
   (G.weather===2?0.3:G.weather===1?0.55:1);
  const mang=(t-0.75)*TAU;

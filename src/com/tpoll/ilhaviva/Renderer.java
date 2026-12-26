@@ -173,14 +173,14 @@ public class Renderer implements GLSurfaceView.Renderer {
         "uniform vec3 uSkyHor; uniform vec3 uSkyZen;\n" +
         "vec2 atlasUV(float tile, vec2 uv){\n" +
         " vec2 cell = vec2(mod(tile, 4.0), floor(tile / 4.0));\n" +
-        " return (cell + 0.03 + fract(uv) * 0.94) / 4.0; }\n" +
+        " return (cell + 0.045 + fract(uv) * 0.91) / 4.0; }\n" +
         "vec3 grade(vec3 col){\n" +
         " float lum = dot(col, vec3(0.299, 0.587, 0.114));\n" +
-        " col = mix(vec3(lum), col, 1.13 + uDusk * 0.10);\n" +
-        " col = (col - 0.5) * 1.06 + 0.5;\n" +
+        " col = mix(vec3(lum), col, 1.05 + uDusk * 0.05);\n" +
+        " col = (col - 0.5) * 1.02 + 0.5;\n" +
         " col = mix(col, vec3(lum) * vec3(0.72, 0.85, 1.25), uNight * 0.16);\n" +
         " col += vec3(0.10, 0.035, 0.0) * uDusk;\n" +
-        " float vig = 1.0 - 0.20 * smoothstep(0.55, 1.45, length(vClip * vec2(0.85, 1.0)));\n" +
+        " float vig = 1.0 - 0.12 * smoothstep(0.55, 1.45, length(vClip * vec2(0.85, 1.0)));\n" +
         " return col * vig; }\n" +
         "void main(){\n" +
         " float tile = uTileOv >= 0.0 ? uTileOv : vTile;\n" +
@@ -207,7 +207,7 @@ public class Renderer implements GLSurfaceView.Renderer {
         "   float diff = wrap * wrap * (3.0 - 2.0 * wrap);\n" +
         "   col = base * (hemi + uSunColor * diff);\n" +
         "   float specMask = 1.0;\n" +
-        "   if (tile > 0.5 && tile < 1.5) specMask = 1.7;       // areia molhada brilha\n" +
+        "   if (tile > 0.5 && tile < 1.5) specMask = 1.25;       // areia molhada brilha\n" +
         "   else if (tile > 12.5 && tile < 13.5) specMask = 2.2; // cristal\n" +
         "   else if (tile > 7.5 && tile < 8.5) specMask = 0.25;  // tecido fosco\n" +
         "   else if (tile > 3.5 && tile < 4.5) specMask = 0.5;   // folha\n" +
@@ -226,7 +226,7 @@ public class Renderer implements GLSurfaceView.Renderer {
         "   col = mix(col, uFogColor, clamp(fog, 0.0, 1.0));\n" +
         "   gl_FragColor = vec4(col, alpha); return;\n" +
         " }\n" +
-        " float vig2 = 1.0 - 0.20 * smoothstep(0.55, 1.45, length(vClip * vec2(0.85, 1.0)));\n" +
+        " float vig2 = 1.0 - 0.12 * smoothstep(0.55, 1.45, length(vClip * vec2(0.85, 1.0)));\n" +
         " gl_FragColor = vec4(col * vig2, alpha); }\n";
     private static final String VS_W =
         "attribute vec3 aPos;\n" +
@@ -245,37 +245,40 @@ public class Renderer implements GLSurfaceView.Renderer {
         "uniform float uTime; uniform vec3 uCamPos; uniform vec3 uFogColor; uniform float uFogDensity;\n" +
         "uniform vec3 uSunDir; uniform vec3 uTint; uniform vec3 uSunColor; uniform vec3 uSkyHor;\n" +
         "uniform float uRain;\n" +
-        "vec2 atlasUV(vec2 uv){ return (vec2(1.0, 2.0) + 0.03 + fract(uv) * 0.94) / 4.0; }\n" + // tile 9
+        "vec2 atlasUV(vec2 uv){ return (vec2(1.0, 2.0) + 0.045 + fract(uv) * 0.91) / 4.0; }\n" + // tile 9
         "void main(){\n" +
-        " float l1 = texture2D(uTex, atlasUV(vWorld.xz * 0.045 + vec2(uTime * 0.016, uTime * 0.011))).r;\n" +
-        " float l2 = texture2D(uTex, atlasUV(vWorld.xz * 0.115 + vec2(-uTime * 0.023, uTime * 0.017))).r;\n" +
+        // coords giradas nas 2 camadas: sem grade alinhada aos eixos
+        " vec2 w1 = vec2(vWorld.x * 0.94 - vWorld.z * 0.34, vWorld.x * 0.34 + vWorld.z * 0.94);\n" +
+        " vec2 w2 = vec2(vWorld.x * 0.71 + vWorld.z * 0.71, -vWorld.x * 0.71 + vWorld.z * 0.71);\n" +
+        " float l1 = texture2D(uTex, atlasUV(w1 * 0.042 + vec2(uTime * 0.016, uTime * 0.011))).r;\n" +
+        " float l2 = texture2D(uTex, atlasUV(w2 * 0.098 + vec2(-uTime * 0.023, uTime * 0.017))).r;\n" +
         " float d = min(min(length(vWorld.xz) - 24.5, length(vWorld.xz - vec2(0.0, -130.0)) - 15.9),\n" +
         "               length(vWorld.xz - vec2(58.0, -198.0)) - 20.4);\n" +
         " float shore = 1.0 - smoothstep(0.0, 26.0, d);\n" +
-        " vec3 deep = vec3(0.02, 0.30, 0.52); vec3 shallow = vec3(0.16, 0.74, 0.78);\n" +
-        " vec3 col = mix(deep, shallow, shore * 0.80 + (l1 - 0.85) * 0.35) * uTint;\n" +
-        " vec3 n = normalize(vec3((l1 - 0.85) * 0.85 + (l2 - 0.85) * 0.5, 1.0,\n" +
-        "                         (l2 - 0.85) * 0.85 - (l1 - 0.85) * 0.45));\n" +
+        " vec3 deep = vec3(0.015, 0.34, 0.55); vec3 shallow = vec3(0.10, 0.78, 0.76);\n" +
+        " vec3 col = mix(deep, shallow, clamp(shore * 0.85 + (l1 - 0.96) * 0.9, 0.0, 1.0)) * uTint;\n" +
+        " vec3 n = normalize(vec3((l1 - 0.96) * 2.1 + (l2 - 0.96) * 1.3, 1.0,\n" +
+        "                         (l2 - 0.96) * 2.1 - (l1 - 0.96) * 1.15));\n" +
         " vec3 vdir = normalize(uCamPos - vWorld);\n" +
         " float fres = pow(clamp(1.0 - max(dot(n, vdir), 0.0), 0.0, 1.0), 3.0);\n" +
-        " col = mix(col, uSkyHor, fres * 0.42);\n" +
+        " col = mix(col, uSkyHor, fres * 0.30);\n" +
         " vec3 hv = normalize(normalize(uSunDir) + vdir);\n" +
-        " float glitter = pow(max(dot(n, hv), 0.0), 90.0) * (0.55 + l2);\n" +
-        " col += uSunColor * glitter * 0.85;\n" +
-        " float foamLine = sin(uTime * 1.35 - d * 0.85) * 0.75;\n" +
-        " float foam = (1.0 - smoothstep(0.0, 1.7, abs(d - foamLine))) * (0.45 + 0.55 * l2)\n" +
-        "            + (1.0 - smoothstep(0.0, 1.4, abs(d - 3.6 - foamLine))) * 0.35 * l1;\n" +
-        " foam *= smoothstep(-3.0, -0.5, d);\n" +
-        " col = mix(col, vec3(0.97, 0.99, 1.0) * uTint, clamp(foam, 0.0, 1.0) * 0.85);\n" +
+        " float glitter = pow(max(dot(n, hv), 0.0), 90.0) * (0.35 + l2 * 0.4);\n" +
+        " col += uSunColor * glitter * 0.55;\n" +
+        " float foamLine = sin(uTime * 1.35 - d * 0.85) * 0.6;\n" +
+        " float foam = (1.0 - smoothstep(0.0, 1.7, abs(d - foamLine))) * (0.30 + 0.45 * l2)\n" +
+        "            + (1.0 - smoothstep(0.0, 1.4, abs(d - 3.6 - foamLine))) * 0.20 * l1;\n" +
+        " foam *= smoothstep(-2.5, -0.5, d) * (1.0 - smoothstep(4.5, 7.0, d)); // espuma so na beira\n" +
+        " col = mix(col, vec3(0.97, 0.99, 1.0) * uTint, clamp(foam, 0.0, 1.0) * 0.75);\n" +
         " float ripple = smoothstep(0.90, 1.0, sin((vWorld.x + vWorld.z) * 4.1 + uTime * 10.0)\n" +
         "              * sin((vWorld.x - vWorld.z) * 3.7 - uTime * 8.0)) * uRain;\n" +
-        " col += vec3(0.75, 0.85, 1.0) * ripple * 0.20;\n" +
-        " float alpha = mix(0.60, 0.93, smoothstep(0.0, 18.0, d));\n" +
+        " col += vec3(0.75, 0.85, 1.0) * ripple * 0.12;\n" +
+        " float alpha = mix(0.55, 0.93, smoothstep(0.0, 18.0, d));\n" +
         " alpha = max(alpha, clamp(foam, 0.0, 1.0) * 0.95);\n" +
         " float dist = length(uCamPos - vWorld);\n" +
         " float fog = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);\n" +
         " col = mix(col, uFogColor, clamp(fog, 0.0, 1.0));\n" +
-        " float vig = 1.0 - 0.20 * smoothstep(0.55, 1.45, length(vClip * vec2(0.85, 1.0)));\n" +
+        " float vig = 1.0 - 0.12 * smoothstep(0.55, 1.45, length(vClip * vec2(0.85, 1.0)));\n" +
         " gl_FragColor = vec4(col * vig, alpha); }\n";
 
     private int compile(int type, String src) {
@@ -338,51 +341,49 @@ public class Renderer implements GLSurfaceView.Renderer {
     private void tilePixel(int tile, float u, float v, int px, int py) {
         float s = 0.95f, a = 1f;
         switch (tile) {
-            case TILE_SAND: { // areia: grão fino + manchinhas
+            case TILE_SAND: { // areia: grão fino e quente, sem listra nem ponto escuro
                 float grain = hashf(px, py, 31);
-                s = 0.88f + fbm(u, v, 6, 3) * 0.14f + (grain - 0.5f) * 0.13f;
-                if (grain > 0.965f) s *= 0.72f;        // grão escuro
-                else if (grain < 0.03f) s = Math.min(1f, s * 1.12f); // grão claro
+                s = 0.945f + fbm(u, v, 6, 3) * 0.045f + (grain - 0.5f) * 0.035f;
                 break; }
-            case TILE_GRASS: { // grama: risquinhos verticais
-                float blade = vnoise(u, v * 0.18f, 36, 5);
-                s = 0.74f + blade * 0.34f + fbm(u, v, 5, 9) * 0.10f;
+            case TILE_GRASS: { // grama: manchas suaves, sem risquinho contrastante
+                float blade = vnoise(u, v * 0.35f, 18, 5);
+                s = 0.915f + fbm(u, v, 5, 9) * 0.06f + blade * 0.025f;
                 break; }
             case TILE_BARK: { // casca: anéis do tronco + rachaduras
                 float ring = (float) Math.sin((v * 7f + fbm(u, v, 4, 11) * 0.7f) * 6.283f);
                 float crack = vnoise(u * 0.25f, v, 28, 17);
-                s = 0.80f + ring * 0.10f + (crack - 0.5f) * 0.22f;
+                s = 0.92f + ring * 0.02f + (crack - 0.5f) * 0.05f;
                 break; }
             case TILE_LEAF: { // folha: nervura central + veias diagonais
                 float vein = Math.abs(((u + v) * 5f) % 1f - 0.5f);
                 float vein2 = Math.abs(((u - v) * 5f + 1f) % 1f - 0.5f);
-                s = 0.82f + fbm(u, v, 6, 19) * 0.16f
-                  - smooth(0.10f, 0.0f, Math.min(vein, vein2)) * 0.14f
-                  - smooth(0.045f, 0.0f, Math.abs(u - 0.5f)) * 0.18f;
+                s = 0.93f + fbm(u, v, 6, 19) * 0.05f
+                  - smooth(0.10f, 0.0f, Math.min(vein, vein2)) * 0.035f
+                  - smooth(0.045f, 0.0f, Math.abs(u - 0.5f)) * 0.045f;
                 break; }
             case TILE_ROCK: { // pedra: camadas + trincas
                 float strata = (float) Math.sin((v * 5f + fbm(u, v, 4, 23) * 1.1f) * 6.283f);
-                s = 0.80f + strata * 0.09f + (fbm(u, v, 8, 29) - 0.5f) * 0.26f;
+                s = 0.92f + strata * 0.02f + (fbm(u, v, 8, 29) - 0.5f) * 0.07f;
                 break; }
             case TILE_WOOD: { // madeira: tábuas com veio
                 float plank = (v * 3f) % 1f;
                 float grain = (float) Math.sin((u * 22f + fbm(u, v, 5, 37) * 3f) * 6.283f);
-                s = 0.84f + grain * 0.07f + (fbm(u, v, 6, 41) - 0.5f) * 0.14f
-                  - smooth(0.05f, 0.0f, Math.min(plank, 1f - plank)) * 0.30f;
+                s = 0.93f + grain * 0.025f + (fbm(u, v, 6, 41) - 0.5f) * 0.06f
+                  - smooth(0.05f, 0.0f, Math.min(plank, 1f - plank)) * 0.09f;
                 break; }
             case TILE_THATCH: { // palha do telhado: fios descendo em fileiras
                 float strand = vnoise(u, v * 0.22f, 44, 43);
                 float row = (v * 4f) % 1f;
-                s = 0.76f + strand * 0.32f - smooth(0.16f, 0.0f, row) * 0.16f;
+                s = 0.915f + strand * 0.06f - smooth(0.16f, 0.0f, row) * 0.05f;
                 break; }
             case TILE_FABRIC: { // tecido: trama xadrez fininha + listras suaves
                 float weave = (float) (Math.sin(u * 201f) * Math.sin(v * 201f));
                 float stripe = (float) Math.sin(v * 18.85f);
-                s = 0.90f + weave * 0.06f + stripe * 0.045f + (fbm(u, v, 4, 47) - 0.5f) * 0.06f;
+                s = 0.955f + weave * 0.015f + stripe * 0.015f + (fbm(u, v, 4, 47) - 0.5f) * 0.03f;
                 break; }
             case TILE_WATER: { // brilho da água (2 camadas rolando no shader)
                 float n = fbm(u, v, 7, 53);
-                s = 0.72f + n * 0.30f + smooth(0.78f, 0.95f, n) * 0.28f;
+                s = 0.93f + n * 0.06f + smooth(0.78f, 0.95f, n) * 0.01f; // centro ~0.96 no shader
                 break; }
             case TILE_BLOB: case TILE_SOFT: { // sombra suave / brilho: gradiente radial
                 float dx = u - 0.5f, dy = v - 0.5f;
@@ -393,34 +394,34 @@ public class Renderer implements GLSurfaceView.Renderer {
             case TILE_SAIL: { // vela: lona com costuras e remendo
                 float weave = (float) (Math.sin(u * 151f) * Math.sin(v * 151f));
                 float seam = Math.min(Math.abs(u - 0.33f), Math.abs(u - 0.66f));
-                s = 0.93f + weave * 0.04f - smooth(0.012f, 0.0f, seam) * 0.22f
-                  + (fbm(u, v, 4, 59) - 0.5f) * 0.07f;
-                if (u > 0.58f && u < 0.82f && v > 0.55f && v < 0.80f) s *= 0.90f; // remendo
+                s = 0.96f + weave * 0.012f - smooth(0.012f, 0.0f, seam) * 0.07f
+                  + (fbm(u, v, 4, 59) - 0.5f) * 0.035f;
+                if (u > 0.58f && u < 0.82f && v > 0.55f && v < 0.80f) s *= 0.96f; // remendo
                 break; }
             case TILE_DIRT: { // terra: torrões e pedrinhas
                 float n = fbm(u, v, 9, 61);
-                s = 0.72f + n * 0.36f;
-                if (hashf(px / 2, py / 2, 67) > 0.93f) s *= 1.14f;
+                s = 0.905f + n * 0.08f;
+                if (hashf(px / 2, py / 2, 67) > 0.93f) s *= 1.03f;
                 break; }
             case TILE_CRYSTAL: { // cristal: facetas triangulares
                 float cell = hashf((int) (u * 5f), (int) (v * 5f), 71);
                 float diag = Math.abs(((u + v) * 5f) % 1f - 0.5f);
-                s = 0.72f + cell * 0.34f - smooth(0.06f, 0.0f, diag) * 0.20f
-                  + smooth(0.30f, 0.5f, diag) * 0.10f;
+                s = 0.91f + cell * 0.07f - smooth(0.06f, 0.0f, diag) * 0.05f
+                  + smooth(0.30f, 0.5f, diag) * 0.02f;
                 break; }
             case TILE_STONE: { // pedra do farol: blocos com junta
                 float row = (float) Math.floor(v * 4f);
                 float off = (row % 2f) * 0.25f;
                 float bx = ((u + off) * 2f) % 1f, by = (v * 4f) % 1f;
                 float mortar = Math.min(Math.min(bx, 1f - bx) * 2f, Math.min(by, 1f - by) * 4f);
-                s = 0.86f + (fbm(u, v, 7, 73) - 0.5f) * 0.16f
-                  - smooth(0.07f, 0.0f, mortar) * 0.34f;
+                s = 0.94f + (fbm(u, v, 7, 73) - 0.5f) * 0.06f
+                  - smooth(0.07f, 0.0f, mortar) * 0.12f;
                 break; }
-            default: // TILE_PLAIN: quase liso, só um respiro
-                s = 0.965f + fbm(u, v, 5, 79) * 0.05f;
+            default: // TILE_PLAIN: pele/rosto — praticamente liso
+                s = 0.985f + fbm(u, v, 5, 79) * 0.015f;
                 break;
         }
-        texTmp[0] = clampf(s, 0.45f, 1.0f);
+        texTmp[0] = clampf(s, 0.82f, 1.0f); // multiplicador cinza suave, nunca escurece forte
         texTmp[1] = clampf(a, 0f, 1f);
     }
 
@@ -452,8 +453,11 @@ public class Renderer implements GLSurfaceView.Renderer {
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_REPEAT);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_REPEAT);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+        // LINEAR_MIPMAP_NEAREST: um nível de mip por vez (sem misturar dois
+        // níveis, que nos mips profundos já trazem cor do tile vizinho do
+        // atlas); o respiro de 0.045 no atlasUV cobre o resto do vazamento.
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER,
-                GLES20.GL_LINEAR_MIPMAP_LINEAR);
+                GLES20.GL_LINEAR_MIPMAP_NEAREST);
         GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, size, size, 0,
                 GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, buf);
         GLES20.glGenerateMipmap(GLES20.GL_TEXTURE_2D);
@@ -461,7 +465,7 @@ public class Renderer implements GLSurfaceView.Renderer {
         try {
             String ext = GLES20.glGetString(GLES20.GL_EXTENSIONS);
             if (ext != null && ext.contains("GL_EXT_texture_filter_anisotropic")) {
-                GLES20.glTexParameterf(GLES20.GL_TEXTURE_2D, 0x84FE, 4f); // MAX_ANISOTROPY_EXT
+                GLES20.glTexParameterf(GLES20.GL_TEXTURE_2D, 0x84FE, 2f); // aniso 2: 4 puxava amostra do tile vizinho no chão rasante
             }
         } catch (Exception e) { /* sem anisotropia, segue o jogo */ }
     }
@@ -617,17 +621,17 @@ public class Renderer implements GLSurfaceView.Renderer {
         if (ilha3) {
             c = blendStops(h,
                 new float[]{-1.2f, 0.0f, 0.4f, 1.4f, 3.4f, 5.5f},
-                new float[][]{{0.38f,0.35f,0.32f},{0.74f,0.62f,0.46f},{0.84f,0.72f,0.53f},
-                              {0.38f,0.52f,0.30f},{0.35f,0.33f,0.35f},{0.22f,0.21f,0.25f}});
+                new float[][]{{0.45f,0.42f,0.38f},{0.82f,0.70f,0.52f},{0.92f,0.80f,0.60f},
+                              {0.45f,0.60f,0.34f},{0.42f,0.40f,0.42f},{0.30f,0.29f,0.33f}});
         } else {
             c = blendStops(h,
                 new float[]{-1.2f, 0.0f, 0.4f, 1.05f, 2.3f, 3.8f},
-                new float[][]{{0.50f,0.44f,0.31f},{0.80f,0.68f,0.46f},{0.94f,0.83f,0.58f},
-                              {0.52f,0.72f,0.33f},{0.23f,0.58f,0.27f},{0.15f,0.45f,0.23f}});
+                new float[][]{{0.58f,0.52f,0.38f},{0.88f,0.75f,0.53f},{0.98f,0.87f,0.62f},
+                              {0.58f,0.78f,0.36f},{0.30f,0.65f,0.30f},{0.20f,0.53f,0.27f}});
         }
         // faixa de areia molhada escurecida bem na linha d'água
-        float wet = 1f - 0.26f * (1f - smooth(0.0f, 0.30f, Math.abs(h - 0.02f)));
-        float v = (0.96f + n) * wet;
+        float wet = 1f - 0.16f * (1f - smooth(0.0f, 0.30f, Math.abs(h - 0.02f)));
+        float v = (0.98f + n * 0.5f) * wet;
         c[0] *= v; c[1] *= v; c[2] *= v;
         return c;
     }
@@ -672,11 +676,11 @@ public class Renderer implements GLSurfaceView.Renderer {
                 float[] mid = {px + dx * len * 0.55f, py + 0.75f, pz + dz * len * 0.55f};
                 float[] tip = {px + dx * len, py - 0.55f, pz + dz * len};
                 float[] side = {-dz * 0.34f, 0, dx * 0.34f};
-                float g = 0.5f + (i % 3) * 0.08f;
+                float g = 0.58f + (i % 3) * 0.07f;
                 b.triShape(new float[]{base[0] + side[0], base[1], base[2] + side[2]}, mid,
-                        new float[]{base[0] - side[0], base[1], base[2] - side[2]}, 0.14f, g, 0.24f);
+                        new float[]{base[0] - side[0], base[1], base[2] - side[2]}, 0.18f, g, 0.28f);
                 b.triShape(new float[]{mid[0] + side[0] * 0.7f, mid[1], mid[2] + side[2] * 0.7f}, tip,
-                        new float[]{mid[0] - side[0] * 0.7f, mid[1], mid[2] - side[2] * 0.7f}, 0.17f, g + 0.06f, 0.27f);
+                        new float[]{mid[0] - side[0] * 0.7f, mid[1], mid[2] - side[2] * 0.7f}, 0.21f, g + 0.05f, 0.31f);
             }
             b.setTile(TILE_PLAIN, 0.6f);
             for (int i = 0; i < 3; i++) {
@@ -784,7 +788,7 @@ public class Renderer implements GLSurfaceView.Renderer {
         Random r = new Random(11);
         for (Game.Rock rk : game.rocks) {
             float gy = Math.max(Game.terrainHeight(rk.x, rk.z), -0.7f);
-            float g = 0.42f + r.nextFloat() * 0.18f;
+            float g = 0.50f + r.nextFloat() * 0.16f;
             // pedra = esfera achatada e irregular (2 esferas)
             addSphereAt(b, rk.x, gy + rk.s * 0.32f, rk.z, rk.s, g, g, g * 1.04f);
             addSphereAt(b, rk.x + rk.s * 0.55f, gy + rk.s * 0.2f, rk.z + rk.s * 0.3f, rk.s * 0.6f, g * 0.9f, g * 0.9f, g * 0.94f);
@@ -826,21 +830,21 @@ public class Renderer implements GLSurfaceView.Renderer {
                 if (pick < 0.70f) { // tufo de grama
                     if (h < 0.45f) continue;
                     float sz = 0.35f + r.nextFloat() * 0.45f;
-                    float g = 0.5f + r.nextFloat() * 0.28f;
+                    float g = 0.58f + r.nextFloat() * 0.24f;
                     float rot = r.nextFloat() * 6.283f;
                     b.setTile(TILE_LEAF, 0.8f);
                     for (int k = 0; k < 2; k++) {
                         float dx = (float) Math.cos(rot + k * 1.57f) * sz * 0.5f;
                         float dz = (float) Math.sin(rot + k * 1.57f) * sz * 0.5f;
                         b.triShape(new float[]{x - dx, h, z - dz}, new float[]{x, h + sz, z},
-                                new float[]{x + dx, h, z + dz}, 0.2f, g, 0.26f);
+                                new float[]{x + dx, h, z + dz}, 0.24f, g, 0.30f);
                     }
                 } else if (pick < 0.80f) { // florzinha (vermelha na ilha 3)
                     if (h < 0.6f) continue;
                     float sz = 0.4f + r.nextFloat() * 0.3f;
                     b.setTile(TILE_LEAF, 0.8f);
                     b.triShape(new float[]{x - 0.05f, h, z}, new float[]{x, h + sz, z},
-                            new float[]{x + 0.05f, h, z}, 0.2f, 0.55f, 0.26f);
+                            new float[]{x + 0.05f, h, z}, 0.24f, 0.62f, 0.30f);
                     b.setTile(TILE_PLAIN, 0.8f);
                     boolean ilha3 = isl == 2;
                     addSphereLow(b, x, h + sz, z, 0.13f, 0.11f, 0.13f,
@@ -854,7 +858,7 @@ public class Renderer implements GLSurfaceView.Renderer {
                     addSphereLow(b, x, h + sz * 0.4f, z, sz, sz * 0.65f, sz * 0.85f, g, g, g * 1.05f);
                 } else { // conchinha na areia
                     if (h < 0.02f || h > 0.55f) continue;
-                    b.setTile(TILE_FABRIC, 1.2f);
+                    b.setTile(TILE_PLAIN, 1.2f); // conchinha lisa
                     float tone = r.nextFloat();
                     addSphereLow(b, x, h + 0.05f, z, 0.17f, 0.08f, 0.14f,
                             0.96f, 0.78f + tone * 0.14f, 0.72f + tone * 0.2f);
@@ -1005,7 +1009,7 @@ public class Renderer implements GLSurfaceView.Renderer {
         tint[0] = lerp(0.32f, 1f, day) + dusk * 0.12f;
         tint[1] = lerp(0.36f, 1f, day);
         tint[2] = lerp(0.55f, 1f, day);
-        ambient = lerp(0.34f, 0.52f, day);
+        ambient = lerp(0.34f, 0.58f, day);
         dayF = day; duskF = dusk; nightF = 1f - day;
         // topo do céu (gradiente) e horizonte (= cor da neblina, casam no longe)
         zenith[0] = lerp(0.02f, 0.15f, day) + dusk * 0.18f;
@@ -1013,7 +1017,7 @@ public class Renderer implements GLSurfaceView.Renderer {
         zenith[2] = lerp(0.13f, 0.88f, day) - dusk * 0.12f;
         // sol: branco quente de dia, laranja no entardecer, luar azul à noite
         float warm = clamp01(sunY * 2.4f);
-        float sunI = 0.12f + 0.95f * clamp01(sunY * 2.0f + 0.18f);
+        float sunI = 0.12f + 1.02f * clamp01(sunY * 2.0f + 0.18f);
         sunCol[0] = lerp(1.25f, 1.06f, warm) * sunI;
         sunCol[1] = lerp(0.52f, 0.98f, warm) * sunI;
         sunCol[2] = lerp(0.24f, 0.87f, warm) * sunI;
@@ -1022,13 +1026,13 @@ public class Renderer implements GLSurfaceView.Renderer {
         sunCol[1] = lerp(sunCol[1], 0.20f, moonF);
         sunCol[2] = lerp(sunCol[2], 0.34f, moonF);
         // ambiente hemisférico: céu por cima, areia rebatendo por baixo
-        skyAmb[0] = lerp(0.10f, 0.40f, day) + dusk * 0.10f;
-        skyAmb[1] = lerp(0.13f, 0.53f, day) + dusk * 0.03f;
-        skyAmb[2] = lerp(0.23f, 0.66f, day);
+        skyAmb[0] = lerp(0.10f, 0.44f, day) + dusk * 0.10f;
+        skyAmb[1] = lerp(0.13f, 0.57f, day) + dusk * 0.03f;
+        skyAmb[2] = lerp(0.23f, 0.68f, day);
         float gndI = 0.30f + 0.70f * day;
-        gndAmb[0] = lerp(0.08f, 0.36f, day) * gndI + 0.03f;
-        gndAmb[1] = lerp(0.09f, 0.31f, day) * gndI + 0.03f;
-        gndAmb[2] = lerp(0.14f, 0.20f, day) * gndI + 0.03f;
+        gndAmb[0] = lerp(0.08f, 0.40f, day) * gndI + 0.03f;
+        gndAmb[1] = lerp(0.09f, 0.35f, day) * gndI + 0.03f;
+        gndAmb[2] = lerp(0.14f, 0.23f, day) * gndI + 0.03f;
         float storm = game.chuva; // chuva/tempestade escurece tudo
         float dim = 1f - storm * 0.45f;
         sky[0] = sky[0] * dim + storm * 0.16f; sky[1] = sky[1] * dim + storm * 0.18f;
@@ -1933,24 +1937,24 @@ public class Renderer implements GLSurfaceView.Renderer {
         part(cube, 0.085f, headY - 0.15f, 0.25f, 0, -0.5f, 0, 0, 0, 0.08f, 0.035f, 0.04f, 0.62f, 0.25f, 0.22f);
 
         // ----- cabelo longo ondulado com balanço -----
-        partT(sphere, 0, headY + 0.14f, -0.07f, 0.68f, 0.60f, 0.68f, HAIR_R, HAIR_G, HAIR_B, TILE_PLAIN, 0.85f); // topo
-        partT(sphere, 0, headY + 0.24f, 0.13f, 0.60f, 0.34f, 0.44f, HAIR_R, HAIR_G, HAIR_B, TILE_PLAIN, 0.85f); // franja
+        partT(sphere, 0, headY + 0.14f, -0.07f, 0.68f, 0.60f, 0.68f, HAIR_R, HAIR_G, HAIR_B, TILE_PLAIN, 0.35f); // topo
+        partT(sphere, 0, headY + 0.24f, 0.13f, 0.60f, 0.34f, 0.44f, HAIR_R, HAIR_G, HAIR_B, TILE_PLAIN, 0.35f); // franja
         if (game.cabeloEstilo == 1) // coque no topo
-            partT(sphere, 0, headY + 0.52f, -0.16f, 0.34f, 0.34f, 0.34f, HAIR_R, HAIR_G, HAIR_B, TILE_PLAIN, 0.85f);
+            partT(sphere, 0, headY + 0.52f, -0.16f, 0.34f, 0.34f, 0.34f, HAIR_R, HAIR_G, HAIR_B, TILE_PLAIN, 0.35f);
         int camadas = game.cabeloEstilo == 0 ? 3 : 1; // longo / coque / curto
         for (int i = 0; i < camadas; i++) { // costas em camadas
             float yy = headY - 0.18f - i * 0.34f;
             float zz = -0.30f - i * 0.07f - hairSway * (0.25f + i * 0.22f);
             partT(sphere, (float) Math.sin(time * 2.6f + i * 1.2f) * 0.03f * (1f + speedF * 2f), yy, zz,
-                    0.62f - i * 0.06f, 0.46f, 0.34f, HAIR_R, HAIR_G, HAIR_B, TILE_PLAIN, 0.85f);
+                    0.62f - i * 0.06f, 0.46f, 0.34f, HAIR_R, HAIR_G, HAIR_B, TILE_PLAIN, 0.35f);
         }
         for (int sgn = -1; sgn <= 1; sgn += 2) { // mechas laterais
             float lateral = game.cabeloEstilo == 0 ? 0.62f : 0.34f;
             partT(sphere, sgn * 0.31f, headY - 0.22f, -0.04f - hairSway * 0.15f,
-                    0.20f, lateral, 0.30f, HAIR_R, HAIR_G, HAIR_B, TILE_PLAIN, 0.85f);
+                    0.20f, lateral, 0.30f, HAIR_R, HAIR_G, HAIR_B, TILE_PLAIN, 0.35f);
             if (game.cabeloEstilo == 0)
                 partT(sphere, sgn * 0.29f, headY - 0.62f, -0.10f - hairSway * 0.3f,
-                        0.17f, 0.44f, 0.24f, HAIR_R, HAIR_G, HAIR_B, TILE_PLAIN, 0.85f);
+                        0.17f, 0.44f, 0.24f, HAIR_R, HAIR_G, HAIR_B, TILE_PLAIN, 0.35f);
         }
         // flor no cabelo
         float fx2 = 0.30f, fy2 = headY + 0.26f, fz2 = 0.16f;

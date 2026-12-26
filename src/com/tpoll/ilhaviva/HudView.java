@@ -385,7 +385,7 @@ public class HudView extends View {
     }
     private void rodapeMenu(Canvas c, int w, int h, float u) {
         paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(u * 3.1f); paint.setColor(0xFFDFF6FF);
-        c.drawText("v1.6 • Um jogo de TPoll", w / 2f, h * 0.965f, paint);
+        c.drawText("v1.6.1 • Um jogo de TPoll", w / 2f, h * 0.965f, paint);
     }
 
     private void drawMenu(Canvas c, int w, int h, float u) {
