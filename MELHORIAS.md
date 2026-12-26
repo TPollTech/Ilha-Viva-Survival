@@ -1,4 +1,4 @@
-# ✅ Checklist de melhorias — Ilha Viva: Sobrevivência
+# ✅ Checklist de melhorias — Náufraga
 
 Lista viva do que já foi feito e do que pode vir nas próximas versões.
 Prioridade: primeiro o que deixa o jogo maior e mais gostoso de jogar,
@@ -88,6 +88,11 @@ sem quebrar a estabilidade.
       e tenta de novo sozinho se vier incompleto (v1.4)
 - [x] Save compatível entre versões (itens novos começam do zero)
 - [x] Tetos de partículas/animais e qualidade baixa pra celular fraco
+- [x] **Menu inicial novo + perfil local + criação de personagem** (v1.5,
+      Android e web): nome do jogador sem servidor/senha, personagem com
+      pele/cabelo/roupa/flor editável e prévia ao vivo
+- [x] **Novo nome: Náufraga** (v1.5; antes Ilha Viva) — só o nome que o
+      jogador vê; repo/pacote/links iguais pra não quebrar o atualizador
 - [x] **Versão web jogável no navegador** (`docs/index.html`, arquivo único
       WebGL sem dependências): jogar sem instalar, com botão pra baixar o
       APK completo — porta de entrada enquanto a Play Store não libera

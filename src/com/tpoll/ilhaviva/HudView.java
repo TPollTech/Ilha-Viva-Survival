@@ -1,6 +1,10 @@
 package com.tpoll.ilhaviva;
 
+import android.app.AlertDialog;
 import android.content.Context;
+import android.content.DialogInterface;
+import android.text.InputType;
+import android.widget.EditText;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
@@ -26,6 +30,14 @@ public class HudView extends View {
     private final RectF[] craftBtns = new RectF[5];
     private final RectF btnMain = new RectF(), btnSecond = new RectF();
     private final RectF btnUpdate = new RectF();
+    // Menu inicial (v1.5): botões principais, perfil, personagem, ajuda, config
+    private final RectF[] mainBtns = new RectF[6];
+    private final RectF[] profBtns = new RectF[3];
+    private final RectF[] setBtns = new RectF[4];
+    private final RectF[] charL = new RectF[6];
+    private final RectF[] charR = new RectF[6];
+    private final RectF[] charRow = new RectF[6];
+    private final RectF chipRect = new RectF(), backRect = new RectF();
     private final RectF tmpRect = new RectF();
 
     public HudView(Context ctx, Game game, UpdateChecker updater) {
@@ -62,6 +74,36 @@ public class HudView extends View {
         btnSecond.set(w / 2f - bw / 2, h * 0.56f + bh * 1.25f, w / 2f + bw / 2, h * 0.56f + bh * 2.25f);
         float uw = Math.min(w * 0.30f, 420f), uh = Math.min(h * 0.11f, 84f);
         btnUpdate.set(w * 0.02f, h * 0.03f, w * 0.02f + uw, h * 0.03f + uh);
+        // menu principal: coluna central de botões
+        float mw2 = Math.min(w * 0.44f, 520f), mh2 = Math.min(h * 0.105f, 78f);
+        for (int i = 0; i < mainBtns.length; i++) {
+            if (mainBtns[i] == null) mainBtns[i] = new RectF();
+            float mh3 = Math.min(h * 0.088f, 68f);
+            mainBtns[i].set(w / 2f - mw2 / 2, h * 0.355f + i * (mh3 + h * 0.014f),
+                    w / 2f + mw2 / 2, h * 0.355f + i * (mh3 + h * 0.014f) + mh3);
+        }
+        chipRect.set(w - Math.min(w * 0.34f, 400f) - w * 0.02f, h * 0.03f, w - w * 0.02f, h * 0.03f + uh);
+        // perfil / configurações: coluna central
+        for (int i = 0; i < profBtns.length; i++) {
+            if (profBtns[i] == null) profBtns[i] = new RectF();
+            profBtns[i].set(w / 2f - mw2 / 2, h * 0.46f + i * (mh2 + h * 0.02f),
+                    w / 2f + mw2 / 2, h * 0.46f + i * (mh2 + h * 0.02f) + mh2);
+        }
+        for (int i = 0; i < setBtns.length; i++) {
+            if (setBtns[i] == null) setBtns[i] = new RectF();
+            setBtns[i].set(w / 2f - mw2 / 2, h * 0.34f + i * (mh2 + h * 0.02f),
+                    w / 2f + mw2 / 2, h * 0.34f + i * (mh2 + h * 0.02f) + mh2);
+        }
+        // personagem: painel à direita com linhas ◀ valor ▶
+        float px0 = w * 0.52f, pw2 = w * 0.45f, rh = Math.min(h * 0.105f, 76f);
+        for (int i = 0; i < 6; i++) {
+            if (charRow[i] == null) { charRow[i] = new RectF(); charL[i] = new RectF(); charR[i] = new RectF(); }
+            float ry = h * 0.20f + i * (rh + h * 0.014f);
+            charRow[i].set(px0, ry, px0 + pw2, ry + rh);
+            charL[i].set(px0 + pw2 * 0.52f, ry, px0 + pw2 * 0.68f, ry + rh);
+            charR[i].set(px0 + pw2 * 0.84f, ry, px0 + pw2, ry + rh);
+        }
+        backRect.set(w * 0.02f, h * 0.86f, w * 0.02f + uw, h * 0.86f + uh);
     }
 
     @Override protected void onDraw(Canvas c) {
@@ -301,28 +343,175 @@ public class HudView extends View {
         c.drawText(label, r.centerX(), r.centerY() + u * 1.25f, paint);
     }
 
-    private void drawMenu(Canvas c, int w, int h, float u) {
-        paint.setColor(0x6606222E);
-        c.drawRect(0, h * 0.08f, w, h * 0.95f, paint);
+    private int rgb(float[] c) {
+        return 0xFF000000 | ((int) (c[0] * 255) << 16) | ((int) (c[1] * 255) << 8) | (int) (c[2] * 255);
+    }
+    private void drawAvatar(Canvas c, float cx, float cy, float r) {
+        // rostinho com as cores escolhidas: cabelo, pele, flor
+        paint.setColor(rgb(Game.CABELOS[game.cabeloCor]));
+        c.drawCircle(cx, cy - r * 0.12f, r, paint);
+        paint.setColor(rgb(Game.PELES[game.pele]));
+        c.drawCircle(cx, cy + r * 0.10f, r * 0.78f, paint);
+        paint.setColor(0xFF201510);
+        c.drawCircle(cx - r * 0.28f, cy + r * 0.02f, r * 0.09f, paint);
+        c.drawCircle(cx + r * 0.28f, cy + r * 0.02f, r * 0.09f, paint);
+        paint.setColor(rgb(Game.FLORES[game.flor]));
+        for (int i = 0; i < 5; i++) {
+            float a = i * 1.257f;
+            c.drawCircle(cx + r * 0.72f + (float) Math.cos(a) * r * 0.20f,
+                    cy - r * 0.72f + (float) Math.sin(a) * r * 0.20f, r * 0.20f, paint);
+        }
+        paint.setColor(0xFFFFD166);
+        c.drawCircle(cx + r * 0.72f, cy - r * 0.72f, r * 0.16f, paint);
+    }
+    private void drawChip(Canvas c, float u) {
+        paint.setColor(0xAA06222E);
+        float rad = chipRect.height() / 2f;
+        c.drawRoundRect(chipRect, rad, rad, paint);
+        drawAvatar(c, chipRect.left + rad, chipRect.centerY(), rad * 0.78f);
+        paint.setColor(0xFFFFFFFF); paint.setTextSize(u * 3.5f); paint.setTextAlign(Paint.Align.LEFT);
+        String nome = game.perfilCriado && game.perfilNome.length() > 0 ? game.perfilNome : "Sem perfil";
+        c.drawText(nome, chipRect.left + rad * 2f + u * 1.5f, chipRect.centerY() + u * 1.2f, paint);
+    }
+    private void tituloMenu(Canvas c, int w, int h, float u, String sub) {
+        paint.setColor(0x5506222E); c.drawRect(0, 0, w, h, paint);
         paint.setTextAlign(Paint.Align.CENTER);
-        paint.setColor(0xFFFFFFFF);
-        paint.setTextSize(u * 9.5f);
+        paint.setColor(0xFFFFFFFF); paint.setTextSize(u * 10f);
         paint.setShadowLayer(u * 0.7f, 0, u * 0.4f, 0xAA000000);
-        c.drawText("🌴 Ilha Viva 🌊", w / 2f, h * 0.24f, paint);
-        paint.setTextSize(u * 5f);
-        paint.setColor(0xFFFFE9A8);
-        c.drawText("Sobrevivência", w / 2f, h * 0.33f, paint);
+        c.drawText("🌴 Náufraga 🌊", w / 2f, h * 0.20f, paint);
         paint.setShadowLayer(0, 0, 0, 0);
-        paint.setTextSize(u * 3.8f);
-        paint.setColor(0xFFFFFFFF);
-        c.drawText("Derrube coqueiros, cave na areia, monte a fogueira,", w / 2f, h * 0.42f, paint);
-        c.drawText("pesque, navegue entre 3 ilhas e acenda o farol!", w / 2f, h * 0.475f, paint);
-        drawBtn(c, btnUpdate, "⟳ Atualização", 0xAA06222E, u, false);
-        drawBtn(c, btnMain, game.hasSave() ? "▶ Continuar" : "▶ Jogar", 0xE622C55E, u * 1.25f, false);
-        if (game.hasSave()) drawBtn(c, btnSecond, "Novo jogo", 0xE60EA5B7, u * 1.25f, false);
-        paint.setTextSize(u * 3.3f);
-        paint.setColor(0xFFDFF6FF);
-        c.drawText("Joystick move (empurre tudo pra correr) • arraste gira a câmera • AÇÃO interage", w / 2f, h * 0.93f, paint);
+        paint.setTextSize(u * 4.2f); paint.setColor(0xFFFFE9A8);
+        c.drawText(sub, w / 2f, h * 0.285f, paint);
+    }
+    private void rodapeMenu(Canvas c, int w, int h, float u) {
+        paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(u * 3.1f); paint.setColor(0xFFDFF6FF);
+        c.drawText("v1.5 • Um jogo de TPoll", w / 2f, h * 0.965f, paint);
+    }
+
+    private void drawMenu(Canvas c, int w, int h, float u) {
+        if (game.menuScreen == 1) { drawPerfil(c, w, h, u); return; }
+        if (game.menuScreen == 2) { drawPersonagem(c, w, h, u); return; }
+        if (game.menuScreen == 3) { drawAjuda(c, w, h, u); return; }
+        if (game.menuScreen == 4) { drawConfig(c, w, h, u); return; }
+        tituloMenu(c, w, h, u, "Sobrevivência nas ilhas — " + game.charNome + " te espera");
+        drawChip(c, u);
+        String[] labels = {
+            game.hasSave() ? "▶ Continuar" : "▶ Jogar",
+            "🌱 Novo jogo",
+            "🧍 Personagem: " + game.charNome,
+            "❓ Como jogar",
+            "⚙ Configurações",
+            "⟳ Atualização"};
+        int[] cores = {0xE622C55E, 0xE60EA5B7, 0xE6F59E0B, 0xE60EA5B7, 0xE6475690, 0xAA06222E};
+        for (int i = 0; i < labels.length; i++)
+            drawBtn(c, mainBtns[i], labels[i], cores[i], u * 1.15f, false);
+        rodapeMenu(c, w, h, u);
+    }
+
+    private void drawPerfil(Canvas c, int w, int h, float u) {
+        tituloMenu(c, w, h, u, "👤 Teu perfil");
+        paint.setTextAlign(Paint.Align.CENTER); paint.setColor(0xFFFFFFFF); paint.setTextSize(u * 3.9f);
+        c.drawText("Conta rápida, só neste aparelho: sem e-mail, sem senha,", w / 2f, h * 0.36f, paint);
+        c.drawText("sem internet. É só pra o jogo te chamar pelo nome.", w / 2f, h * 0.415f, paint);
+        drawBtn(c, profBtns[0], "✏ Nome do jogador: "
+                + (game.perfilNome.length() > 0 ? game.perfilNome : "(toca pra escrever)"),
+                0xE60EA5B7, u * 1.1f, false);
+        drawBtn(c, profBtns[1], game.perfilCriado ? "✔ Salvar perfil" : "✔ Criar perfil", 0xE622C55E, u * 1.15f, false);
+        drawBtn(c, profBtns[2], game.perfilPerguntado ? "← Voltar" : "Jogar sem conta", 0xAA06222E, u * 1.05f, false);
+        rodapeMenu(c, w, h, u);
+    }
+
+    private void drawPersonagem(Canvas c, int w, int h, float u) {
+        paint.setColor(0x4406222E); c.drawRect(0, 0, w, h, paint);
+        paint.setTextAlign(Paint.Align.LEFT); paint.setColor(0xFFFFFFFF); paint.setTextSize(u * 6.4f);
+        paint.setShadowLayer(u * 0.5f, 0, u * 0.3f, 0xAA000000);
+        c.drawText("🧍 Tua náufraga", w * 0.04f, h * 0.12f, paint);
+        paint.setShadowLayer(0, 0, 0, 0);
+        paint.setTextSize(u * 4.6f); paint.setColor(0xFFFFE9A8);
+        c.drawText(game.charNome, w * 0.04f, h * 0.19f, paint);
+        String[] rotulos = {"Nome", "Pele", "Cabelo", "Estilo", "Roupa", "Flor"};
+        String[] valores = {game.charNome, Game.PELE_NOMES[game.pele], Game.CABELO_NOMES[game.cabeloCor],
+                Game.ESTILO_NOMES[game.cabeloEstilo], Game.ROUPA_NOMES[game.roupa], Game.FLOR_NOMES[game.flor]};
+        float[][] amostras = {null, Game.PELES[game.pele], Game.CABELOS[game.cabeloCor], null,
+                Game.ROUPAS[game.roupa][0], Game.FLORES[game.flor]};
+        for (int i = 0; i < 6; i++) {
+            paint.setColor(0xAA06222E);
+            c.drawRoundRect(charRow[i], u * 2.4f, u * 2.4f, paint);
+            paint.setColor(0xFFFFFFFF); paint.setTextSize(u * 3.7f); paint.setTextAlign(Paint.Align.LEFT);
+            c.drawText(rotulos[i], charRow[i].left + u * 2.2f, charRow[i].centerY() + u * 1.25f, paint);
+            if (amostras[i] != null) {
+                paint.setColor(rgb(amostras[i]));
+                c.drawCircle(charRow[i].left + charRow[i].width() * 0.44f, charRow[i].centerY(), u * 2.1f, paint);
+            }
+            paint.setColor(0xFFFFE9A8); paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(u * 3.4f);
+            c.drawText(valores[i], charRow[i].left + charRow[i].width() * 0.76f, charRow[i].centerY() + u * 1.15f, paint);
+            if (i > 0) {
+                drawBtn(c, charL[i], "◀", 0xE60EA5B7, u, false);
+                drawBtn(c, charR[i], "▶", 0xE60EA5B7, u, false);
+            } else {
+                drawBtn(c, charR[i], "✏", 0xE6F59E0B, u, false);
+            }
+        }
+        drawBtn(c, backRect, "✔ Pronto", 0xE622C55E, u * 1.1f, false);
+        paint.setTextAlign(Paint.Align.RIGHT); paint.setTextSize(u * 3.1f); paint.setColor(0xFFDFF6FF);
+        c.drawText("Muda quando quiser — o progresso fica salvo.", w * 0.98f, h * 0.965f, paint);
+    }
+
+    private void drawAjuda(Canvas c, int w, int h, float u) {
+        tituloMenu(c, w, h, u, "❓ Como jogar");
+        String[] linhas = {
+            "🕹 Joystick move — empurre tudo pra correr. Arraste gira a câmera.",
+            "🟠 AÇÃO pega, corta, cava, pesca e usa. Segurar repete cortar/cavar.",
+            "🥥 Pegue cocos, derrube coqueiros e junte madeira pra fogueira.",
+            "🐟 Pesque na beira do mar e cozinhe o peixe na fogueira.",
+            "🛶 Conserte a canoa e navegue: ilha das conchas e ilha do farol.",
+            "🦈 Cuidado com tubarão e tempestade — a cabana protege.",
+            "❤ Cuide de vida, fome e sede: coma, beba e descanse."};
+        paint.setTextAlign(Paint.Align.CENTER); paint.setColor(0xFFFFFFFF); paint.setTextSize(u * 4f);
+        for (int i = 0; i < linhas.length; i++)
+            c.drawText(linhas[i], w / 2f, h * (0.38f + i * 0.068f), paint);
+        drawBtn(c, backRect, "← Voltar", 0xE60EA5B7, u * 1.1f, false);
+        rodapeMenu(c, w, h, u);
+    }
+
+    private void drawConfig(Canvas c, int w, int h, float u) {
+        tituloMenu(c, w, h, u, "⚙ Configurações");
+        drawChip(c, u);
+        String[] labels = {
+            game.somOn ? "🔊 Som: ligado" : "🔇 Som: desligado",
+            game.qualidade == 1 ? "✨ Gráficos: alto" : "✨ Gráficos: baixo",
+            "👤 Perfil: " + (game.perfilCriado && game.perfilNome.length() > 0 ? game.perfilNome : "sem perfil"),
+            "← Voltar"};
+        for (int i = 0; i < labels.length; i++)
+            drawBtn(c, setBtns[i], labels[i], i == 3 ? 0xE60EA5B7 : 0xE6475690, u * 1.1f, false);
+        rodapeMenu(c, w, h, u);
+    }
+
+    /** Caixa de texto simples pra nome do jogador / da personagem. */
+    private void pedirNome(final boolean daPersonagem) {
+        final EditText campo = new EditText(getContext());
+        campo.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        campo.setSingleLine(true);
+        campo.setText(daPersonagem ? game.charNome : game.perfilNome);
+        campo.setSelection(campo.getText().length());
+        new AlertDialog.Builder(getContext())
+                .setTitle(daPersonagem ? "Nome da náufraga" : "Teu nome de jogador")
+                .setMessage("Fica salvo só neste aparelho.")
+                .setView(campo)
+                .setPositiveButton("Salvar", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int which) {
+                        String nome = campo.getText().toString().trim();
+                        if (nome.length() > 18) nome = nome.substring(0, 18);
+                        synchronized (game) {
+                            if (daPersonagem) { if (nome.length() > 0) game.charNome = nome; }
+                            else game.perfilNome = nome;
+                            game.saveProfile();
+                        }
+                        invalidate();
+                    }
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
     }
 
     private void drawOverlay(Canvas c, int w, int h, float u, String title, String b1, String b2) {
@@ -344,6 +533,8 @@ public class HudView extends View {
         if (game.state == Game.PAUSED) drawBtn(c, btnUpdate, "⟳ Atualização", 0xAA06222E, u, false);
     }
 
+    private int ciclo(int v, int dir, int n) { return (v + dir + n) % n; }
+
     @Override public boolean onTouchEvent(MotionEvent e) {
         int action = e.getActionMasked();
         int idx = e.getActionIndex();
@@ -356,9 +547,48 @@ public class HudView extends View {
         synchronized (game) {
             if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
                 if (game.state == Game.MENU) {
-                    if (btnUpdate.contains(x, y)) updater.checkManual();
-                    else if (btnMain.contains(x, y)) { if (game.hasSave()) game.load(); else game.newGame(); }
-                    else if (game.hasSave() && btnSecond.contains(x, y)) game.newGame();
+                    if (game.menuScreen == 1) { // perfil
+                        if (profBtns[0].contains(x, y)) pedirNome(false);
+                        else if (profBtns[1].contains(x, y)) {
+                            if (game.perfilNome.length() == 0) pedirNome(false);
+                            else {
+                                game.perfilCriado = true; game.perfilPerguntado = true;
+                                game.saveProfile(); game.menuScreen = 0;
+                                game.showToast("Bem-vindo(a), " + game.perfilNome + "! 🌴");
+                            }
+                        } else if (profBtns[2].contains(x, y)) {
+                            game.perfilPerguntado = true; game.saveProfile(); game.menuScreen = 0;
+                        }
+                    } else if (game.menuScreen == 2) { // personagem
+                        if (backRect.contains(x, y)) { game.saveProfile(); game.menuScreen = 0; }
+                        else if (charR[0].contains(x, y) || charRow[0].contains(x, y)) pedirNome(true);
+                        else for (int i = 1; i < 6; i++) {
+                            int dir = charL[i].contains(x, y) ? -1 : charR[i].contains(x, y) ? 1 : 0;
+                            if (dir == 0) continue;
+                            if (i == 1) game.pele = ciclo(game.pele, dir, Game.PELES.length);
+                            else if (i == 2) game.cabeloCor = ciclo(game.cabeloCor, dir, Game.CABELOS.length);
+                            else if (i == 3) game.cabeloEstilo = ciclo(game.cabeloEstilo, dir, Game.ESTILO_NOMES.length);
+                            else if (i == 4) game.roupa = ciclo(game.roupa, dir, Game.ROUPAS.length);
+                            else game.flor = ciclo(game.flor, dir, Game.FLORES.length);
+                            game.saveProfile();
+                            break;
+                        }
+                    } else if (game.menuScreen == 3) { // como jogar
+                        if (backRect.contains(x, y)) game.menuScreen = 0;
+                    } else if (game.menuScreen == 4) { // configurações
+                        if (setBtns[0].contains(x, y)) { game.somOn = !game.somOn; game.som.setMuted(!game.somOn); game.save(); }
+                        else if (setBtns[1].contains(x, y)) { game.qualidade = game.qualidade == 1 ? 0 : 1; game.save(); }
+                        else if (setBtns[2].contains(x, y) || chipRect.contains(x, y)) game.menuScreen = 1;
+                        else if (setBtns[3].contains(x, y)) game.menuScreen = 0;
+                    } else { // menu principal
+                        if (chipRect.contains(x, y)) game.menuScreen = 1;
+                        else if (mainBtns[0].contains(x, y)) { if (game.hasSave()) game.load(); else game.newGame(); }
+                        else if (mainBtns[1].contains(x, y)) game.newGame();
+                        else if (mainBtns[2].contains(x, y)) game.menuScreen = 2;
+                        else if (mainBtns[3].contains(x, y)) game.menuScreen = 3;
+                        else if (mainBtns[4].contains(x, y)) game.menuScreen = 4;
+                        else if (mainBtns[5].contains(x, y)) updater.checkManual();
+                    }
                     return true;
                 }
                 if (game.state == Game.CRAFT) {

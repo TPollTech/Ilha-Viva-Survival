@@ -124,7 +124,7 @@ public class UpdateChecker {
         String msg = "Nova versão disponível! v" + versionName;
         if (notes != null && notes.length() > 0) msg += "\n\n" + notes;
         new AlertDialog.Builder(activity)
-                .setTitle("Atualização do Ilha Viva")
+                .setTitle("Atualização do Náufraga")
                 .setMessage(msg)
                 .setPositiveButton("Atualizar agora", new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) { download(apkUrl, expectedSize); }
@@ -261,7 +261,7 @@ public class UpdateChecker {
             retriedAfterSettings = false;
             new AlertDialog.Builder(activity)
                     .setTitle("Permissão pra instalar")
-                    .setMessage("Pra atualizar, o Android pede pra permitir que o Ilha Viva "
+                    .setMessage("Pra atualizar, o Android pede pra permitir que o Náufraga "
                             + "instale atualizações. Ativa essa permissão e volta pro jogo "
                             + "que a instalação continua sozinha.")
                     .setPositiveButton("Abrir configurações", new DialogInterface.OnClickListener() {
@@ -271,7 +271,7 @@ public class UpdateChecker {
                                         Uri.parse("package:" + activity.getPackageName()));
                                 activity.startActivity(i);
                             } catch (Exception e) {
-                                toast("Abre as configurações do Android e permite instalar pelo Ilha Viva.");
+                                toast("Abre as configurações do Android e permite instalar pelo Náufraga.");
                             }
                         }
                     })
@@ -315,7 +315,7 @@ public class UpdateChecker {
         conn.setConnectTimeout(8000);
         conn.setReadTimeout(20000);
         conn.setInstanceFollowRedirects(true);
-        conn.setRequestProperty("User-Agent", "IlhaViva-UpdateChecker");
+        conn.setRequestProperty("User-Agent", "Naufraga-UpdateChecker");
         return conn;
     }
 

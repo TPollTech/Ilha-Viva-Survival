@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Ilha Viva: Sobrevivência — jogue no navegador</title>
+<title>Náufraga — jogue no navegador</title>
 <meta name="description" content="Jogo survival 3D de explorar ilhas. Jogue grátis no navegador, sem instalar nada. Versão completa para Android com atualizações dentro do jogo.">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -49,6 +49,19 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 .keys{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;text-align:left;font-size:14px;background:rgba(0,0,0,.22);border-radius:14px;padding:12px 14px;margin:14px 0}
 .hidden{display:none!important}
 #toast{position:fixed;z-index:15;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(0,0,0,.72);padding:9px 16px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:92vw;text-align:center}
+.chip{position:absolute;top:14px;right:14px;display:flex;align-items:center;gap:9px;background:rgba(4,32,48,.72);border:2px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;padding:6px 16px 6px 7px;font-weight:800;font-size:15px;cursor:pointer}
+.chip canvas{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.15)}
+.menuGrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.menuGrid .wide{grid-column:1/-1}
+.txtIn{width:100%;padding:15px 16px;border-radius:14px;border:2px solid rgba(255,255,255,.55);background:rgba(0,0,0,.3);color:#fff;font-size:18px;font-weight:700;text-align:center;outline:none;margin:10px 0}
+.txtIn::placeholder{color:rgba(255,255,255,.55)}
+.optRow{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.24);border-radius:14px;padding:8px 10px;margin:8px 0;text-align:left}
+.optRow b{width:74px;font-size:15px}
+.optRow .val{flex:1;text-align:center;font-weight:800;color:#ffe9a8;font-size:15px}
+.optRow .sw{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.7);flex:none}
+.arrowBtn{width:46px;height:46px;border:0;border-radius:12px;background:linear-gradient(180deg,#2ea8ff,#1478c8);color:#fff;font-size:19px;font-weight:900;cursor:pointer;flex:none}
+#preview{width:min(210px,52vw);height:auto;display:block;margin:4px auto}
+.cred{opacity:.85;font-size:14px;margin:12px 0 0}
 @media (max-width:640px){#minimap{width:76px;height:76px}#clock{top:calc(90px + env(safe-area-inset-top))}.keys{grid-template-columns:1fr}#objective{max-width:52vw}}
 </style>
 </head>
@@ -61,7 +74,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
   <div class="barRow">💧<div class="bar"><i id="sedeFill"></i></div></div>
   <div id="inv">🥥 0 &nbsp;🪵 0 &nbsp;🐟 0<br>🍖 0 &nbsp;🦀 0 &nbsp;🐚 0</div>
 </div>
-<div class="hud" id="objective">🌴 Ilha Viva<small>Carregando…</small></div>
+<div class="hud" id="objective">🌴 Náufraga<small>Carregando…</small></div>
 <canvas class="hud" id="minimap" width="208" height="208"></canvas>
 <div class="hud" id="clock">☀️</div>
 <div class="hud" id="prompt"></div>
@@ -75,21 +88,69 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 <div id="toast"></div>
 
 <div class="overlay" id="startScreen">
+  <button class="chip" id="chipPerfil"><canvas id="chipAvatar" width="76" height="76"></canvas><span id="chipNome">Sem perfil</span></button>
   <div class="card">
-    <h1>🌴 Ilha <span>Viva</span></h1>
+    <h1>🌴 <span>Náufraga</span></h1>
     <p><b>Sobrevivência 3D no navegador — sem instalar nada.</b><br>
-    Explore as ilhas, derrube coqueiros, cave na areia, monte a fogueira, pesque, conserte a canoa e acenda o sinal!</p>
-    <button class="bigBtn green" id="btnJogar">▶ Jogar agora</button>
-    <button class="bigBtn blue hidden" id="btnContinuar">Continuar de onde parei</button>
-    <div class="keys">
+    <span id="menuSub">Explore as ilhas, derrube coqueiros, cave na areia, monte a fogueira, pesque, conserte a canoa e acenda o farol!</span></p>
+    <div class="menuGrid">
+      <button class="bigBtn green wide hidden" id="btnContinuar">▶ Continuar de onde parei</button>
+      <button class="bigBtn green wide" id="btnJogar">▶ Jogar agora</button>
+      <button class="bigBtn" id="btnPersonagem">🧍 Personagem</button>
+      <button class="bigBtn blue" id="btnAjuda">❓ Como jogar</button>
+      <button class="bigBtn blue" id="btnConfig">⚙ Configurações</button>
+      <a class="bigBtn" href="https://github.com/TPollTech/Ilha-Viva-Survival/releases/latest/download/Ilha-Viva-Survival.apk">📱 Baixar pra Android</a>
+    </div>
+    <p style="margin:4px 0 0;opacity:.92">Na versão Android tem cabana, rede, tocha e sons — e as <b>atualizações chegam dentro do jogo</b>.</p>
+    <p class="cred">v1.5 • Um jogo de TPoll • <a href="https://github.com/TPollTech/Ilha-Viva-Survival" target="_blank" rel="noopener" style="color:#9adcff">projeto no GitHub</a></p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="profileScreen">
+  <div class="card">
+    <h1 style="font-size:40px">👤 Teu perfil</h1>
+    <p>Conta rápida, <b>só neste aparelho</b>: sem e-mail, sem senha, sem internet.<br>É só pra o jogo te chamar pelo nome.</p>
+    <input class="txtIn" id="inPerfilNome" maxlength="18" placeholder="Teu nome de jogador" autocomplete="off">
+    <button class="bigBtn green" id="btnSalvarPerfil">✔ Criar perfil</button>
+    <button class="bigBtn blue" id="btnSemConta">Jogar sem conta</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="charScreen">
+  <div class="card">
+    <h1 style="font-size:38px">🧍 Tua náufraga</h1>
+    <canvas id="preview" width="300" height="380"></canvas>
+    <input class="txtIn" id="inCharNome" maxlength="18" placeholder="Nome da náufraga" autocomplete="off">
+    <div id="charOpts"></div>
+    <button class="bigBtn green" id="btnCharPronto">✔ Pronto</button>
+    <p class="cred">Muda quando quiser — o progresso fica salvo.</p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="helpScreen">
+  <div class="card">
+    <h1 style="font-size:38px">❓ Como jogar</h1>
+    <div class="keys" style="grid-template-columns:1fr">
       <div>🕹️ <b>Joystick / WASD</b> — andar (empurre até o fim pra correr)</div>
       <div>👆 <b>Arrastar a tela / mouse</b> — girar a câmera</div>
-      <div>🟠 <b>AÇÃO / tecla E</b> — pegar, cortar, cavar, pescar…</div>
+      <div>🟠 <b>AÇÃO / tecla E</b> — pegar, cortar, cavar, pescar… segurar repete cortar/cavar</div>
       <div>⬆️ <b>PULAR / espaço</b> &nbsp;·&nbsp; <b>Q</b> comer &nbsp;·&nbsp; <b>F</b> beber</div>
+      <div>🥥 Pegue cocos, derrube coqueiros e junte madeira pra fogueira</div>
+      <div>🐟 Pesque na beira do mar e cozinhe o peixe na fogueira</div>
+      <div>🛶 Conserte a canoa e navegue: ilha das conchas e ilha do farol</div>
+      <div>🦈 Cuidado com tubarão e tempestade. Cuide de vida, fome e sede!</div>
     </div>
-    <a class="bigBtn" href="https://github.com/TPollTech/Ilha-Viva-Survival/releases/latest/download/Ilha-Viva-Survival.apk">📱 Baixar o jogo completo pra Android</a>
-    <p style="margin:4px 0 0;opacity:.92">Na versão Android tem 3 ilhas, tempestade, tubarões, cabana e sons — e as <b>atualizações chegam dentro do jogo</b>.</p>
-    <p style="margin:8px 0 0"><a href="https://github.com/TPollTech/Ilha-Viva-Survival" target="_blank" rel="noopener" style="color:#9adcff">Ver o projeto no GitHub</a></p>
+    <button class="bigBtn blue" id="btnAjudaVoltar">← Voltar</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="configScreen">
+  <div class="card">
+    <h1 style="font-size:38px">⚙ Configurações</h1>
+    <button class="bigBtn blue" id="btnCfgSom">🔊 Som: ligado</button>
+    <button class="bigBtn blue" id="btnCfgPerfil">👤 Perfil</button>
+    <button class="bigBtn" id="btnCfgVoltar">← Voltar</button>
+    <p class="cred">v1.5 • Um jogo de TPoll</p>
   </div>
 </div>
 
@@ -99,7 +160,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     <p id="pauseInv"></p>
     <button class="bigBtn green" id="btnVoltar">▶ Voltar ao jogo</button>
     <a class="bigBtn" href="https://github.com/TPollTech/Ilha-Viva-Survival/releases/latest/download/Ilha-Viva-Survival.apk">📱 Baixar o jogo completo pra Android</a>
+    <button class="bigBtn" id="btnPersonagemPausa">🧍 Personagem</button>
     <button class="bigBtn blue" id="btnNovo">🔄 Começar do zero</button>
+    <button class="bigBtn blue" id="btnMenuPausa">🏠 Menu inicial</button>
   </div>
 </div>
 
@@ -115,7 +178,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 
 <script>
 "use strict";
-/* ============ Ilha Viva: Sobrevivência — versão web (WebGL, arquivo único) ============ */
+/* ============ Náufraga — versão web (WebGL, arquivo único; antes Ilha Viva) ============ */
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
 const TAU=Math.PI*2;
@@ -247,7 +310,7 @@ const C={sand:[0.93,0.82,0.58],sand2:[0.86,0.74,0.5],grass:[0.3,0.68,0.32],grass
  trunk:[0.55,0.38,0.24],leaf:[0.16,0.62,0.3],leaf2:[0.24,0.72,0.36],rock:[0.52,0.52,0.55],rockD:[0.36,0.35,0.38],
  wood:[0.62,0.44,0.27],coco:[0.42,0.3,0.16],white:[0.97,0.97,0.95],skin:[0.78,0.52,0.36],hair:[0.16,0.1,0.07],
  top:[0.05,0.62,0.62],topBand:[0.85,0.25,0.22],skirt:[0.95,0.5,0.16],skirt2:[0.98,0.68,0.2],pink:[0.98,0.45,0.62],
- yellow:[1,0.8,0.25],red:[0.85,0.25,0.22],shell:[1,0.92,0.75],crystal:[0.55,0.9,1],crab:[0.92,0.35,0.2]};
+ flower:[1,0.45,0.65],yellow:[1,0.8,0.25],red:[0.85,0.25,0.22],shell:[1,0.92,0.75],crystal:[0.55,0.9,1],crab:[0.92,0.35,0.2]};
 function buildTerrain(){const b=new Builder(),N=110,S=300;
  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
   const x0=-S/2+i/N*S,x1=-S/2+(i+1)/N*S,z0=-190+j/N*S,z1=-190+(j+1)/N*S;
@@ -324,7 +387,30 @@ function drawWater(t,storm){let k=0;
  drawMesh(waterMesh,mIdent(),0.08,0.82);gl.disable(gl.BLEND);}
 
 /* ---------- estado do jogo ---------- */
-const SAVE_KEY="ilhaVivaWebV1";
+const SAVE_KEY="naufragaWebV1";
+const OLD_SAVE_KEY="ilhaVivaWebV1"; // nome antigo do jogo: migra o save sem perder progresso
+/* perfil local + personagem (v1.5): salvo só neste aparelho, sem servidor/senha */
+const PERFIL_KEY="naufragaPerfilV1";
+const PELES=[[0.92,0.72,0.55],[0.72,0.48,0.33],[0.58,0.36,0.23],[0.40,0.25,0.16]];
+const PELE_NOMES=["Clara","Morena","Bronzeada","Negra"];
+const CABELOS=[[0.13,0.08,0.06],[0.36,0.20,0.10],[0.85,0.66,0.32],[0.72,0.30,0.12]];
+const CABELO_NOMES=["Preto","Castanho","Loiro","Ruivo"];
+const ESTILO_NOMES=["Longo","Coque","Curto"];
+const ROUPAS=[{top:[0.05,0.58,0.60],band:[0.88,0.30,0.28],skirt:[0.88,0.38,0.20],skirt2:[0.95,0.55,0.22]},
+ {top:[0.92,0.40,0.62],band:[0.48,0.28,0.72],skirt:[0.55,0.32,0.80],skirt2:[0.75,0.45,0.90]},
+ {top:[0.16,0.62,0.34],band:[0.98,0.80,0.20],skirt:[0.95,0.75,0.18],skirt2:[0.55,0.80,0.30]}];
+const ROUPA_NOMES=["Turquesa e laranja","Rosa e roxo","Verde e amarelo"];
+const FLORES=[[1,0.45,0.65],[1,0.85,0.25],[0.98,0.97,0.94],[0.92,0.22,0.20]];
+const FLOR_NOMES=["Rosa","Amarela","Branca","Vermelha"];
+const P={nome:"",criado:false,perguntado:false,charNome:"Náufraga",pele:1,cabeloCor:0,estilo:0,roupa:0,flor:0};
+function loadPerfil(){try{const s=JSON.parse(localStorage.getItem(PERFIL_KEY)||"null");if(s)Object.assign(P,s);}catch(e){}
+ P.pele=clamp(P.pele|0,0,3);P.cabeloCor=clamp(P.cabeloCor|0,0,3);P.estilo=clamp(P.estilo|0,0,2);
+ P.roupa=clamp(P.roupa|0,0,2);P.flor=clamp(P.flor|0,0,3);
+ if(!P.charNome)P.charNome="Náufraga";applyColors();}
+function savePerfil(){try{localStorage.setItem(PERFIL_KEY,JSON.stringify(P));}catch(e){}applyColors();refreshMenu();}
+function applyColors(){C.skin=PELES[P.pele];C.hair=CABELOS[P.cabeloCor];
+ const r=ROUPAS[P.roupa];C.top=r.top;C.topBand=r.band;C.skirt=r.skirt;C.skirt2=r.skirt2;C.flower=FLORES[P.flor];}
+const css=c=>"rgb("+c.map(v=>Math.round(v*255)).join(",")+")";
 const G={playing:false,paused:false,over:false,time:0,dayT:0.32,weather:0,weatherT:70,flash:0,
  px:0,pz:14,py:0,vy:0,heading:Math.PI,camYaw:Math.PI,camPitch:0.42,camX:0,camY:8,camZ:26,
  vida:100,fome:100,sede:100,cocos:0,madeira:0,peixeCru:0,peixeCozido:0,agua:0,caranguejo:0,conchas:0,cristais:0,
@@ -354,7 +440,7 @@ function resetWorld(){
  birds.length=0;for(let i=0;i<6;i++)birds.push({a:rr(0,TAU),r:rr(24,55),h:rr(17,26),sp:rr(0.08,0.16),cx:ISLANDS[i%3].x,cz:ISLANDS[i%3].z});
  clouds.length=0;for(let i=0;i<14;i++)clouds.push({x:rr(-150,150),y:rr(30,44),z:rr(-210,60),s:rr(6,13),v:rr(0.4,1)});
 }
-function newGame(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}Object.assign(G,{vida:100,fome:100,sede:100,cocos:0,madeira:0,peixeCru:0,peixeCozido:0,agua:0,
+function newGame(){try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem(OLD_SAVE_KEY);}catch(e){}Object.assign(G,{vida:100,fome:100,sede:100,cocos:0,madeira:0,peixeCru:0,peixeCozido:0,agua:0,
  caranguejo:0,conchas:0,cristais:0,objetivo:0,totalCocos:0,fogueira:false,sinal:false,farol:false,canoaOk:false,
  naCanoa:false,px:0,pz:14,py:groundH(0,14),vy:0,heading:Math.PI,camYaw:Math.PI,dayT:0.32,weather:0,over:false,playTime:0,
  canoaX:3,canoaZ:30,canoaDir:Math.PI,fishState:0,cd:0,cdBuffer:false,cdHeld:false,eatCd:0,drinkCd:0});
@@ -366,7 +452,7 @@ function saveGame(){if(!G.playing&&G.objetivo===0&&G.totalCocos===0)return;
   px:G.px,pz:G.pz,dayT:G.dayT,canoaX:G.canoaX,canoaZ:G.canoaZ,playTime:G.playTime,sound:G.sound,
   shells:shells.map(s=>s.got?1:0),crystals:crystals.map(s=>s.got?1:0)};
   localStorage.setItem(SAVE_KEY,JSON.stringify(s));}catch(e){}}
-function loadGame(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");if(!s)return false;
+function loadGame(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem(OLD_SAVE_KEY)||"null");if(!s)return false;
   scatterPalms();rebuildPalms();resetWorld();
   for(const k of["vida","fome","sede","cocos","madeira","peixeCru","peixeCozido","agua","caranguejo","conchas",
    "cristais","objetivo","totalCocos","px","pz","dayT","canoaX","canoaZ","playTime"])
@@ -376,7 +462,7 @@ function loadGame(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||"null
   if(Array.isArray(s.shells))shells.forEach((sh,i)=>sh.got=!!s.shells[i]);
   if(Array.isArray(s.crystals))crystals.forEach((cr,i)=>cr.got=!!s.crystals[i]);
   return true;}catch(e){return false;}}
-function hasSave(){try{return !!localStorage.getItem(SAVE_KEY);}catch(e){return false;}}
+function hasSave(){try{return !!(localStorage.getItem(SAVE_KEY)||localStorage.getItem(OLD_SAVE_KEY));}catch(e){return false;}}
 
 /* ---------- som (WebAudio, sem arquivos) ---------- */
 let AC=null,oceanGain=null;
@@ -482,17 +568,114 @@ $("btnPausa").addEventListener("click",()=>{if(!G.playing)return;G.paused=true;
   G.peixeCozido+" cozidos · 🦀 "+G.caranguejo+" caranguejos · 🐚 "+G.conchas+" conchas · 💎 "+G.cristais+" cristais";
  $("pauseScreen").classList.remove("hidden");saveGame();});
 $("btnVoltar").addEventListener("click",()=>{G.paused=false;$("pauseScreen").classList.add("hidden");});
+
+/* ---------- menu / perfil / personagem ---------- */
+function drawAvatar(cv){const x=cv.getContext("2d"),w=cv.width,h=cv.height,cx=w/2,cy=h/2,r=w*0.42;
+ x.clearRect(0,0,w,h);x.fillStyle=css(CABELOS[P.cabeloCor]);
+ x.beginPath();x.arc(cx,cy-r*0.12,r,0,TAU);x.fill();
+ x.fillStyle=css(PELES[P.pele]);x.beginPath();x.arc(cx,cy+r*0.1,r*0.78,0,TAU);x.fill();
+ x.fillStyle="#201510";
+ x.beginPath();x.arc(cx-r*0.28,cy,r*0.09,0,TAU);x.arc(cx+r*0.28,cy,r*0.09,0,TAU);x.fill();
+ x.fillStyle=css(FLORES[P.flor]);
+ for(let i=0;i<5;i++){const a=i/5*TAU;x.beginPath();
+  x.arc(cx+r*0.72+Math.cos(a)*r*0.2,cy-r*0.72+Math.sin(a)*r*0.2,r*0.2,0,TAU);x.fill();}
+ x.fillStyle="#ffd166";x.beginPath();x.arc(cx+r*0.72,cy-r*0.72,r*0.15,0,TAU);x.fill();}
+function drawPreview(){const cv=$("preview"),x=cv.getContext("2d");
+ const pele=css(PELES[P.pele]),cab=css(CABELOS[P.cabeloCor]),r=ROUPAS[P.roupa];
+ x.clearRect(0,0,300,380);
+ x.fillStyle="rgba(255,255,255,.10)";x.beginPath();x.ellipse(150,352,86,16,0,0,TAU);x.fill();
+ /* cabelo atrás */
+ x.fillStyle=cab;
+ if(P.estilo===0){x.beginPath();x.ellipse(150,150,62,118,0,0,TAU);x.fill();}
+ else if(P.estilo===2){x.beginPath();x.ellipse(150,108,60,66,0,0,TAU);x.fill();}
+ /* pernas e braços */
+ x.fillStyle=pele;
+ x.fillRect(124,258,20,82);x.fillRect(156,258,20,82);
+ x.save();x.translate(104,176);x.rotate(0.35);x.fillRect(-11,0,22,86);x.restore();
+ x.save();x.translate(196,176);x.rotate(-0.35);x.fillRect(-11,0,22,86);x.restore();
+ /* saia e blusa */
+ x.fillStyle=css(r.skirt);x.beginPath();x.moveTo(112,206);x.lineTo(188,206);x.lineTo(204,276);x.lineTo(96,276);x.closePath();x.fill();
+ x.fillStyle=css(r.skirt2);x.beginPath();x.moveTo(104,238);x.lineTo(196,238);x.lineTo(204,276);x.lineTo(96,276);x.closePath();x.fill();
+ x.fillStyle=css(r.top);x.fillRect(112,150,76,62);
+ x.fillStyle=css(r.band);x.fillRect(112,150,76,20);
+ x.fillStyle="#ffd166";x.fillRect(110,204,80,12);
+ /* cabeça */
+ x.fillStyle=pele;x.beginPath();x.arc(150,102,46,0,TAU);x.fill();
+ x.fillStyle=cab;x.beginPath();x.arc(150,84,48,Math.PI,TAU);x.fill();
+ x.fillRect(102,78,14,P.estilo===0?96:44);x.fillRect(184,78,14,P.estilo===0?96:44);
+ if(P.estilo===1){x.beginPath();x.arc(150,38,24,0,TAU);x.fill();}
+ x.fillStyle="#fff";x.beginPath();x.arc(134,104,8,0,TAU);x.arc(166,104,8,0,TAU);x.fill();
+ x.fillStyle="#201510";x.beginPath();x.arc(134,104,4,0,TAU);x.arc(166,104,4,0,TAU);x.fill();
+ x.strokeStyle="#9c3d38";x.lineWidth=4;x.beginPath();x.arc(150,118,14,0.25,Math.PI-0.25);x.stroke();
+ x.fillStyle="rgba(250,120,130,.75)";x.beginPath();x.arc(122,120,8,0,TAU);x.arc(178,120,8,0,TAU);x.fill();
+ /* flor */
+ x.fillStyle=css(FLORES[P.flor]);
+ for(let i=0;i<5;i++){const a=i/5*TAU;x.beginPath();x.arc(190+Math.cos(a)*13,64+Math.sin(a)*13,11,0,TAU);x.fill();}
+ x.fillStyle="#ffd166";x.beginPath();x.arc(190,64,8,0,TAU);x.fill();}
+const CHAR_OPTS=[
+ {rot:"Pele",key:"pele",nomes:PELE_NOMES,cor:()=>PELES[P.pele]},
+ {rot:"Cabelo",key:"cabeloCor",nomes:CABELO_NOMES,cor:()=>CABELOS[P.cabeloCor]},
+ {rot:"Estilo",key:"estilo",nomes:ESTILO_NOMES,cor:null},
+ {rot:"Roupa",key:"roupa",nomes:ROUPA_NOMES,cor:()=>ROUPAS[P.roupa].top},
+ {rot:"Flor",key:"flor",nomes:FLOR_NOMES,cor:()=>FLORES[P.flor]}];
+function buildCharOpts(){const box=$("charOpts");box.innerHTML="";
+ CHAR_OPTS.forEach(o=>{const row=document.createElement("div");row.className="optRow";
+  row.innerHTML="<b>"+o.rot+"</b>"+(o.cor?'<span class="sw"></span>':"")+
+   '<button class="arrowBtn">◀</button><span class="val"></span><button class="arrowBtn">▶</button>';
+  const val=row.querySelector(".val"),sw=row.querySelector(".sw"),btns=row.querySelectorAll("button");
+  const upd=()=>{val.textContent=o.nomes[P[o.key]];if(sw)sw.style.background=css(o.cor());};
+  const muda=d=>{P[o.key]=(P[o.key]+d+o.nomes.length)%o.nomes.length;upd();drawPreview();savePerfil();};
+  btns[0].addEventListener("click",()=>muda(-1));btns[1].addEventListener("click",()=>muda(1));
+  upd();box.appendChild(row);});}
+function refreshMenu(){
+ $("chipNome").textContent=P.criado&&P.nome?P.nome:"Sem perfil";
+ drawAvatar($("chipAvatar"));
+ $("menuSub").textContent=(P.criado&&P.nome?"Oi, "+P.nome+"! ":"")+
+  P.charNome+" te espera nas ilhas: derrube coqueiros, pesque, navegue e acenda o farol!";
+ $("btnJogar").textContent=hasSave()?"🌱 Novo jogo":"▶ Jogar agora";
+ $("btnContinuar").classList.toggle("hidden",!hasSave());
+ $("btnCfgSom").textContent=G.sound?"🔊 Som: ligado":"🔇 Som: desligado";
+ $("btnCfgPerfil").textContent="👤 Perfil: "+(P.criado&&P.nome?P.nome:"sem perfil");}
+function showScreen(id){["startScreen","profileScreen","charScreen","helpScreen","configScreen","pauseScreen","endScreen"]
+ .forEach(s=>$(s).classList.toggle("hidden",s!==id));}
+let charVoltaPausa=false;
+$("chipPerfil").addEventListener("click",()=>{$("inPerfilNome").value=P.nome;
+ $("btnSalvarPerfil").textContent=P.criado?"✔ Salvar perfil":"✔ Criar perfil";
+ $("btnSemConta").textContent=P.perguntado?"← Voltar":"Jogar sem conta";showScreen("profileScreen");});
+$("btnSalvarPerfil").addEventListener("click",()=>{
+ const nome=$("inPerfilNome").value.trim().slice(0,18);
+ if(!nome){$("inPerfilNome").focus();toast("Escreve teu nome ou toca em Jogar sem conta");return;}
+ P.nome=nome;P.criado=true;P.perguntado=true;savePerfil();showScreen("startScreen");
+ toast("Bem-vindo(a), "+nome+"! 🌴");});
+$("btnSemConta").addEventListener("click",()=>{P.perguntado=true;savePerfil();showScreen("startScreen");});
+$("btnPersonagem").addEventListener("click",()=>{charVoltaPausa=false;
+ $("inCharNome").value=P.charNome;buildCharOpts();drawPreview();showScreen("charScreen");});
+$("btnPersonagemPausa").addEventListener("click",()=>{charVoltaPausa=true;
+ $("inCharNome").value=P.charNome;buildCharOpts();drawPreview();showScreen("charScreen");});
+$("btnCharPronto").addEventListener("click",()=>{
+ const nome=$("inCharNome").value.trim().slice(0,18);if(nome)P.charNome=nome;
+ savePerfil();showScreen(charVoltaPausa?"pauseScreen":"startScreen");
+ toast("Pronto! "+P.charNome+" tá do teu jeito 🧍");});
+$("btnAjuda").addEventListener("click",()=>showScreen("helpScreen"));
+$("btnAjudaVoltar").addEventListener("click",()=>showScreen("startScreen"));
+$("btnConfig").addEventListener("click",()=>{refreshMenu();showScreen("configScreen");});
+$("btnCfgVoltar").addEventListener("click",()=>showScreen("startScreen"));
+$("btnCfgPerfil").addEventListener("click",()=>$("chipPerfil").click());
+$("btnCfgSom").addEventListener("click",()=>{G.sound=!G.sound;
+ if(oceanGain)oceanGain.gain.value=G.sound?0.05:0;if(G.sound)initAudio();saveGame();refreshMenu();updateHUD();});
+$("btnMenuPausa").addEventListener("click",()=>{saveGame();G.playing=false;G.paused=false;
+ refreshMenu();showScreen("startScreen");});
 function startGame(continuar){initAudio();if(AC&&AC.state==="suspended")AC.resume();
  if(continuar&&loadGame()){}else newGame();
  G.playing=true;G.paused=false;G.over=false;G.cd=0;G.cdBuffer=false;G.cdHeld=false;G.eatCd=0;G.drinkCd=0;
- $("startScreen").classList.add("hidden");$("pauseScreen").classList.add("hidden");$("endScreen").classList.add("hidden");
- updateHUD();toast("Explore a ilha! Siga o objetivo no topo 🌴");}
+ showScreen("");updateHUD();toast(P.charNome+", explore a ilha! Siga o objetivo no topo 🌴");}
 $("btnJogar").addEventListener("click",()=>startGame(false));
 $("btnContinuar").addEventListener("click",()=>startGame(true));
 $("btnNovo").addEventListener("click",()=>startGame(false));
 $("btnNovo2").addEventListener("click",()=>startGame(false));
 $("btnExplorar").addEventListener("click",()=>{$("endScreen").classList.add("hidden");G.paused=false;});
-if(hasSave())$("btnContinuar").classList.remove("hidden");
+loadPerfil();refreshMenu();
+if(!P.perguntado)$("chipPerfil").click(); /* primeira vez: cria o perfil (pode pular) */
 
 /* ---------- ações ---------- */
 function dist(x,z){return Math.hypot(x-G.px,z-G.pz);}
@@ -810,11 +993,14 @@ function drawCharacter(b){
  const sway=moving?Math.sin(G.animT)*0.1:Math.sin(G.time*1.6)*0.03;
  b.push();b.tr(0,0.3,-0.05);b.sphere(0,0.08,0,0.37,C.hair,0.92);
  b.box(0,0.2,0.24,0.62,0.24,0.24,C.hair);b.pop();
- for(let i=0;i<3;i++){b.push();b.tr((i-1)*0.2,0.34,-0.3);b.rotX(0.16+sway*(i+1)*0.4);
-  b.box(0,-0.55,0,0.24,1.15,0.16,C.hair);b.pop();}
- b.box(-0.36,-0.18,0.08,0.16,0.85,0.2,C.hair);b.box(0.36,-0.18,0.08,0.16,0.85,0.2,C.hair);
+ if(P.estilo===1)b.sphere(0,0.62,-0.18,0.2,C.hair); /* coque */
+ const camadas=P.estilo===0?3:1,comp=P.estilo===0?1.15:0.5;
+ for(let i=0;i<camadas;i++){b.push();b.tr((i-(camadas-1)/2)*0.2,0.34,-0.3);b.rotX(0.16+sway*(i+1)*0.4);
+  b.box(0,-comp/2,0,0.24,comp,0.16,C.hair);b.pop();}
+ const lat=P.estilo===0?0.85:0.45;
+ b.box(-0.36,-lat/2+0.24,0.08,0.16,lat,0.2,C.hair);b.box(0.36,-lat/2+0.24,0.08,0.16,lat,0.2,C.hair);
  b.push();b.tr(0.3,0.42,0.2);
- for(let i=0;i<5;i++){const a=i/5*TAU;b.sphere(Math.cos(a)*0.11,Math.sin(a)*0.11,0,0.085,C.pink);}
+ for(let i=0;i<5;i++){const a=i/5*TAU;b.sphere(Math.cos(a)*0.11,Math.sin(a)*0.11,0,0.085,C.flower);}
  b.sphere(0,0,0.05,0.07,C.yellow);b.pop();
  b.pop();b.pop();
  /* sombra blob */

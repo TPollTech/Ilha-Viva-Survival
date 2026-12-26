@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/** Estado e regras do jogo Ilha Viva: Sobrevivência (protótipo original). */
+/** Estado e regras do jogo Náufraga (protótipo original; antes Ilha Viva). */
 public class Game {
     public static final int MENU = 0, PLAY = 1, PAUSED = 2, OVER = 3, WIN = 4, CRAFT = 5;
     public int state = MENU;
@@ -39,6 +39,56 @@ public class Game {
     public int clima = 0; public float climaT = 55f, chuva = 0f, vento = 0f;
     public float relampagoT = 0f, trovaoT = 0f;
     public boolean somOn = true; public int qualidade = 1; // 0 baixa 1 alta
+    // Perfil local + personagem (v1.5): tudo salvo só neste aparelho,
+    // sem servidor, sem e-mail e sem senha.
+    public int menuScreen = 0; // 0 menu 1 perfil 2 personagem 3 como jogar 4 configurações
+    public String perfilNome = ""; public boolean perfilCriado = false, perfilPerguntado = false;
+    public String charNome = "Náufraga";
+    public int pele = 1, cabeloCor = 0, cabeloEstilo = 0, roupa = 0, flor = 0;
+    public static final String[] PELE_NOMES = {"Clara", "Morena", "Bronzeada", "Negra"};
+    public static final float[][] PELES = {{0.92f,0.72f,0.55f},{0.72f,0.48f,0.33f},{0.58f,0.36f,0.23f},{0.40f,0.25f,0.16f}};
+    public static final String[] CABELO_NOMES = {"Preto", "Castanho", "Loiro", "Ruivo"};
+    public static final float[][] CABELOS = {{0.13f,0.08f,0.06f},{0.36f,0.20f,0.10f},{0.85f,0.66f,0.32f},{0.72f,0.30f,0.12f}};
+    public static final String[] ESTILO_NOMES = {"Longo", "Coque", "Curto"};
+    public static final String[] ROUPA_NOMES = {"Turquesa e laranja", "Rosa e roxo", "Verde e amarelo"};
+    // roupa: {blusa, faixa, saia, saia2, manga}
+    public static final float[][][] ROUPAS = {
+        {{0.05f,0.58f,0.60f},{0.88f,0.30f,0.28f},{0.88f,0.38f,0.20f},{0.95f,0.55f,0.22f},{0.88f,0.30f,0.28f}},
+        {{0.92f,0.40f,0.62f},{0.48f,0.28f,0.72f},{0.55f,0.32f,0.80f},{0.75f,0.45f,0.90f},{0.48f,0.28f,0.72f}},
+        {{0.16f,0.62f,0.34f},{0.98f,0.80f,0.20f},{0.95f,0.75f,0.18f},{0.55f,0.80f,0.30f},{0.98f,0.80f,0.20f}}};
+    public static final String[] FLOR_NOMES = {"Rosa", "Amarela", "Branca", "Vermelha"};
+    public static final float[][] FLORES = {{1f,0.45f,0.65f},{1f,0.85f,0.25f},{0.98f,0.97f,0.94f},{0.92f,0.22f,0.20f}};
+    public void loadProfile() {
+        try {
+            SharedPreferences s = ctx.getSharedPreferences("ilha", Context.MODE_PRIVATE);
+            perfilNome = s.getString("perfilNome", "");
+            perfilCriado = s.getBoolean("perfilCriado", false);
+            perfilPerguntado = s.getBoolean("perfilPerguntado", false);
+            charNome = s.getString("charNome", "Náufraga");
+            pele = clampInt(s.getInt("pele", 1), 0, PELES.length - 1);
+            cabeloCor = clampInt(s.getInt("cabeloCor", 0), 0, CABELOS.length - 1);
+            cabeloEstilo = clampInt(s.getInt("cabeloEstilo", 0), 0, ESTILO_NOMES.length - 1);
+            roupa = clampInt(s.getInt("roupa", 0), 0, ROUPAS.length - 1);
+            flor = clampInt(s.getInt("flor", 0), 0, FLORES.length - 1);
+            somOn = s.getBoolean("somOn", true);
+            qualidade = clampInt(s.getInt("qualidade", 1), 0, 1);
+            if (!perfilPerguntado) menuScreen = 1; // primeira vez: cria o perfil (pode pular)
+        } catch (Exception e) { }
+    }
+    private static int clampInt(int v, int lo, int hi) { return Math.max(lo, Math.min(hi, v)); }
+    public void saveProfile() {
+        try {
+            SharedPreferences.Editor e = ctx.getSharedPreferences("ilha", Context.MODE_PRIVATE).edit();
+            e.putString("perfilNome", perfilNome);
+            e.putBoolean("perfilCriado", perfilCriado);
+            e.putBoolean("perfilPerguntado", perfilPerguntado);
+            e.putString("charNome", charNome);
+            e.putInt("pele", pele); e.putInt("cabeloCor", cabeloCor);
+            e.putInt("cabeloEstilo", cabeloEstilo);
+            e.putInt("roupa", roupa); e.putInt("flor", flor);
+            e.apply();
+        } catch (Exception ex) { }
+    }
     public final SoundEngine som = new SoundEngine();
     private float gullT = 18f;
     public int totalCocosPegos = 0;
@@ -109,6 +159,7 @@ public class Game {
     public Game(Context ctx) {
         this.ctx = ctx;
         buildWorld();
+        loadProfile();
         py = terrainHeight(px, pz);
         try { tone = new ToneGenerator(AudioManager.STREAM_MUSIC, 55); } catch (Exception e) { tone = null; }
     }
@@ -284,7 +335,7 @@ public class Game {
         acaoCd = comerCd = beberCd = craftCd = prontoT = 0f; acaoBuffer = acaoSegurando = false;
         particles.clear();
         state = PLAY;
-        showToast("Explore a ilha! Siga o objetivo no topo.");
+        showToast(charNome + ", explore a ilha! Siga o objetivo no topo.");
         save();
     }
 
@@ -310,6 +361,10 @@ public class Game {
         e.putBoolean("cabana", cabanaPronta); e.putBoolean("rede", redePronta);
         e.putBoolean("sinal", sinalAceso);
         e.putBoolean("somOn", somOn); e.putInt("qualidade", qualidade);
+        e.putString("perfilNome", perfilNome); e.putBoolean("perfilCriado", perfilCriado);
+        e.putBoolean("perfilPerguntado", perfilPerguntado); e.putString("charNome", charNome);
+        e.putInt("pele", pele); e.putInt("cabeloCor", cabeloCor); e.putInt("cabeloEstilo", cabeloEstilo);
+        e.putInt("roupa", roupa); e.putInt("flor", flor);
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < palms.size(); i++) {
             Palm p = palms.get(i);

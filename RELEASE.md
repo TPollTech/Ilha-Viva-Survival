@@ -1,4 +1,4 @@
-# Como publicar uma atualização do Ilha Viva
+# Como publicar uma atualização do Náufraga
 
 O jogo (a partir da v1.1) verifica sozinho se tem versão nova, baixa e abre a
 instalação. O jogador só toca em **Instalar** — o Android não permite instalar
@@ -38,7 +38,7 @@ sem essa confirmação fora da Play Store.
 
 - Sem internet ou sem o repositório publicado, a verificação falha em
   silêncio e o jogo abre normal. Nada trava.
-- Na primeira atualização, o Android pode pedir pra permitir que o Ilha Viva
+- Na primeira atualização, o Android pode pedir pra permitir que o Náufraga
   instale atualizações ("instalar apps desconhecidos"). O jogo explica e
   manda pra tela certa das configurações; ao voltar, a instalação continua.
 - As URLs ficam como constantes no topo de

@@ -514,7 +514,11 @@ public class Renderer implements GLSurfaceView.Renderer {
 
         // Câmera atrás do jogador (ou órbita lenta no menu)
         float tx, ty, tz, yaw, pitch, dist;
-        if (game.state == Game.MENU) {
+        if (game.state == Game.MENU && game.menuScreen == 2) {
+            // Prévia da personagem: câmera perto, girando de leve na praia
+            tx = -4.5f; ty = Game.terrainHeight(-4.5f, 14f) + 1.35f; tz = 14f;
+            yaw = (float) Math.PI + (float) Math.sin(time * 0.45f) * 0.55f; pitch = 0.16f; dist = 5.6f;
+        } else if (game.state == Game.MENU) {
             tx = 0; ty = 3f; tz = 0; yaw = time * 0.07f; pitch = 0.5f; dist = 34f;
         } else {
             tx = game.px; ty = game.py + 1.7f; tz = game.pz;
@@ -583,7 +587,7 @@ public class Renderer implements GLSurfaceView.Renderer {
         drawFootprints();
         drawCanoe();
         drawFires();
-        if (game.state != Game.MENU) drawPlayer();
+        drawPlayer(); // no menu ela aparece na praia; na criação, em prévia
         drawParticles();
 
         // Água transparente por último
@@ -959,8 +963,7 @@ public class Renderer implements GLSurfaceView.Renderer {
 
     // ---------- boneca (modelo estilizado com volume, sem palitos) ----------
     private float smSwing = 0f, smLean = 0f, smArmSwing = 0f;
-    private static final float SKIN_R = 0.72f, SKIN_G = 0.48f, SKIN_B = 0.33f;
-    private static final float HAIR_R = 0.13f, HAIR_G = 0.08f, HAIR_B = 0.06f;
+    // cores vêm da criação de personagem (Game.PELES/CABELOS/ROUPAS/FLORES)
 
     /** Parte no espaço local da boneca: +X direita, +Y cima, +Z frente. */
     private void part(Mesh m, float lx, float ly, float lz, float rotX, float rotZ,
@@ -994,17 +997,27 @@ public class Renderer implements GLSurfaceView.Renderer {
     private final float[] jnt = new float[3], jnt2 = new float[3];
 
     private void drawPlayer() {
-        float x = game.px, z = game.pz;
-        float speedF = Math.min(1f, game.speedNow / 6f);
-        float animP = game.animTipo != 0 ? Math.min(1f, game.animT / Math.max(0.01f, game.animDur)) : 0f;
+        boolean preview = game.state == Game.MENU && game.menuScreen == 2;
+        boolean menuIdle = game.state == Game.MENU && !preview;
+        float x = preview ? -4.5f : (menuIdle ? 0f : game.px);
+        float z = preview || menuIdle ? 14f : game.pz;
+        float[] peleC = Game.PELES[game.pele];
+        float SKIN_R = peleC[0], SKIN_G = peleC[1], SKIN_B = peleC[2];
+        float[] cabeloC = Game.CABELOS[game.cabeloCor];
+        float HAIR_R = cabeloC[0], HAIR_G = cabeloC[1], HAIR_B = cabeloC[2];
+        float[][] roupaC = Game.ROUPAS[game.roupa];
+        float[] florC = Game.FLORES[game.flor];
+        boolean inBoat = !preview && !menuIdle && game.inBoat;
+        float speedF = preview || menuIdle ? 0f : Math.min(1f, game.speedNow / 6f);
+        float animP = (preview || menuIdle) ? 0f : game.animTipo != 0 ? Math.min(1f, game.animT / Math.max(0.01f, game.animDur)) : 0f;
         float animSin = (float) Math.sin(animP * Math.PI);
         float crouch = game.animTipo == 2 ? 0.30f * animSin
                 : game.animTipo == 3 ? 0.24f * animSin : 0f;
-        boolean airborne = !game.inBoat && !game.grounded;
-        float bob = game.inBoat ? 0f
+        boolean airborne = !preview && !menuIdle && !inBoat && !game.grounded;
+        float bob = inBoat ? 0f
                 : Math.abs((float) Math.sin(game.walkCycle)) * 0.07f * speedF
                 + (speedF < 0.1f && !airborne ? (float) Math.sin(time * 2.2f) * 0.018f : 0f);
-        float y = game.py + bob + (game.inBoat ? 0.42f : 0f) - crouch;
+        float y = (preview || menuIdle ? Game.terrainHeight(x, z) : game.py) + bob + (inBoat ? 0.42f : 0f) - crouch;
 
         // sombra suave
         GLES20.glEnable(GLES20.GL_BLEND);
@@ -1016,19 +1029,19 @@ public class Renderer implements GLSurfaceView.Renderer {
         GLES20.glDisable(GLES20.GL_BLEND);
 
         // poses suavizadas (sem tranco)
-        float swingT = game.inBoat || airborne ? 0f
+        float swingT = inBoat || airborne ? 0f
                 : (float) Math.sin(game.walkCycle) * (0.55f + 0.45f * speedF) * Math.min(1f, game.speedNow / 4f);
-        float leanT = game.inBoat ? 0.08f : (game.correndo ? 0.24f : 0.10f * speedF)
+        float leanT = inBoat ? 0.08f : (game.correndo ? 0.24f : 0.10f * speedF)
                 + (game.animTipo == 2 || game.animTipo == 3 ? 0.38f * animSin : 0f)
                 + (game.animTipo == 1 ? 0.22f * animSin : 0f);
         smSwing += (swingT - smSwing) * 0.45f;
         smLean += (leanT - smLean) * 0.18f;
-        smArmSwing += ((game.inBoat ? 0f : -smSwing * 0.8f) - smArmSwing) * 0.45f;
+        smArmSwing += ((inBoat ? 0f : -smSwing * 0.8f) - smArmSwing) * 0.45f;
         float swing = smSwing;
 
         Matrix.setIdentityM(baseM, 0);
         Matrix.translateM(baseM, 0, x, y, z);
-        Matrix.rotateM(baseM, 0, game.facing * 57.2958f, 0, 1, 0);
+        Matrix.rotateM(baseM, 0, (preview ? (float) Math.PI + (float) Math.sin(time * 0.45f) * 0.55f : menuIdle ? (float) Math.PI : game.facing) * 57.2958f, 0, 1, 0);
         Matrix.rotateM(baseM, 0, smLean * 57.2958f, 1, 0, 0);
 
         float hairSway = (float) Math.sin(game.walkCycle * 0.9f) * 0.10f * speedF
@@ -1036,7 +1049,7 @@ public class Renderer implements GLSurfaceView.Renderer {
         float skirtSway = (float) Math.sin(game.walkCycle) * 0.13f * speedF;
 
         // ----- pernas: coxa + canela + pé -----
-        if (game.inBoat) { // sentada remando
+        if (inBoat) { // sentada remando
             for (int sgn = -1; sgn <= 1; sgn += 2) {
                 limb(sgn * 0.16f, 0.52f, 0.05f, 1.25f, 0, 0.42f, 0.20f, SKIN_R, SKIN_G, SKIN_B, jnt);
                 limb(jnt[0], jnt[1], jnt[2], 0.25f, 0, 0.40f, 0.155f, SKIN_R, SKIN_G, SKIN_B, jnt2);
@@ -1055,17 +1068,17 @@ public class Renderer implements GLSurfaceView.Renderer {
         }
 
         // ----- saia com movimento + cinto -----
-        float skirtY = game.inBoat ? 0.62f : 0.98f;
+        float skirtY = inBoat ? 0.62f : 0.98f;
         part(cone, 0, skirtY, -0.02f, 3.14159f + skirtSway * 0.4f, skirtSway,
-                0, 0, 0, 0.88f, 0.52f, 0.88f, 0.88f, 0.38f, 0.20f);
+                0, 0, 0, 0.88f, 0.52f, 0.88f, roupaC[2][0], roupaC[2][1], roupaC[2][2]);
         part(cone, 0, skirtY - 0.16f, -0.02f, 3.14159f + skirtSway * 0.55f, skirtSway * 1.3f,
-                0, 0, 0, 0.96f, 0.30f, 0.96f, 0.95f, 0.55f, 0.22f);
+                0, 0, 0, 0.96f, 0.30f, 0.96f, roupaC[3][0], roupaC[3][1], roupaC[3][2]);
         part(cube, 0, skirtY + 0.24f, 0, 0.60f, 0.16f, 0.42f, 0.98f, 0.72f, 0.25f); // faixa na cintura
 
         // ----- torso: blusa com faixa e estampa -----
-        float torsoY = game.inBoat ? 0.92f : 1.28f;
-        part(cube, 0, torsoY, 0, 0.58f, 0.60f, 0.36f, 0.05f, 0.58f, 0.60f);
-        part(cube, 0, torsoY + 0.20f, 0.01f, 0.60f, 0.20f, 0.38f, 0.88f, 0.30f, 0.28f); // faixa vermelha
+        float torsoY = inBoat ? 0.92f : 1.28f;
+        part(cube, 0, torsoY, 0, 0.58f, 0.60f, 0.36f, roupaC[0][0], roupaC[0][1], roupaC[0][2]);
+        part(cube, 0, torsoY + 0.20f, 0.01f, 0.60f, 0.20f, 0.38f, roupaC[1][0], roupaC[1][1], roupaC[1][2]); // faixa
         for (int i = -1; i <= 1; i++)
             part(sphere, i * 0.17f, torsoY - 0.10f, 0.19f, 0.09f, 0.09f, 0.05f, 0.98f, 0.85f, 0.45f);
         // colar de conchinhas + pingente
@@ -1078,7 +1091,7 @@ public class Renderer implements GLSurfaceView.Renderer {
 
         // ----- braços: ombro + antebraço + mão, com cotovelo -----
         float shY = torsoY + 0.24f;
-        float row = game.inBoat && game.speedNow > 0.6f ? (float) Math.sin(time * 4.2f) : 0f;
+        float row = inBoat && game.speedNow > 0.6f ? (float) Math.sin(time * 4.2f) : 0f;
         for (int sgn = -1; sgn <= 1; sgn += 2) {
             float shoulder, elbow;
             boolean tool = false;
@@ -1097,7 +1110,7 @@ public class Renderer implements GLSurfaceView.Renderer {
                 elbow = sgn > 0 ? 0.15f : 0.4f;
             } else if (game.animTipo == 4 || game.pescaEstado != 0) { // segurar a vara
                 shoulder = sgn > 0 ? 0.85f : 0.65f; elbow = 0.45f;
-            } else if (game.inBoat) {           // remar
+            } else if (inBoat) {           // remar
                 shoulder = 0.55f + row * 0.55f; elbow = 0.5f - row * 0.3f;
             } else if (airborne) {              // pulando: braços abertos pra cima
                 shoulder = -1.9f; elbow = 0.35f;
@@ -1108,7 +1121,7 @@ public class Renderer implements GLSurfaceView.Renderer {
             }
             float roll = sgn * (airborne ? 0.55f : 0.16f);
             // manga no ombro
-            part(sphere, sgn * 0.35f, shY + 0.02f, 0, 0.27f, 0.27f, 0.27f, 0.88f, 0.30f, 0.28f);
+            part(sphere, sgn * 0.35f, shY + 0.02f, 0, 0.27f, 0.27f, 0.27f, roupaC[4][0], roupaC[4][1], roupaC[4][2]);
             limb(sgn * 0.37f, shY, 0f, shoulder, roll, 0.34f, 0.175f, SKIN_R, SKIN_G, SKIN_B, jnt);
             limb(jnt[0], jnt[1], jnt[2], shoulder + elbow, roll * 0.7f, 0.32f, 0.145f, SKIN_R, SKIN_G, SKIN_B, jnt2);
             part(sphere, jnt2[0], jnt2[1], jnt2[2], 0.20f, 0.22f, 0.20f,
@@ -1150,24 +1163,29 @@ public class Renderer implements GLSurfaceView.Renderer {
         // ----- cabelo longo ondulado com balanço -----
         part(sphere, 0, headY + 0.14f, -0.07f, 0.68f, 0.60f, 0.68f, HAIR_R, HAIR_G, HAIR_B); // topo
         part(sphere, 0, headY + 0.24f, 0.13f, 0.60f, 0.34f, 0.44f, HAIR_R, HAIR_G, HAIR_B); // franja
-        for (int i = 0; i < 3; i++) { // costas em 3 camadas até a cintura
+        if (game.cabeloEstilo == 1) // coque no topo
+            part(sphere, 0, headY + 0.52f, -0.16f, 0.34f, 0.34f, 0.34f, HAIR_R, HAIR_G, HAIR_B);
+        int camadas = game.cabeloEstilo == 0 ? 3 : 1; // longo / coque / curto
+        for (int i = 0; i < camadas; i++) { // costas em camadas
             float yy = headY - 0.18f - i * 0.34f;
             float zz = -0.30f - i * 0.07f - hairSway * (0.25f + i * 0.22f);
             part(sphere, (float) Math.sin(time * 2.6f + i * 1.2f) * 0.03f * (1f + speedF * 2f), yy, zz,
                     0.62f - i * 0.06f, 0.46f, 0.34f, HAIR_R, HAIR_G, HAIR_B);
         }
         for (int sgn = -1; sgn <= 1; sgn += 2) { // mechas laterais
+            float lateral = game.cabeloEstilo == 0 ? 0.62f : 0.34f;
             part(sphere, sgn * 0.31f, headY - 0.22f, -0.04f - hairSway * 0.15f,
-                    0.20f, 0.62f, 0.30f, HAIR_R, HAIR_G, HAIR_B);
-            part(sphere, sgn * 0.29f, headY - 0.62f, -0.10f - hairSway * 0.3f,
-                    0.17f, 0.44f, 0.24f, HAIR_R, HAIR_G, HAIR_B);
+                    0.20f, lateral, 0.30f, HAIR_R, HAIR_G, HAIR_B);
+            if (game.cabeloEstilo == 0)
+                part(sphere, sgn * 0.29f, headY - 0.62f, -0.10f - hairSway * 0.3f,
+                        0.17f, 0.44f, 0.24f, HAIR_R, HAIR_G, HAIR_B);
         }
         // flor no cabelo
         float fx2 = 0.30f, fy2 = headY + 0.26f, fz2 = 0.16f;
         for (int i = 0; i < 5; i++) {
             float a = i * 1.257f;
             part(sphere, fx2 + (float) Math.cos(a) * 0.085f, fy2 + (float) Math.sin(a) * 0.085f, fz2,
-                    0.11f, 0.11f, 0.06f, 1f, 0.45f, 0.65f);
+                    0.11f, 0.11f, 0.06f, florC[0], florC[1], florC[2]);
         }
         part(sphere, fx2, fy2, fz2 + 0.03f, 0.09f, 0.09f, 0.07f, 1f, 0.85f, 0.35f);
     }

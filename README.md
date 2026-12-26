@@ -1,4 +1,6 @@
-# 🌴 Ilha Viva: Sobrevivência
+# 🌴 Náufraga
+
+> Antes chamado **Ilha Viva: Sobrevivência** — o nome trocou na v1.5. O repositório, o pacote do app e os links continuam os mesmos pra atualização dentro do jogo seguir funcionando.
 
 Jogo survival 3D para celular (Android), em Java puro + OpenGL ES 2.0, sem bibliotecas externas.
 
@@ -110,6 +112,14 @@ Build manual, sem Gradle: `aapt2` + `javac` + `d8` + `zipalign` + `apksigner`.
 - Próximas ideias no [MELHORIAS.md](MELHORIAS.md)
 
 > Nota: o ícone `res/drawable/ic_launcher.png` é um arquivo binário e não está neste repositório (o push usado aceita só texto UTF-8). Para compilar a partir daqui, gere um PNG simples nesse caminho ou troque o `android:icon` do manifest.
+
+## v1.5 — novo nome: Náufraga + menu e personagem
+
+- O jogo trocou de nome (antes Ilha Viva: Sobrevivência). Nome no celular, menu, telas de atualização e versão web atualizados; progresso salvo continua valendo.
+- **Menu inicial novo** (Android e web): Continuar/Novo jogo, Personagem, Como jogar, Configurações, atualização/download e perfil no canto.
+- **Perfil local**: na primeira vez pede teu nome de jogador (pode pular com "Jogar sem conta"). Fica salvo só no aparelho — sem servidor, sem e-mail, sem senha.
+- **Criação de personagem**: nome da náufraga, tom de pele, cor e estilo do cabelo (longo/coque/curto), roupa e flor, com prévia ao vivo. Dá pra mudar depois sem perder o progresso.
+- Repositório, pacote (`com.tpoll.ilhaviva`), nome do APK da release e links **não** mudaram — é o que mantém a atualização dentro do jogo funcionando.
 
 ## v1.3
 - Corrigido o jogo fechando sozinho (concorrência entre thread de desenho e toque, som liberado com segurança, save saneado, diálogos de atualização protegidos).
