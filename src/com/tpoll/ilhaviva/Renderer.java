@@ -197,6 +197,9 @@ public class Renderer implements GLSurfaceView.Renderer {
         "   alpha = 1.0;\n" +
         " } else if (uUnlit > 1.5) { // sol/lua/sombra blob/estrelas: sem luz nem neblina\n" +
         "   col = base;\n" +
+        "   if (tile > 9.5 && tile < 10.5 || tile > 14.5) { // blob/brilho: alfa radial do UV, zero na borda\n" +
+        "     float rr = length(vUv - 0.5) * 2.0;\n" +
+        "     float fall = 1.0 - smoothstep(0.35, 1.0, rr); alpha = uAlpha * fall * fall; }\n" +
         "   if (uUnlit > 2.5) alpha *= 0.62 + 0.38 * sin(uTime * 3.1 + vWorld.x * 1.7 + vWorld.z * 2.3);\n" +
         " } else {\n" +
         "   vec3 n = normalize(vNor);\n" +
@@ -352,7 +355,7 @@ public class Renderer implements GLSurfaceView.Renderer {
             case TILE_BARK: { // casca: anéis do tronco + rachaduras
                 float ring = (float) Math.sin((v * 7f + fbm(u, v, 4, 11) * 0.7f) * 6.283f);
                 float crack = vnoise(u * 0.25f, v, 28, 17);
-                s = 0.92f + ring * 0.02f + (crack - 0.5f) * 0.05f;
+                s = 0.935f + ring * 0.014f + (crack - 0.5f) * 0.035f;
                 break; }
             case TILE_LEAF: { // folha: nervura central + veias diagonais
                 float vein = Math.abs(((u + v) * 5f) % 1f - 0.5f);
@@ -657,14 +660,16 @@ public class Renderer implements GLSurfaceView.Renderer {
             b.setTile(TILE_BARK, 0.9f);
             float leanX = (float) Math.sin(p.rot) * p.lean, leanZ = (float) Math.cos(p.rot) * p.lean;
             float px = 0, py = 0, pz = 0;
-            int segs = 5;
+            int segs = 9; // tubo contínuo curvo, sem degrau entre segmentos
             for (int sg = 0; sg < segs; sg++) {
                 float t0 = (float) sg / segs, t1 = (float) (sg + 1) / segs;
                 float xA = leanX * t0 * t0 * p.h * 0.55f, zA = leanZ * t0 * t0 * p.h * 0.55f, yA = p.h * t0;
                 float xB = leanX * t1 * t1 * p.h * 0.55f, zB = leanZ * t1 * t1 * p.h * 0.55f, yB = p.h * t1;
-                float rA = 0.24f - t0 * 0.1f, rB = 0.24f - t1 * 0.1f;
-                float shade = 0.5f + (sg % 2) * 0.09f;
-                addCylinder(b, xA, yA, zA, rA, xB, yB, zB, rB, shade, shade * 0.72f, shade * 0.45f);
+                float rA = 0.27f - t0 * 0.12f + 0.06f * (float) Math.exp(-t0 * 8f);
+                float rB = 0.27f - t1 * 0.12f + 0.06f * (float) Math.exp(-t1 * 8f);
+                // cor única e quente (antes alternava por segmento: parecia
+                // madeira empilhada uma na outra)
+                addCylinder(b, xA, yA, zA, rA, xB, yB, zB, rB, 0.60f, 0.43f, 0.27f);
                 px = xB; py = yB; pz = zB;
             }
             b.setTile(TILE_LEAF, 0.55f);
@@ -753,14 +758,20 @@ public class Renderer implements GLSurfaceView.Renderer {
 
     private void addCylinder(Builder b, float x1, float y1, float z1, float r1,
                              float x2, float y2, float z2, float r2, float cr, float cg, float cb) {
-        int sides = 7;
+        // Normais radiais suaves + UV ao redor/ao longo: o tronco lê como
+        // uma peça só, sem faceta nem emenda entre os anéis da curva.
+        int sides = 9;
+        float vA = y1 * 0.55f, vB = y2 * 0.55f;
         for (int i = 0; i < sides; i++) {
             float a1 = i * 6.283f / sides, a2 = (i + 1) * 6.283f / sides;
-            float[] p1 = {x1 + (float) Math.cos(a1) * r1, y1, z1 + (float) Math.sin(a1) * r1};
-            float[] p2 = {x1 + (float) Math.cos(a2) * r1, y1, z1 + (float) Math.sin(a2) * r1};
-            float[] p3 = {x2 + (float) Math.cos(a2) * r2, y2, z2 + (float) Math.sin(a2) * r2};
-            float[] p4 = {x2 + (float) Math.cos(a1) * r2, y2, z2 + (float) Math.sin(a1) * r2};
-            b.quad(p1, p2, p3, p4, cr, cg, cb);
+            float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+            float c2 = (float) Math.cos(a2), s2 = (float) Math.sin(a2);
+            float u1 = i * 2f / sides, u2 = (i + 1) * 2f / sides;
+            b.vertUV(x1 + c1 * r1, y1, z1 + s1 * r1, c1, 0.12f, s1, cr, cg, cb, u1, vA, b.tile);
+            b.vertUV(x1 + c2 * r1, y1, z1 + s2 * r1, c2, 0.12f, s2, cr, cg, cb, u2, vA, b.tile);
+            b.vertUV(x2 + c2 * r2, y2, z2 + s2 * r2, c2, 0.12f, s2, cr, cg, cb, u2, vB, b.tile);
+            b.vertUV(x2 + c1 * r2, y2, z2 + s1 * r2, c1, 0.12f, s1, cr, cg, cb, u1, vB, b.tile);
+            b.tri(0, 1, 2); b.tri(0, 2, 3); b.base += 4;
         }
     }
 
@@ -945,7 +956,7 @@ public class Renderer implements GLSurfaceView.Renderer {
     /** Disco unitário (raio 0,5) com UV radial — sombra blob e brilhos. */
     private Mesh buildDisc() {
         Builder b = new Builder();
-        int sides = 20;
+        int sides = 36;
         b.vertUV(0, 0, 0, 0, 1, 0, 1, 1, 1, 0.5f, 0.5f, TILE_BLOB);
         for (int i = 0; i <= sides; i++) {
             float a = i * 6.283f / sides;
@@ -1000,21 +1011,21 @@ public class Renderer implements GLSurfaceView.Renderer {
         float day = clamp01(sunY * 1.6f + 0.25f);
         float dusk = clamp01(1f - Math.abs(sunY) * 3.2f);
         // céu: noite -> dia, com toque laranja no entardecer
-        sky[0] = lerp(0.03f, 0.36f, day) + dusk * 0.62f;
-        sky[1] = lerp(0.05f, 0.66f, day) + dusk * 0.26f;
-        sky[2] = lerp(0.14f, 0.92f, day) - dusk * 0.1f;
-        fog[0] = lerp(0.05f, 0.62f, day) + dusk * 0.3f;
-        fog[1] = lerp(0.08f, 0.78f, day) + dusk * 0.12f;
-        fog[2] = lerp(0.18f, 0.9f, day);
-        tint[0] = lerp(0.32f, 1f, day) + dusk * 0.12f;
-        tint[1] = lerp(0.36f, 1f, day);
-        tint[2] = lerp(0.55f, 1f, day);
-        ambient = lerp(0.34f, 0.58f, day);
+        sky[0] = lerp(0.07f, 0.36f, day) + dusk * 0.62f;
+        sky[1] = lerp(0.12f, 0.66f, day) + dusk * 0.26f;
+        sky[2] = lerp(0.27f, 0.92f, day) - dusk * 0.1f;
+        fog[0] = lerp(0.09f, 0.62f, day) + dusk * 0.3f;
+        fog[1] = lerp(0.14f, 0.78f, day) + dusk * 0.12f;
+        fog[2] = lerp(0.30f, 0.9f, day);
+        tint[0] = lerp(0.55f, 1f, day) + dusk * 0.12f;
+        tint[1] = lerp(0.62f, 1f, day);
+        tint[2] = lerp(0.85f, 1f, day);
+        ambient = lerp(0.55f, 0.58f, day);
         dayF = day; duskF = dusk; nightF = 1f - day;
         // topo do céu (gradiente) e horizonte (= cor da neblina, casam no longe)
-        zenith[0] = lerp(0.02f, 0.15f, day) + dusk * 0.18f;
-        zenith[1] = lerp(0.04f, 0.44f, day) + dusk * 0.05f;
-        zenith[2] = lerp(0.13f, 0.88f, day) - dusk * 0.12f;
+        zenith[0] = lerp(0.04f, 0.15f, day) + dusk * 0.18f;
+        zenith[1] = lerp(0.08f, 0.44f, day) + dusk * 0.05f;
+        zenith[2] = lerp(0.24f, 0.88f, day) - dusk * 0.12f;
         // sol: branco quente de dia, laranja no entardecer, luar azul à noite
         float warm = clamp01(sunY * 2.4f);
         float sunI = 0.12f + 1.02f * clamp01(sunY * 2.0f + 0.18f);
@@ -1022,17 +1033,18 @@ public class Renderer implements GLSurfaceView.Renderer {
         sunCol[1] = lerp(0.52f, 0.98f, warm) * sunI;
         sunCol[2] = lerp(0.24f, 0.87f, warm) * sunI;
         float moonF = clamp01((-sunY - 0.02f) * 4f);
-        sunCol[0] = lerp(sunCol[0], 0.16f, moonF);
-        sunCol[1] = lerp(sunCol[1], 0.20f, moonF);
-        sunCol[2] = lerp(sunCol[2], 0.34f, moonF);
+        // luar azul-prateado forte o bastante pra enxergar a ilha à noite
+        sunCol[0] = lerp(sunCol[0], 0.34f, moonF);
+        sunCol[1] = lerp(sunCol[1], 0.42f, moonF);
+        sunCol[2] = lerp(sunCol[2], 0.62f, moonF);
         // ambiente hemisférico: céu por cima, areia rebatendo por baixo
-        skyAmb[0] = lerp(0.10f, 0.44f, day) + dusk * 0.10f;
-        skyAmb[1] = lerp(0.13f, 0.57f, day) + dusk * 0.03f;
-        skyAmb[2] = lerp(0.23f, 0.68f, day);
+        skyAmb[0] = lerp(0.20f, 0.44f, day) + dusk * 0.10f;
+        skyAmb[1] = lerp(0.26f, 0.57f, day) + dusk * 0.03f;
+        skyAmb[2] = lerp(0.42f, 0.68f, day);
         float gndI = 0.30f + 0.70f * day;
-        gndAmb[0] = lerp(0.08f, 0.40f, day) * gndI + 0.03f;
-        gndAmb[1] = lerp(0.09f, 0.35f, day) * gndI + 0.03f;
-        gndAmb[2] = lerp(0.14f, 0.23f, day) * gndI + 0.03f;
+        gndAmb[0] = lerp(0.16f, 0.40f, day) * gndI + 0.03f;
+        gndAmb[1] = lerp(0.18f, 0.35f, day) * gndI + 0.03f;
+        gndAmb[2] = lerp(0.26f, 0.23f, day) * gndI + 0.03f;
         float storm = game.chuva; // chuva/tempestade escurece tudo
         float dim = 1f - storm * 0.45f;
         sky[0] = sky[0] * dim + storm * 0.16f; sky[1] = sky[1] * dim + storm * 0.18f;
@@ -1121,7 +1133,12 @@ public class Renderer implements GLSurfaceView.Renderer {
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texId);
         GLES20.glUniform1i(uTex, 0);
-        GLES20.glUniform3f(uLightDir, sunX, Math.max(0.12f, sunY), sunZ);
+        // à noite a luz vem da lua (lado oposto do sol), não do sol enterrado
+        float moonMix = clamp01((-sunY + 0.05f) * 3f);
+        GLES20.glUniform3f(uLightDir,
+                lerp(sunX, -sunX, moonMix),
+                Math.max(0.12f, lerp(sunY, Math.max(-sunY, 0.45f), moonMix)),
+                lerp(sunZ, -0.55f, moonMix));
         GLES20.glUniform3f(uSunColor, sunCol[0], sunCol[1], sunCol[2]);
         GLES20.glUniform3f(uSkyAmb, skyAmb[0], skyAmb[1], skyAmb[2]);
         GLES20.glUniform3f(uGroundAmb, gndAmb[0], gndAmb[1], gndAmb[2]);
@@ -1210,7 +1227,9 @@ public class Renderer implements GLSurfaceView.Renderer {
         GLES20.glUniform3f(wCamPos, camX, camY, camZ);
         GLES20.glUniform3f(wFogColor, fog[0], fog[1], fog[2]);
         GLES20.glUniform1f(wFogDensity, 0.0042f + game.chuva * 0.006f);
-        GLES20.glUniform3f(wSunDir, sunX, Math.max(0.10f, sunY), sunZ);
+        GLES20.glUniform3f(wSunDir, lerp(sunX, -sunX, moonMix),
+                Math.max(0.10f, lerp(sunY, Math.max(-sunY, 0.45f), moonMix)),
+                lerp(sunZ, -0.55f, moonMix));
         GLES20.glUniform3f(wTint, tint[0], tint[1], tint[2]);
         GLES20.glUniform3f(wSunColor, sunCol[0], sunCol[1], sunCol[2]);
         GLES20.glUniform3f(wSkyHor, fog[0], fog[1], fog[2]);
@@ -1384,6 +1403,28 @@ public class Renderer implements GLSurfaceView.Renderer {
         GLES20.glDisable(GLES20.GL_BLEND);
     }
 
+    /** Halo radial virado pra câmera (disco com alfa que zera na borda),
+        blending aditivo: sem quadrado nem silhueta facetada em volta. */
+    private void drawGlowDisc(float x, float y, float z, float size,
+                              float r, float g, float b, float alpha) {
+        if (disc == null || alpha < 0.01f) return;
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE);
+        GLES20.glUniform1f(uAlpha, alpha);
+        GLES20.glUniform3f(uTint, r, g, b);
+        GLES20.glUniform1f(uTileOv, TILE_SOFT);
+        float yaw = (float) Math.atan2(camX - x, camZ - z);
+        float dx = camX - x, dy = camY - y, dz = camZ - z;
+        float pitch = (float) Math.atan2(dy, Math.sqrt(dx * dx + dz * dz));
+        Matrix.setIdentityM(model, 0);
+        Matrix.translateM(model, 0, x, y, z);
+        Matrix.rotateM(model, 0, yaw * 57.2958f, 0, 1, 0);
+        Matrix.rotateM(model, 0, (-1.5708f + pitch) * 57.2958f, 1, 0, 0);
+        Matrix.scaleM(model, 0, size, 1f, size);
+        drawMesh(disc, model);
+        GLES20.glUniform1f(uTileOv, -1f);
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+    }
+
     private void drawSunMoonClouds() {
         float nightF2 = nightF;
         if (nightF2 > 0.35f && starMesh != null) {
@@ -1410,21 +1451,35 @@ public class Renderer implements GLSurfaceView.Renderer {
         GLES20.glUniform1f(uUnlit, 2f);
         if (sunY > -0.12f) {
             float glowA = (1f - game.chuva * 0.75f);
-            GLES20.glUniform1f(uAlpha, 0.10f * glowA);
-            drawPrim(sphereLow, sx, sy + 30f, sz, 78, 78, 78, 0, 0,
-                    1.30f, 0.95f - duskF * 0.30f, 0.62f - duskF * 0.25f);
-            GLES20.glUniform1f(uAlpha, 0.18f * glowA);
-            drawPrim(sphereLow, sx, sy + 30f, sz, 48, 48, 48, 0, 0,
-                    1.35f, 1.05f - duskF * 0.35f, 0.70f - duskF * 0.30f);
+            drawGlowDisc(sx, sy + 30f, sz, 150f,
+                    1.05f, 0.78f - duskF * 0.28f, 0.50f - duskF * 0.22f, 0.34f * glowA);
+            drawGlowDisc(sx, sy + 30f, sz, 74f,
+                    1.15f, 0.92f - duskF * 0.32f, 0.62f - duskF * 0.28f, 0.42f * glowA);
             GLES20.glUniform1f(uAlpha, 1f);
-            drawPrim(sphereLow, sx, sy + 30f, sz, 25, 25, 25, 0, 0,
+            drawPrim(sphere, sx, sy + 30f, sz, 23, 23, 23, 0, 0,
                     1.42f, 1.22f - duskF * 0.38f, 0.82f - duskF * 0.34f);
         } else {
             float mx = camX - sunX * 240f, mz = camZ - 160f;
-            GLES20.glUniform1f(uAlpha, 0.14f * (1f - game.chuva * 0.8f));
-            drawPrim(sphereLow, mx, 150f, mz, 40, 40, 40, 0, 0, 0.75f, 0.82f, 1.05f);
+            drawGlowDisc(mx, 150f, mz, 72f, 0.62f, 0.72f, 1.0f,
+                    0.38f * (1f - game.chuva * 0.8f));
             GLES20.glUniform1f(uAlpha, 1f);
-            drawPrim(sphereLow, mx, 150f, mz, 15, 15, 15, 0, 0, 0.98f, 1.0f, 1.08f);
+            // lua redondinha (esfera lisa) com crateras sutis
+            drawPrim(sphere, mx, 150f, mz, 14, 14, 14, 0, 0, 0.98f, 1.0f, 1.08f);
+            float fx = camX - mx, fy = camY - 150f, fz = camZ - mz;
+            float fl = (float) Math.sqrt(fx * fx + fy * fy + fz * fz);
+            fx /= fl; fy /= fl; fz /= fl;
+            float rx = -fz, rz = fx;
+            float rl = (float) Math.sqrt(rx * rx + rz * rz);
+            if (rl > 0.001f) { rx /= rl; rz /= rl; }
+            float ux = fy * rz, uy = fz * rx - fx * rz, uz = -fy * rx;
+            float[][] crateras = {{-2.2f, 1.5f, 2.4f}, {1.9f, -1.2f, 3.0f}, {0.5f, 2.9f, 1.8f}};
+            for (float[] cr : crateras) {
+                float dep = (float) Math.sqrt(Math.max(49f - cr[0] * cr[0] - cr[1] * cr[1], 1f)) - 0.5f;
+                drawPrim(sphere, mx + rx * cr[0] + ux * cr[1] + fx * dep,
+                        150f + uy * cr[1] + fy * dep,
+                        mz + rz * cr[0] + uz * cr[1] + fz * dep,
+                        cr[2], cr[2], cr[2], 0, 0, 0.86f, 0.90f, 1.0f);
+            }
         }
         GLES20.glUniform1f(uUnlit, 0f);
         GLES20.glUniform1f(uAlpha, 1f);
@@ -1491,8 +1546,8 @@ public class Renderer implements GLSurfaceView.Renderer {
         if (tgt != null && game.state == Game.PLAY) {
             float y = Math.max(Game.terrainHeight(tgt[0], tgt[1]), 0f);
             GLES20.glEnable(GLES20.GL_BLEND);
-            GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
-            GLES20.glUniform1f(uAlpha, 0.22f + (float) Math.sin(time * 3f) * 0.07f);
+            GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE);
+            GLES20.glUniform1f(uAlpha, 0.13f + (float) Math.sin(time * 3f) * 0.04f);
             drawPrim(cube, tgt[0], y + 5f, tgt[1], 0.7f, 10f, 0.7f, time, 0, 1.2f, 1.05f, 0.45f);
             GLES20.glUniform1f(uAlpha, 1f);
             GLES20.glDisable(GLES20.GL_BLEND);
@@ -1564,8 +1619,8 @@ public class Renderer implements GLSurfaceView.Renderer {
             if (aceso) { // feixe girando
                 float a = time * 0.7f;
                 GLES20.glEnable(GLES20.GL_BLEND);
-                GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
-                GLES20.glUniform1f(uAlpha, 0.20f);
+                GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE);
+                GLES20.glUniform1f(uAlpha, 0.11f);
                 drawPrim(cube, x + (float) Math.cos(a) * 14f, y + 7.0f, z + (float) Math.sin(a) * 14f,
                         26f, 1.1f, 2.2f, -a, 0, 1.3f, 1.15f, 0.6f);
                 GLES20.glUniform1f(uAlpha, 1f);
@@ -1968,9 +2023,23 @@ public class Renderer implements GLSurfaceView.Renderer {
 
     private void drawParticles() {
         for (Game.Particle p : game.particles) {
+            if (p.vy < -10f) continue; // chuva vai no passe translúcido abaixo
             float a = Math.max(0f, p.life / p.maxLife);
             drawPrim(cube, p.x, p.y, p.z, p.size * 2, p.size * 2, p.size * 2, p.life * 6f, p.life * 4f,
                     p.r * (0.5f + a), p.g * (0.5f + a), p.b * (0.5f + a));
         }
+        GLES20.glEnable(GLES20.GL_BLEND);
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+        GLES20.glDepthMask(false);
+        GLES20.glUniform1f(uAlpha, 0.38f);
+        for (Game.Particle p : game.particles) {
+            if (p.vy >= -10f) continue;
+            // gota fina e curta caindo (antes: cubinho girando = risco estranho)
+            drawPrim(cube, p.x, p.y, p.z, 0.025f, 0.34f, 0.025f, 0, 0.18f,
+                    p.r, p.g, p.b);
+        }
+        GLES20.glUniform1f(uAlpha, 1f);
+        GLES20.glDepthMask(true);
+        GLES20.glDisable(GLES20.GL_BLEND);
     }
 }

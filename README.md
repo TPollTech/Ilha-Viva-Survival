@@ -132,6 +132,15 @@ partículas pra manter o jogo liso; o HUD fica sempre nítido. Quem tinha
 escolhido "gráficos no baixo" na versão anterior continua no baixo. O padrão
 completo está em [MELHORIAS.md](MELHORIAS.md).
 
+## v1.6.2 — lua, coqueiro e noite
+
+- Halo da lua e do sol sem quadrado em volta (alfa radial que zera na
+  borda), lua redondinha com crateras sutis.
+- Tronco do coqueiro lisinho: tubo contínuo e curvo, sem parecer madeira
+  empilhada.
+- Noite mais clara, com luar azul-prateado pra enxergar a ilha, e chuva
+  mais leve/translúcida.
+
 ## v1.6 — refinamento gráfico
 
 - Texturas em tudo (atlas procedural), luz e grade de cor novas, sombras

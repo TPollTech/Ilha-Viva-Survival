@@ -102,7 +102,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
       <a class="bigBtn" href="https://github.com/TPollTech/Ilha-Viva-Survival/releases/latest/download/Ilha-Viva-Survival.apk">📱 Baixar pra Android</a>
     </div>
     <p style="margin:4px 0 0;opacity:.92">Na versão Android tem cabana, rede, tocha e sons — e as <b>atualizações chegam dentro do jogo</b>.</p>
-    <p class="cred">v1.6.1 • Um jogo de TPoll • <a href="https://github.com/TPollTech/Ilha-Viva-Survival" target="_blank" rel="noopener" style="color:#9adcff">projeto no GitHub</a></p>
+    <p class="cred">v1.6.2 • Um jogo de TPoll • <a href="https://github.com/TPollTech/Ilha-Viva-Survival" target="_blank" rel="noopener" style="color:#9adcff">projeto no GitHub</a></p>
   </div>
 </div>
 
@@ -152,7 +152,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     <p class="cred" style="margin-top:0">Automática ajusta sozinha pro celular rodar liso.</p>
     <button class="bigBtn blue" id="btnCfgPerfil">👤 Perfil</button>
     <button class="bigBtn" id="btnCfgVoltar">← Voltar</button>
-    <p class="cred">v1.6.1 • Um jogo de TPoll</p>
+    <p class="cred">v1.6.2 • Um jogo de TPoll</p>
   </div>
 </div>
 
@@ -294,11 +294,15 @@ void main(){
   c=mix(c,vec3(0.97,0.99,1.0),clamp(foam,0.0,1.0)*0.6);
   alpha=mix(0.93,0.66,vSpec); /* vSpec da água = raso (transparência) */
   alpha=mix(alpha,0.96,clamp(foam,0.0,1.0));
-  c=mix(c,c*vec3(0.82,0.9,1.12),uNight*0.5);
+  c=mix(c,c*vec3(0.86,0.93,1.14),uNight*0.35);
   gl_FragColor=vec4(grade(applyFog(c)),alpha);return;}
- if(vTile>9.5&&vTile<10.5){ /* sombra blob / brilho da lua: sem luz, alfa radial */
+ if(vTile>9.5&&vTile<10.5){ /* sombra blob / brilho da lua: alfa radial no shader.
+   Calculado do UV (0..1): chega a ZERO na borda do quad (r>=1), sem
+   depender do tile do atlas — era o quadrado visível em volta da lua. */
   vec3 c=base*(1.0+uEmissive);
-  gl_FragColor=vec4(grade(applyFog(c)),alpha*clamp(vEmi,0.0,1.0));return;}
+  float rr=length(vUv-0.5)*2.0;
+  float fall=1.0-smoothstep(0.35,1.0,rr);fall*=fall;
+  gl_FragColor=vec4(grade(applyFog(c)),uAlpha*fall*clamp(vEmi,0.0,1.0));return;}
  vec3 n=normalize(vNor);
  vec3 hemi=mix(uHemiGround,uHemiSky,n.y*0.5+0.5);
  float wrap=clamp((dot(n,sunDir)+0.35)/1.35,0.0,1.0);
@@ -309,7 +313,7 @@ void main(){
  float fres=pow(1.0-max(dot(n,viewDir),0.0),3.0);
  c+=uHemiSky*fres*0.10*(1.0-uNight*0.6);
  c+=base*(uEmissive+vEmi);
- c=mix(c,c*vec3(0.82,0.9,1.12),uNight*0.5);
+ c=mix(c,c*vec3(0.86,0.93,1.14),uNight*0.35);
  gl_FragColor=vec4(grade(applyFog(c)),alpha);}`;
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s;}
@@ -369,8 +373,8 @@ function makeAtlas(size){const T=size/4,data=new Uint8Array(size*size*4);
       tint=[1,0.985,0.94];break;
     case 2:val=0.89+nz*0.06+nzF*0.03+(sp-0.5)*0.02; /* grama: manchas suaves */
       tint=[0.92,1,0.9];break;
-    case 3:val=0.9+Math.sin(u*TAU*5+nz*2.5)*0.035+nz*0.04; /* casca: veios verticais */
-      tint=[1,0.95,0.88];break;
+    case 3:val=0.92+Math.sin(u*TAU*5+nz*2.5)*0.02+Math.sin(v*TAU*7+nz*1.5)*0.018+nz*0.035;
+      tint=[1,0.95,0.88];break; /* casca: veios + anéis suaves do coqueiro */
     case 4:{const d=Math.abs(v-0.5); /* folha: verde vivo, nervuras discretas */
       val=0.96-d*0.1+Math.sin((u*8-d*2)*TAU)*0.015-0.05*Math.exp(-Math.pow(d/0.03,2));
       tint=[0.9,1,0.9];break;}
@@ -611,16 +615,26 @@ function palmGeometry(b,p,fallAngle){
  b.push();b.tr(p.x,p.h-0.1,p.z);b.rotY(p.fallDir||p.dir);
  if(fallAngle)b.rotZ(fallAngle);else b.rotZ(p.lean);
  b.scl(p.s,p.s,p.s);
- b.mat(TILE.bark,0.05,0,0.9);
- const seg=4;let x=0,y=0;
- for(let i=0;i<seg;i++){const nx=x+0.22*(i+1)*0.28;
-  b.push();b.tr(x,y,0);b.rotZ(-0.24);b.cyl(0,0,0,0.24-i*0.03,0.21-i*0.03,1.35,C.trunk,7);b.pop();
-  x=nx;y+=1.28;}
- const tx=x+0.35,ty=y+0.25;
+ /* tronco contínuo e curvo (tubo único com anéis/normais suaves) —
+    antes eram 4 cilindros empilhados e deslocados, parecia madeira
+    empilhada uma na outra */
+ b.mat(TILE.bark,0.05,0,1);
+ const rings=11,sides=9,topX=0.95,topY=5.25;
+ const ringPt=(t,a)=>{const cx=topX*t*t,cy=topY*t;
+  const r=0.27-0.12*t+0.07*Math.exp(-t*9); /* afina pra cima, base mais grossa */
+  return [cx+Math.cos(a)*r,cy,Math.sin(a)*r];};
+ for(let i=0;i<rings;i++){const t0=i/rings,t1=(i+1)/rings;
+  for(let j=0;j<sides;j++){const a0=j/sides*TAU,a1=(j+1)/sides*TAU;
+   const quad=[[t0,a0],[t0,a1],[t1,a1],[t1,a0]],ids=[];
+   for(const[t,a]of quad){const pt=ringPt(t,a);
+    const id=b.vert(pt[0],pt[1],pt[2],C.trunk,Math.cos(a),0.12,Math.sin(a));
+    b.uv[id*2]=(a/TAU)*2;b.uv[id*2+1]=t*3;ids.push(id);}
+   b.tri(ids[0],ids[1],ids[2]);b.tri(ids[0],ids[2],ids[3]);}}
+ const tx=topX,ty=topY+0.12;
  b.mat(TILE.dirt,0.08,0,1.6);
  for(let i=0;i<3;i++)b.sphere(tx+Math.cos(i*2.1)*0.32,ty-0.28,Math.sin(i*2.1)*0.32,0.21,C.coco);
  b.mat(TILE.leaf,0.14,0,1,true);
- for(let i=0;i<8;i++){b.push();b.tr(tx,ty,0);b.rotY(i/8*TAU);b.rotZ(-0.72);
+ for(let i=0;i<9;i++){b.push();b.tr(tx,ty,0);b.rotY(i/9*TAU);b.rotZ(-0.72);
   const c=i%2?C.leaf:C.leaf2;
   b.quad([0,0,-0.34],[2.5,-0.55,-0.1],[2.9,-1.15,0],[0,0,0.34],c,[0,1,0]);
   b.quad([0,0,0.34],[2.9,-1.15,0],[2.5,-0.55,0.1],[0,0,-0.34],c,[0,-1,0]);
@@ -1204,7 +1218,7 @@ function update(dt){
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=6*dt;if(p.life<=0)particles.splice(i,1);}
  if(G.weather>=1){const n=G.weather===2?26:14;
   for(let i=0;i<n;i++)if(particles.length<QTY.particles[effLevel()]+60)particles.push({x:G.px+rr(-22,22),y:G.py+rr(9,15),z:G.pz+rr(-22,22),
-   vx:2.5,vy:-17,vz:0,life:0.75,c:[0.65,0.82,1],rain:true});}
+   vx:2.5,vy:-13,vz:0,life:0.6,c:[0.65,0.82,1],rain:true});}
  /* survival */
  const drain=running&&moving?1.35:1;
  G.fome=clamp(G.fome-0.22*drain*dt,0,100);G.sede=clamp(G.sede-0.32*drain*dt,0,100);
@@ -1400,7 +1414,7 @@ function drawEntities(){
  for(const p of palms){
   if(p.state===1){const t=clamp(p.fallT/1.15,0,1),ang=t*t*1.48;palmGeometry(b,p,ang);}
   else if(p.state===2){b.push();b.tr(p.x,p.h,p.z);b.mat(TILE.bark,0.05,0,0.9);
-   b.cyl(0,0,0,0.26,0.3,0.55,C.trunk,7);
+   b.cyl(0,0,0,0.3,0.25,0.55,C.trunk,9);
    if(p.regrow<40){const s=1-p.regrow/40;b.push();b.scl(s,s,s);b.tr(0,0.4,0);
     b.cyl(0,0,0,0.12,0.09,1.6,C.trunk,6);b.mat(TILE.leaf,0.14,0,1,true);
     for(let i=0;i<6;i++){b.push();b.tr(0,1.65,0);b.rotY(i/6*TAU);b.rotZ(-0.7);
@@ -1468,8 +1482,8 @@ function drawEntities(){
  const t=objectiveTarget();
  if(t&&G.playing){b.reset();b.mat(TILE.plain,0,0.6,0.3);b.push();b.tr(t[0],t[1],t[2]);
   b.cyl(0,0,0,0.3,0.5,26,[1,0.85,0.3],10);b.pop();
-  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-  gl.depthMask(false);flushDyn(0.35,0.6);gl.depthMask(true);gl.disable(gl.BLEND);}
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
+  gl.depthMask(false);flushDyn(0.16,0.6);gl.depthMask(true);gl.disable(gl.BLEND);}
  /* feixe translúcido extra + partículas */
  drawPoints();}
 const ptPos=new Float32Array(600*3),ptCol=new Float32Array(600*3);
@@ -1488,10 +1502,16 @@ function flushPoints(n,alpha,size){if(!n)return;
   gl.disableVertexAttribArray(A[k]);
  gl.drawArrays(gl.POINTS,0,n);gl.depthMask(true);gl.disable(gl.BLEND);}
 function drawPoints(){let n=0;
- for(const p of particles){if(n>=600)break;
+ for(const p of particles){if(p.rain)continue;if(n>=600)break;
   ptPos[n*3]=p.x;ptPos[n*3+1]=p.y;ptPos[n*3+2]=p.z;
   ptCol[n*3]=p.c[0];ptCol[n*3+1]=p.c[1];ptCol[n*3+2]=p.c[2];n++;}
  flushPoints(n,0.92,Math.max(4,canvas.height*0.009));
+ /* chuva: gotas pequenas e translúcidas (antes viravam riscos longos) */
+ n=0;
+ for(const p of particles){if(!p.rain)continue;if(n>=600)break;
+  ptPos[n*3]=p.x;ptPos[n*3+1]=p.y;ptPos[n*3+2]=p.z;
+  ptCol[n*3]=p.c[0];ptCol[n*3+1]=p.c[1];ptCol[n*3+2]=p.c[2];n++;}
+ flushPoints(n,0.38,Math.max(2.5,canvas.height*0.005));
  /* estrelas cintilando, somem com o amanhecer/nuvem */
  if(nightF>0.05&&G.weather===0){n=0;
   const total=[70,100,140][effLevel()];
@@ -1503,7 +1523,7 @@ function drawPoints(){let n=0;
 
 /* ---------- céu, minimapa, loop ---------- */
 function skyColors(){const t=G.dayT;
- const day=[0.45,0.76,0.96],sunset=[0.98,0.55,0.32],night=[0.04,0.09,0.2];
+ const day=[0.45,0.76,0.96],sunset=[0.98,0.55,0.32],night=[0.07,0.13,0.28];
  let c;
  if(t<0.22)c=night;else if(t<0.32)c=night.map((v,i)=>lerp(v,sunset[i],(t-0.22)/0.1));
  else if(t<0.42)c=sunset.map((v,i)=>lerp(v,day[i],(t-0.32)/0.1));
@@ -1524,15 +1544,15 @@ function skyColors(){const t=G.dayT;
  sunI=clamp(Math.sin(ang)*1.6+0.25,0.12,1);
  if(G.weather===1)sunI*=0.65;if(G.weather===2)sunI*=0.4;
  if(G.flash>0)sunI=1.2;
- const daySun=[1.06,0.99,0.88],setSun=[1.18,0.6,0.36],moonSun=[0.45,0.55,0.82];
+ const daySun=[1.06,0.99,0.88],setSun=[1.18,0.6,0.36],moonSun=[0.58,0.68,0.98];
  sunCol=daySun.map((v,i)=>lerp(v,setSun[i],sunsetF));
  sunCol=sunCol.map((v,i)=>lerp(v,moonSun[i],nightF));
- sunCol=sunCol.map(v=>v*(0.35+0.65*sunI));
+ sunCol=sunCol.map(v=>v*(0.35+0.65*sunI+nightF*0.5)); /* luar forte o bastante pra enxergar */
  hemiSky=horizonCol.map(v=>clamp(v*0.92+0.06,0,1));
- hemiGround=[0.52,0.48,0.34].map((v,i)=>lerp(v,[0.08,0.1,0.16][i],nightF));
+ hemiGround=[0.52,0.48,0.34].map((v,i)=>lerp(v,[0.17,0.2,0.3][i],nightF));
  if(G.weather>=1){hemiSky=hemiSky.map(v=>v*0.8+0.08);
   hemiGround=hemiGround.map(v=>v*0.8+0.04);}
- ambient=lerp(0.58,0.7,nightF);
+ ambient=lerp(0.58,0.92,nightF);
  shadowAlpha=clamp(Math.sin(ang),0,1)*0.36*(1-nightF*0.75)*
   (G.weather===2?0.3:G.weather===1?0.55:1);
  const mang=(t-0.75)*TAU;
@@ -1572,16 +1592,22 @@ function drawSky(){gl.disable(gl.DEPTH_TEST);gl.depthMask(false);
   let fx=moonPos[0]-G.camX,fy=moonPos[1]-G.camY,fz=moonPos[2]-G.camZ;
   const fl=Math.hypot(fx,fy,fz)||1;fx/=fl;fy/=fl;fz/=fl;
   let rx=-fz,rz=fx;const rl=Math.hypot(rx,rz)||1;rx/=rl;rz/=rl;
-  const ux=fy*rz-fz*0,uy=fz*rx-fx*rz,uz=fx*0-fy*rx,R=30;
+  const ux=fy*rz-fz*0,uy=fz*rx-fx*rz,uz=fx*0-fy*rx,R=21;
   const corner=(sr,su)=>[moonPos[0]+rx*R*sr+ux*R*su,
    moonPos[1]+uy*R*su,moonPos[2]+rz*R*sr+uz*R*su];
   b.reset();b.mat(TILE.blob,0,1,1,true);
   b.quad(corner(-1,-1),corner(1,-1),corner(1,1),corner(-1,1),
    [0.72,0.8,1],[fx,fy,fz]);
-  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-  flushDyn(0.34*nightF,0.7,{noFog:1});gl.disable(gl.BLEND);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE); /* halo aditivo, sem borda */
+  flushDyn(0.30*nightF,0.7,{noFog:1});gl.disable(gl.BLEND);
   b.reset();b.mat(TILE.plain,0.2,0,0.05);
-  b.sphere(moonPos[0],moonPos[1],moonPos[2],11,[0.92,0.95,1]);
+  const MR=8.5;
+  b.sphere(moonPos[0],moonPos[1],moonPos[2],MR,[0.93,0.96,1],1,20,28);
+  /* crateras sutis na face virada pra câmera */
+  for(const[ca,cb,cr]of[[-2.6,1.8,1.5],[2.2,-1.4,1.9],[0.6,3.4,1.1],[-1.2,-3.2,1.25]]){
+   const depth=Math.sqrt(Math.max(MR*MR-ca*ca-cb*cb,1))-0.55;
+   b.sphere(moonPos[0]+rx*ca+ux*cb-fx*depth,moonPos[1]+uy*cb-fy*depth,
+    moonPos[2]+rz*ca+uz*cb-fz*depth,cr,[0.82,0.86,0.95],1,10,14);}
   flushDyn(1,0.85,{noFog:1});}
  gl.depthMask(true);gl.enable(gl.DEPTH_TEST);}
 function frame(now){requestAnimationFrame(frame);
