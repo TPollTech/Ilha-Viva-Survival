@@ -32,6 +32,23 @@ criou a sala — se essa pessoa sair, a sessão termina. No Android o jogo
 continua solo por enquanto (a tela Multiplayer de lá explica e aponta
 pra versão web).
 
+## v1.9.4 — câmera em 3ª pessoa refeita (só web)
+
+- A câmera virou uma **esfera com colisão de verdade**: ela para antes de
+  encostar em parede, teto, chão, estalactite, cristal e tora da caverna —
+  nada sobrepõe a tela ao entrar, virar no túnel ou encostar no canto da
+  câmara
+- Se o ângulo pedido encurrala a câmera, ela **gira sozinha pro lado livre**
+  em vez de enfiar na personagem; de muito perto, a personagem desvanece
+- Distância automática mais curta no túnel (5,4m) e na câmara (7m), pitch
+  contido na caverna (dá pra olhar pra cima sem bater no teto), FOV um pouco
+  mais aberto lá dentro e zoom por pinça até 3,5m
+- Mundo aberto: colisão com morro e tronco de palmeira, nunca debaixo da terra
+- Junto vai o escavar/minerar melhorado: anel de mira no ponto exato, parede
+  de buraco com estratos de terra, pá de madeira, pedra angular com rachadura
+  e flash ao bater, ferro bruto + fornalha pra fundir, bloco de pedra
+  colocável e avisos flutuantes do que pegou
+
 ## Como jogar
 
 - **Joystick esquerdo** — mover (relativo à câmera); empurre até o fim para **correr**

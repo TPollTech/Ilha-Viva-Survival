@@ -133,8 +133,12 @@ sem quebrar a estabilidade.
   buraco na grama com borda de pedra, rampa com degraus descendo ~7m,
   toras+tochas na boca do túnel, câmara enterrada com ilha normal por
   cima; gruta da ilha 2 idem (~5m)
-- [ ] Construir blocos/paredes com pedra e terra (tipo Minecraft)
-- [ ] Fornalha pra fundir ferro e fazer ferramentas melhores
+- [x] **Câmera 3ª pessoa refeita** (v1.9.4, só web): esfera de colisão
+      com SDF da caverna (tubo/cúpula/estalactites/toras), assistência
+      de ângulo no túnel/canto, fade da personagem de perto, distância
+      automática no túnel/câmara, pitch contido e zoom até 3,5m
+- [x] Construir blocos/paredes com pedra e terra (v1.9.4: bloco de pedra)
+- [x] Fornalha pra fundir ferro bruto e fazer ferramentas melhores (v1.9.4)
 - [ ] Multiplayer também no Android
 - [ ] Teste automático de fumaça antes de publicar
 - [ ] Publicar na Play Store (precisa conta de desenvolvedor)
