@@ -129,6 +129,10 @@ sem quebrar a estabilidade.
   irregular com musgo/cipós, túnel orgânico de anéis deslocados, câmara
   em cúpula, terreno escavado por baixo + morro de cobertura — sem caixa
   quadrada, sem esferas decorativas, sem terreno fatiando o interior
+- [x] **Caverna subterrânea** (v1.9.3, só web): sem penhasco/morro —
+  buraco na grama com borda de pedra, rampa com degraus descendo ~7m,
+  toras+tochas na boca do túnel, câmara enterrada com ilha normal por
+  cima; gruta da ilha 2 idem (~5m)
 - [ ] Construir blocos/paredes com pedra e terra (tipo Minecraft)
 - [ ] Fornalha pra fundir ferro e fazer ferramentas melhores
 - [ ] Multiplayer também no Android

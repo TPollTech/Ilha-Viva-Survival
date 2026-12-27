@@ -163,7 +163,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     </div>
     <p style="margin:4px 0 0;opacity:.92">Na versão Android tem cabana, rede, tocha e sons — e as <b>atualizações chegam dentro do jogo</b>.</p>
     <p class="cred hidden" id="iosHint">📲 No iPhone/iPad: toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b> pra instalar.</p>
-    <p class="cred">v1.9.2 • Um jogo de TPoll • <a href="https://github.com/TPollTech/Ilha-Viva-Survival" target="_blank" rel="noopener" style="color:#9adcff">projeto no GitHub</a></p>
+    <p class="cred">v1.9.3 • Um jogo de TPoll • <a href="https://github.com/TPollTech/Ilha-Viva-Survival" target="_blank" rel="noopener" style="color:#9adcff">projeto no GitHub</a></p>
   </div>
 </div>
 
@@ -202,7 +202,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
       <div>🦈 Cuidado com tubarão e tempestade. Cuide de vida, fome e sede!</div>
       <div>💧 A <b>lagoa</b> da primeira ilha tem água doce: aperte BEBER perto dela</div>
       <div>🗺️ Explore: mirante, gruta com cristal e destroços de barco nas ilhas</div>
-      <div>🕳️ <b>Caverna Cristal</b> na encosta norte da primeira ilha (marcada 🕳 no minimapa): entra andando, tem cristal e ferro lá dentro — leva uma tocha!</div>
+      <div>🕳️ <b>Caverna Cristal</b> subterrânea no norte da primeira ilha (marcada 🕳 no minimapa): segue o caminho de terra e desce os degraus do buraco — tem cristal e ferro lá embaixo, leva uma tocha!</div>
       <div>🧰 <b>Botão de ferramenta / tecla T</b> troca: ✋ Ação, ⛏ Escavar (cava a terra de verdade!), 🪨 Minerar (precisa de picareta) e 🧱 Aterrar (usa terra pra levantar o chão)</div>
       <div>🔨 <b>Construir / tecla C</b> — picareta de pedra (2 🪵 + 3 🪨), picareta de ferro (2 🔩 + 2 🪵) e tocha (1 🪵). Escavar rende terra e às vezes pedra</div>
       <div>📷 <b>Câmera:</b> pinça ou rodinha do mouse aproxima/afasta; em Configurações dá pra mudar sensibilidade, inverter o Y e jogar a câmera pro ombro direito</div>
@@ -224,7 +224,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     <button class="bigBtn blue" id="btnCfgShoulder">📷 Câmera: Centro</button>
     <button class="bigBtn blue" id="btnCfgPerfil">👤 Perfil</button>
     <button class="bigBtn" id="btnCfgVoltar">← Voltar</button>
-    <p class="cred">v1.9.2 • Um jogo de TPoll</p>
+    <p class="cred">v1.9.3 • Um jogo de TPoll</p>
   </div>
 </div>
 
@@ -390,6 +390,16 @@ void main(){
  vec3 viewDir=normalize(uCam-vWorld);
  vec3 sunDir=normalize(uSun);
  if(uWater>0.5){ /* água: 2 camadas rolando do tile, espuma, brilho do sol */
+  /* recorte sobre as cavernas subterrâneas: o plano do oceano (y=0)
+     não pode fatiar túnel/câmara que descem abaixo dele */
+  vec2 rel1=vWorld.xz-vec2(-30.0,-34.0);
+  float cs1=dot(rel1,vec2(0.661,0.751)),cl1=dot(rel1,vec2(-0.751,0.661));
+  if((cs1>3.0&&cs1<30.0&&abs(cl1)<5.2)||
+     length(vec2(cs1-26.0,cl1))<12.0)discard;
+  vec2 rel2=vWorld.xz-vec2(43.0,-272.0);
+  float cs2=dot(rel2,vec2(-0.921,0.390)),cl2=dot(rel2,vec2(-0.390,-0.921));
+  if((cs2>2.0&&cs2<19.0&&abs(cl2)<4.6)||
+     length(vec2(cs2-16.0,cl2))<9.0)discard;
   vec4 s1=texAtlas(vUv+vec2(uTime*0.025,uTime*0.014),9.0);
   vec4 s2=texAtlas(vUv*1.7-vec2(uTime*0.021,-uTime*0.026),9.0);
   float spark=clamp((s1.r+s2.r)*0.5,0.0,1.0);
@@ -823,21 +833,29 @@ function editsLoad(arr){EDITS.clear();
    s = profundidade ao longo do túnel, lat = desvio lateral. O piso é
    função própria (desce suave da boca até a câmara) e a parede é um
    clamp na união corredor+câmara: não dá pra cair pra fora do mundo. */
+/* SUBTERRÂNEA (v1.9.3): nada de morro/penhasco por cima. A boca é um
+   buraco na grama com rampa/degraus descendo; o piso cai `drop` metros
+   em curva suave e túnel+câmara ficam inteiros abaixo da superfície
+   (grama e palmeiras por cima da câmara, como tem que ser). tubeS é
+   onde o teto de pedra começa (antes é trincheira aberta pro céu). */
 const CAVES=[
  {id:1,nome:"Caverna Cristal",ex:-30,ez:-34,dx:0.66,dz:0.75,
-  halfW:2.7,chamberS:24,chamberR:9.5,slope:0.085,ceil:3.7,chamberCeil:5.6},
+  halfW:2.7,chamberS:26,chamberR:9.5,drop:7.2,tubeS:6.0,ceil:3.7,chamberCeil:5.6},
  {id:2,nome:"Gruta dos cristais",ex:43,ez:-272,dx:-0.92,dz:0.39,
-  halfW:2.3,chamberS:13,chamberR:6.5,slope:0.07,ceil:3.3,chamberCeil:4.4}];
+  halfW:2.3,chamberS:16,chamberR:6.5,drop:5.2,tubeS:4.2,ceil:3.3,chamberCeil:4.4}];
 for(const c of CAVES){const l=Math.hypot(c.dx,c.dz);c.dx/=l;c.dz/=l;
  c.lx=-c.dz;c.lz=c.dx; /* vetor lateral */
- c.floorY=baseGroundH(c.ex,c.ez)-0.2;
+ c.floorY=baseGroundH(c.ex,c.ez)-0.05;
  c.cx=c.ex+c.dx*c.chamberS;c.cz=c.ez+c.dz*c.chamberS;}
 function caveLocal(c,x,z){const px=x-c.ex,pz=z-c.ez;
  return{s:px*c.dx+pz*c.dz,lat:px*c.lx+pz*c.lz};}
 function cavePoint(c,s,lat){return{x:c.ex+c.dx*s+c.lx*lat,
  z:c.ez+c.dz*s+c.lz*lat};}
+function caveFloorY(c,s){ /* descida suave: rampa no começo, plano na câmara */
+ const t=clamp(s/(c.chamberS*0.72),0,1),e=t*t*(3-2*t);
+ return c.floorY-c.drop*e;}
 function caveFloorAt(c,x,z){const{s}=caveLocal(c,x,z);
- return c.floorY-c.slope*Math.min(Math.max(s,0),c.chamberS);}
+ return caveFloorY(c,s);}
 function caveCeilAt(c,x,z){const{s,lat}=caveLocal(c,x,z);
  const inChamber=Math.hypot(s-c.chamberS,lat)<c.chamberR;
  return caveFloorAt(c,x,z)+(inChamber?c.chamberCeil:c.ceil);}
@@ -860,29 +878,38 @@ function caveClamp(c,x,z){let{s,lat}=caveLocal(c,x,z);
 /* entrar é andando pela boca: cruza s>0,8 dentro da largura do túnel
    e perto do chão da boca (não andando por cima do morro) */
 function caveEnterCheck(c,x,z,py){const{s,lat}=caveLocal(c,x,z);
- return s>0.8&&s<4.5&&Math.abs(lat)<c.halfW&&py<c.floorY+2.6;}
+ /* entra descendo a rampa (ou caindo na boca vindo de lado); andando
+    por cima do túnel/câmara já enterrados não entra (s além da boca) */
+ return s>0.05&&s<c.tubeS+1.5&&Math.abs(lat)<c.halfW&&py<c.floorY+2.6;}
 function caveExitCheck(c,x,z){const{s}=caveLocal(c,x,z);return s<-0.6;}
-/* escava o TERRENO visual por cima da caverna (v1.9.2): sem isso a
-   encosta fatiava o túnel/câmara por dentro. Só a malha do terreno
-   desce; groundH (jogabilidade) não muda e o morro de cobertura da
-   caverna repõe a silhueta da encosta por cima. */
+/* Escava o TERRENO visual sobre a caverna (v1.9.3 subterrânea):
+   trincheira da boca aberta de verdade; sobre túnel/câmara o terreno
+   desce numa bacia e a tampa de grama da malha da caverna (rente à
+   superfície, buildCaveMesh) cobre tudo — por cima é ilha normal,
+   por dentro o tubo de pedra esconde a tampa, e nenhuma face de
+   terreno fatia o interior. Só a malha muda; groundH não. */
 function caveCarveH(x,z,h){
  for(const c of CAVES){
   const{s,lat}=caveLocal(c,x,z);
-  if(s<-6||s>c.chamberS+c.chamberR+6||Math.abs(lat)>c.chamberR+6)continue;
-  const dCorr=Math.max(Math.abs(lat)-(c.halfW+1.0),-2.2-s,s-c.chamberS);
-  const dCham=Math.hypot(s-c.chamberS,lat)-(c.chamberR+1.0);
-  const d=Math.min(dCorr,dCham);
-  if(d>=3.2)continue;
-  const t0=clamp(d/3.2,0,1),t=t0*t0*(3-2*t0);
-  const target=caveFloorAt(c,x,z)-0.75;
-  h=Math.min(h,lerp(target,h,t));}
+  const ss=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};
+  let blend=0,desired=caveFloorY(c,s)-0.75;
+  if(s>-2.5&&s<c.chamberS+3&&Math.abs(lat)<c.halfW+8.5)
+   blend=Math.max(blend,ss(-2.5,-0.8,s)
+     *(1-ss(c.halfW+1.0,c.halfW+7.6,Math.abs(lat))));
+  const dc=Math.hypot(s-c.chamberS,lat);
+  if(dc<c.chamberR+8.5){const b2=1-ss(c.chamberR+1.5,c.chamberR+7.8,dc);
+   if(b2>blend){blend=b2;desired=caveFloorY(c,c.chamberS)-0.75;}}
+  if(blend>0)h=lerp(h,Math.min(h,desired),blend);}
  return h;}
 /* ponto sobre o túnel/câmara (decoração não nasce dentro da caverna) */
-function overCave(x,z,margin){
+function nearCaveEntrance(x,z){ /* boca + caminho: nada nasce aqui */
  for(const c of CAVES){const{s,lat}=caveLocal(c,x,z);
-  if(s>-4-margin&&s<c.chamberS&&Math.abs(lat)<c.halfW+2.2+margin)return true;
-  if(Math.hypot(s-c.chamberS,lat)<c.chamberR+2.2+margin)return true;}
+  if(s>-17&&s<c.tubeS+3&&Math.abs(lat)<6.2)return true;}
+ return false;}
+function overCave(x,z,margin){ /* só a trincheira da boca: por cima do
+   túnel/câmara enterrados a ilha é normal (grama, palmeira, pedra) */
+ for(const c of CAVES){const{s,lat}=caveLocal(c,x,z);
+  if(s>-2.5-margin&&s<c.tubeS+2.5&&Math.abs(lat)<c.halfW+1.8+margin)return true;}
  return false;}
 /* ---- save antigo (mundo menor) no mundo novo: remapeia a posição
    pela ilha mais próxima, escalando o desvio pelo raio novo; se cair
@@ -1016,6 +1043,7 @@ function buildDecor(){const items=[];
    /* não nasce dentro da lagoa nem em cima dos pontos de interesse */
    if(Math.hypot(x-POIS.lagoa.x,z-POIS.lagoa.z)<POIS.lagoa.r+1)continue;
    if(overCave(x,z,1.5))continue;
+   if((kind==="rock"||kind==="pebble")&&nearCaveEntrance(x,z))continue;
    items.push({kind,x,z,h,rot:rr(0,TAU),s:rr(0.7,1.6),v:rnd(),island:I,ii});placed++;}};
  place("grass",2100,0.7,6.4,0.05,0.62);
  place("flower",260,0.8,5.0,0.08,0.55);
@@ -1060,6 +1088,7 @@ function scatterPalms(){palms.length=0;seed=987654;
    if(Math.hypot(x-POIS.lagoa.x,z-POIS.lagoa.z)<POIS.lagoa.r+2)continue;
    if(Math.hypot(x-POIS.mirante.x,z-POIS.mirante.z)<4)continue;
    if(overCave(x,z,2.5))continue;
+   if(nearCaveEntrance(x,z))continue;
    if(Math.hypot(x-POIS.destrocos.x,z-POIS.destrocos.z)<6)continue;
    if(Math.hypot(x-SIGNAL0.x,z-SIGNAL0.z)<5)continue;
    if(Math.hypot(x-SPAWN.x,z-SPAWN.z)<5)continue;
@@ -1185,20 +1214,13 @@ function rebuildStatic(){
  for(const m of caveMeshes){disposeMesh(m);disposeMesh(m.glow);}
  terrainMeshes=buildTerrain();decorMeshes=buildDecor();rebuildPalms();
  caveMeshes.length=0;for(const c of CAVES)caveMeshes.push(buildCaveMesh(c));}
-/* Caverna v1.9.2 (REDO): formação natural de pedra, não túnel quadrado.
-   - Boca escavada num penhasco irregular (anéis deslocados por ruído,
-     estratos, musgo, cipós, entulho angular) que nasce do morro.
-   - Túnel orgânico: tubo de anéis com raio/centro variando por ruído,
-     piso irregular com caminho, teto sem planos chapados.
-   - Câmara em cúpula deslocada com lago, colunas, estalactites
-     afuniladas e cristais facetados brilhando.
-   - O terreno é escavado por baixo (caveCarveH) e coberto por um
-     morro de pedra/grama que acompanha a encosta: nada de caixa
-     saindo do morro, nada de terreno fatiando o interior, sem esferas
-     decorativas. Malha estática + brilho aditivo separado. */
+/* Caverna SUBTERRÂNEA v1.9.3: buraco na grama, rampa com degraus
+   descendo, túnel orgânico de anéis deslocados e câmara em cúpula
+   com lago/colunas/estalactites/cristais — tudo abaixo da superfície,
+   ilha normal por cima. Malha estática + brilho aditivo separado. */
 function buildCaveMesh(c){
  const b=new Builder(),g=new Builder();
- const fy=sv=>c.floorY-c.slope*Math.min(Math.max(sv,0),c.chamberS);
+ const fy=sv=>caveFloorY(c,sv);
  const P=(sv,lat,y)=>{const q=cavePoint(c,sv,lat);return[q.x,y,q.z];};
  const lvl=effLevel();
  const clamp01=v=>clamp(v,0,1);
@@ -1213,9 +1235,9 @@ function buildCaveMesh(c){
     Nunca preto: a base já é clara e o shader tem piso de luz. */
  const rockCol=(y,seedKey,moss)=>{
   const band=Math.pow(0.5+0.5*Math.sin(y*2.1+fbm(seedKey*0.35,y*0.4,c.id*13)*3.6),1.6);
-  let col=mixc([0.34,0.33,0.39],[0.66,0.61,0.58],band);
+  let col=mixc([0.30,0.29,0.35],[0.72,0.66,0.60],band);
   col=mixc(col,[0.52,0.47,0.42],fbm(seedKey*0.8+40,y*0.7,c.id*17)*0.45);
-  const v=0.80+fbm(seedKey*1.7,y*1.3,c.id*19)*0.38;
+  const v=0.72+fbm(seedKey*1.7,y*1.3,c.id*19)*0.52;
   col=col.map(q=>clamp(q*v,0,1));
   if(moss>0)col=mixc(col,[0.24,0.52,0.26],clamp01(moss));
   return col;};
@@ -1261,104 +1283,203 @@ function buildCaveMesh(c){
    const col=colFix?colFix.map(q=>clamp(q*(0.85+phash(i,j,seed)*0.3),0,1)):rockCol(pts[i][j][1],seed+i*3+j,0);
    triFlat(pts[i][j],pts[i][j+1],pts[i+1][j+1],col);
    triFlat(pts[i][j],pts[i+1][j+1],pts[i+1][j],col);}};
- /* ---------- morro de cobertura: acompanha a encosta por cima do
-    túnel/câmara (o terreno embaixo é escavado por caveCarveH) ------ */
- const coverRows=[];
- {const sMax=c.chamberS+c.chamberR+4,latMax=c.halfW+8;
-  const NS=[20,26,32][lvl],NL=[13,17,21][lvl];
-  for(let i=0;i<=NS;i++){const sv=lerp(2.0,sMax,i/NS),row=[];
-   for(let j=0;j<=NL;j++){const lat=lerp(-latMax,latMax,j/NL);
-    const q=cavePoint(c,sv,lat),terr=baseGroundH(q.x,q.z);
-    const ceilY=(sv>c.chamberS-2?fy(c.chamberS)+c.chamberCeil:fy(sv)+c.ceil);
-    let prof=sm(1,0.45,Math.abs(lat)/latMax)*sm(sMax,sMax-7,sv);
-    /* entalhe na boca: o morro não tampa a entrada */
-    prof*=sm(2.0,4.2,sv+(Math.abs(lat)-c.halfW)*0.55);
-    const top=Math.max(terr+0.10,ceilY+1.15)+(fbm(sv*0.4,lat*0.4,c.id*23)-0.35)*1.3;
-    let y=lerp(terr+0.09,top,prof);
-    /* nunca fatiar o túnel: sobre o corredor o morro fica acima do teto */
-    if(Math.abs(lat)<c.halfW+2.4&&sv>-0.5&&sv<c.chamberS+c.chamberR)
-     y=Math.max(y,Math.min(top,ceilY+0.95));
-    let col=terrainColor(q.x,terr,q.z);
-    const rockiness=clamp01(prof*0.85+sm(3.4,5.2,terr)*0.5
-      -sm(0.4,1.6,Math.abs(lat)-c.halfW)*0.25);
-    col=mixc(col,rockCol(y,sv*1.3+lat,c.id?0.12:0),rockiness*0.62);
-    if(prof>0.15&&fbm(sv*0.9,lat*0.9,c.id*29)>0.62)
-     col=mixc(col,[0.26,0.55,0.28],0.35*prof); /* musgo/grama no morro */
-    row.push({p:[q.x,y,q.z],c:col});}
-   coverRows.push(row);}
-  b.mat(TILE.rock,0.06,0,0.5);grid(coverRows,true,[10,16]);}
- /* ---------- penhasco da boca: anéis irregulares do arco pra fora,
-    assentando no terreno (sem arco de bolas, sem caixa) ------------ */
- {const SEG=[16,20,24][lvl],RINGS=5,rows=[];
-  for(let k=0;k<=RINGS;k++){const t=k/RINGS,row=[];
-   const svBase=lerp(-1.2,-4.2,t*t*0.7+t*0.3);
-   const W=lerp(c.halfW+0.25,c.halfW+3.1,Math.pow(t,0.8));
-   const H=lerp(c.ceil+0.35,c.ceil+1.55,Math.pow(t,0.85));
-   for(let j=0;j<=SEG;j++){const a=lerp(-0.22,1.22,j/SEG)*Math.PI;
-    const ca=Math.cos(a),sa=Math.sin(a);
-    const nz=fbm(a*2.2+k*0.7,c.id*3.1,c.id*37);
-    const rad=1+(nz-0.5)*0.72*(0.35+t);
-    let lat=ca*W*rad;
-    let y=c.floorY-0.55+Math.pow(Math.max(sa,0),0.82)*(H+0.55)*rad
-      +(sa<0?sa*1.6:0);
-    const q=cavePoint(c,svBase-Math.max(sa,0)*(1-t)*1.1+(nz-0.5)*2.1,lat);
-    const terr=baseGroundH(q.x,q.z);
-    /* as pontas do penhasco mergulham no terreno, sem borda flutuando */
-    const merge=sm(0.55,1,t)*sm(0.35,0.05,Math.abs(sa));
-    y=lerp(y,terr-0.45,merge);
-    if(k===RINGS)y=Math.min(y,terr+0.35+Math.max(sa,0)*2.2);
-    const moss=clamp01((fbm(a*3.1,k*0.8,c.id*41)-0.44)*1.9)*t
-      *(sa>0.25?1:0.4);
-    let col=rockCol(y,a*9+k*2.3,c.id?moss:0);
-    col=mixc(col,[0.16,0.16,0.22],(1-t)*0.42); /* sombra na garganta */
+ /* grade com sombreamento facetado: cada quad é uma face de pedra,
+    sem o degradê liso que fazia o morro parecer uma tenda cinza */
+ const gridFlat=(rows,skip,flip)=>{for(let i=0;i<rows.length-1;i++)
+  for(let j=0;j<rows[0].length-1;j++){
+   if(skip&&skip(i,j))continue;
+   const a=rows[i][j],bb=rows[i][j+1],d=rows[i+1][j+1],e=rows[i+1][j];
+   if(flip){triFlat(a.p,d.p,bb.p,bb.c);triFlat(a.p,e.p,d.p,e.c);}
+   else{triFlat(a.p,bb.p,d.p,bb.c);triFlat(a.p,d.p,e.p,e.c);}}};
+ /* ---------- boca SUBTERRÂNEA v1.9.3 --------------------------
+    O usuário: "podia ser subterrâneo". Sem penhasco, sem morro:
+    buraco na grama com borda de pedra, trincheira de terra/pedra
+    descendo em rampa com degraus, toras de sustentação com tocha
+    onde o teto de pedra começa, e o escuro lá embaixo. Por cima do
+    túnel/câmara a ilha segue normal. */
+ const k=c.halfW/2.7; /* escala (gruta da ilha 2 é menor) */
+ const ang=Math.atan2(c.dx,c.dz);
+ /* paredes da trincheira: terra escura em cima, pedra embaixo,
+    facetadas, do piso da rampa até passar da grama da borda */
+ for(const sd of[-1,1]){
+  const NS=[16,20,24][lvl],NY=6,rows=[];
+  for(let i=0;i<=NS;i++){const sv=lerp(-2.6,c.tubeS+3.2,i/NS),row=[];
+   const qTop=cavePoint(c,sv,sd*(c.halfW+1.15));
+   const topY=baseGroundH(qTop.x,qTop.z)+0.28;
+   const botY=fy(Math.max(sv,0))-0.7;
+   for(let j=0;j<=NY;j++){const t=j/NY;
+    const lat=sd*(c.halfW+0.62-t*0.10
+      +(fbm(sv*0.7,t*2.2+sd*9,c.id*101)-0.5)*0.34);
+    const y=lerp(botY,topY,Math.pow(t,0.92));
+    let col;
+    if(t>0.86)col=mixc([0.34,0.26,0.16],[0.30,0.62,0.28],
+      (t-0.86)/0.14*(0.4+fbm(sv*1.3,sd*4,c.id*103)*0.6));
+    else if(t>0.62)col=mixc([0.42,0.32,0.20],[0.30,0.22,0.14],
+      fbm(sv*0.9,y*0.8,c.id*107));
+    else{col=rockCol(y,sv*1.5+sd*7,0);
+     const dk=lerp(1.0,0.55,sm(0,c.tubeS+3,sv));
+     col=col.map(q=>q*dk);}
+    row.push({p:P(sv,lat,y),c:col});}
+   rows.push(row);}
+  b.mat(TILE.dirt,0.05,0,0.7);gridFlat(rows,null,sd<0);}
+ /* degraus de pedra descendo a rampa */
+ b.mat(TILE.wood,0.06,0,0.8);
+ for(let sv=0.7;sv<c.tubeS+2.6;sv+=1.05){
+  const q=cavePoint(c,sv,0);
+  b.push();b.tr(q.x,fy(sv)-0.08,q.z);b.rotY(ang);
+  const tone=0.42+phash(Math.round(sv*10),3,c.id)*0.14;
+  b.box(0,0,0,c.halfW*1.38,0.22,0.92,[tone*1.25,tone*0.92,tone*0.62]);
+  b.pop();}
+ /* toras de sustentação + tochas onde o teto começa (e outra dupla
+    mais fundo): leitura de "entrada de mina/caverna" sem placa */
+ const supports=(sv)=>{
+  const q=cavePoint(c,sv,0);
+  const head=Math.min(c.ceil-0.25,
+    baseGroundH(q.x,q.z)-fy(sv)-0.15);
+  if(head<1.9)return;
+  b.push();b.tr(q.x,fy(sv),q.z);b.rotY(ang);
+  b.mat(TILE.bark,0.06,0,0.8);
+  for(const sd of[-1,1]){
+   b.box(sd*(c.halfW-0.22),head/2,0,0.30,head,0.30,[0.46,0.33,0.20]);
+   b.push();b.tr(sd*(c.halfW-0.22),head-0.55,0);b.rotZ(sd*0.7);
+   b.box(0,0.42,0,0.18,0.95,0.18,[0.50,0.36,0.22]);b.pop();
+   /* tocha acesa no poste, virada pra rampa */
+   b.mat(TILE.bark,0.06,0,1);
+   b.cyl(sd*(c.halfW-0.55),head-1.15,-0.1,0.05,0.04,0.55,C.trunk,6);
+   b.mat(TILE.plain,0,0.95,0.5);
+   b.cone(sd*(c.halfW-0.55),head-0.62,-0.1,0.11,0.30,[1,0.50,0.13],7);
+   b.cone(sd*(c.halfW-0.55),head-0.58,-0.1,0.05,0.17,[1,0.85,0.42],7);
+   b.mat(TILE.bark,0.06,0,0.8);}
+  b.box(0,head+0.08,0,c.halfW*2+0.5,0.32,0.36,[0.52,0.38,0.24]);
+  b.pop();};
+ supports(c.tubeS-0.4);supports(c.tubeS+3.4);
+ /* portal de terra/pedra: parede com arco onde o teto começa.
+    Esconde a face do terreno que fecha por cima do túnel e lê como
+    boca de caverna na terra, com grama por cima. Duas faces. */
+ {const sP=c.tubeS+0.7,fyP=fy(sP);
+  for(const[ds,flip]of[[0,false],[0.38,true]]){
+   const NL4=30,NY4=13,rows=[];
+   for(let i=0;i<=NL4;i++){const lat=lerp(-6.6,6.6,i/NL4)*k,row=[];
+    const qT=cavePoint(c,sP+ds,lat);
+    const topY=baseGroundH(qT.x,qT.z)+0.42
+      +(fbm(lat*0.8,c.id*3,c.id*109)-0.5)*0.35;
+    for(let j=0;j<=NY4;j++){const t=j/NY4;
+     const y=lerp(fyP-0.65,topY,t);
+     const sv=sP+ds+(fbm(lat*0.6,y*0.6,c.id*113)-0.5)*0.30;
+     let col;
+     if(t>0.90)col=mixc([0.36,0.27,0.16],[0.30,0.62,0.28],
+       (t-0.90)/0.10*(0.35+fbm(lat*1.2,c.id,c.id*127)*0.65));
+     else if(t>0.68)col=mixc([0.44,0.33,0.21],[0.31,0.23,0.15],
+       fbm(lat*0.8,y*0.7,c.id*131));
+     else{col=rockCol(y,lat*1.7+ds*5,0);
+      col=col.map(q=>q*(0.55+0.45*t));}
+     row.push({p:P(sv,lat,y),c:col,lat,y});}
+    rows.push(row);}
+   b.mat(TILE.dirt,0.05,0,0.7);
+   gridFlat(rows,(i,j)=>{const a=rows[i][j],d=rows[i+1][j+1];
+    const latC=(a.lat+d.lat)/2,yC=(a.y+d.y)/2;
+    const ex=latC/(c.halfW+0.18),ey=(yC-(fyP+1.30))/(c.ceil-1.75);
+    return ex*ex+ey*ey<1;},flip);}}
+ /* cristais pequenos brilhando na parede da descida: pista do tesouro */
+ b.mat(TILE.crystal,0.9,0.8,1.4);
+ for(let i=0;i<5;i++){const sv=c.tubeS-1.6+i*1.15,sd=i%2?1:-1;
+  const q=cavePoint(c,sv,sd*(c.halfW-0.15));
+  b.cone(q.x,fy(sv)+0.55+phash(i,7,c.id)*0.7,q.z,
+   0.13+phash(i,9,c.id)*0.08,0.5+phash(i,11,c.id)*0.4,
+   i%3===2?[0.72,0.5,1]:[0.45,0.9,1],6);}
+ /* caminho de terra até a boca: faixa que segue o terreno e
+    desmancha nas bordas (cor mistura com a grama) */
+ {const rows=[],NS3=16,NL3=6;
+  for(let i=0;i<=NS3;i++){const sv=lerp(-15,-0.4,i/NS3),row=[];
+   const w=lerp(1.30,1.05,i/NS3)*k;
+   for(let j=0;j<=NL3;j++){const t=j/NL3*2-1,lat=t*w
+      +Math.sin(sv*0.22+c.id)*0.7*(1-Math.abs(t));
+    const q=cavePoint(c,sv,lat);
+    const y=baseGroundH(q.x,q.z)+0.07;
+    const edge=Math.pow(Math.abs(t),2.2);
+    let col=mixc([0.56,0.47,0.34],[0.30,0.68,0.30],Math.min(1,edge*1.6));
+    col=mixc(col,[0.50,0.42,0.30],fbm(sv*0.9,lat*0.9,c.id*53)*0.5*(1-edge));
     row.push({p:[q.x,y,q.z],c:col});}
    rows.push(row);}
-  b.mat(TILE.rock,0.07,0,0.55);grid(rows,true,[7,3]);}
- /* cipós pendurados do arco + entulho angular na entrada */
- b.mat(TILE.leaf,0.05,0.03,1,true);
- for(let i=0;i<7;i++){const lat=(phash(i,3,c.id)-0.5)*(c.halfW*1.5);
-  const top=c.floorY+c.ceil+0.35-Math.abs(lat)*0.22;
-  const len=0.9+phash(i,5,c.id)*1.5,rows=[];
-  for(let k=0;k<=3;k++){const t=k/3;
-   const sway=Math.sin(t*2.4+i)*0.14*t;
-   rows.push([{p:P(-1.15,lat-0.07+sway,top-len*t),
-     c:mixc([0.16,0.46,0.20],[0.34,0.72,0.30],t)},
-    {p:P(-1.15,lat+0.07+sway,top-len*t),
-     c:mixc([0.16,0.46,0.20],[0.34,0.72,0.30],t)}]);}
-  grid(rows,false,[1,2]);}
+  b.mat(TILE.dirt,0.04,0,0.8);grid(rows,true,[3,10]);}
+ /* borda do buraco: pedras angulares meio enterradas + tufos de
+    grama ao longo da trincheira e do caminho */
  b.mat(TILE.rock,0.08,0,0.7);
- for(let i=0;i<9;i++){const sd=i%2?1:-1;
-  const sv=-3.6+phash(i,7,c.id)*3.4,lat=sd*(c.halfW+0.7+phash(i,9,c.id)*2.2);
+ for(let i=0;i<14;i++){const sd=i%2?1:-1;
+  const sv=-2.2+phash(i,7,c.id)*(c.tubeS+3.4);
+  const lat=sd*(c.halfW+1.25+phash(i,9,c.id)*0.9);
   const q=cavePoint(c,sv,lat);
-  angularRock(q.x,baseGroundH(q.x,q.z)+0.12,q.z,
-   0.35+phash(i,11,c.id)*0.65,c.id*100+i*7,0.68);}
- /* pedras angulares cravadas no penhasco: quebra a silhueta lisa */
- b.mat(TILE.rock,0.08,0,0.7);
- for(let i=0;i<12;i++){const a=(i%2?lerp(0.02,0.30,phash(i,13,c.id)):lerp(0.70,0.98,phash(i,13,c.id)))*Math.PI;
-  const t=0.25+phash(i,15,c.id)*0.65;
-  const W2=lerp(c.halfW+0.25,c.halfW+3.1,Math.pow(t,0.8));
-  const H2=lerp(c.ceil+0.35,c.ceil+1.55,Math.pow(t,0.85));
-  const lat=Math.cos(a)*W2;
-  const y=c.floorY-0.55+Math.pow(Math.max(Math.sin(a),0),0.82)*(H2+0.55);
-  const q=cavePoint(c,lerp(-0.7,-4.6,t)-0.25,lat);
-  angularRock(q.x,y-0.35,q.z,0.26+phash(i,17,c.id)*0.38,c.id*900+i*37,0.62);}
- /* placa de madeira com cristalzinho: "é aqui" */
- {const ang=Math.atan2(c.dx,c.dz);
-  const pq=cavePoint(c,-3.6,c.halfW+1.9),py=baseGroundH(pq.x,pq.z);
-  b.push();b.tr(pq.x,py,pq.z);b.rotY(ang+Math.PI);
-  b.mat(TILE.bark,0.05,0,1);b.cyl(0,0,0,0.07,0.06,1.5,C.trunk,6);
-  b.mat(TILE.wood,0.08,0.04,0.8);b.box(0,1.35,0,1.15,0.62,0.09,C.wood);
-  b.mat(TILE.crystal,0.9,0.7,1.4);b.cone(0,1.18,0.10,0.16,0.42,C.crystal,6);
-  b.pop();}
+  angularRock(q.x,baseGroundH(q.x,q.z)+0.02,q.z,
+   (0.42+phash(i,11,c.id)*0.72)*k,c.id*100+i*7,0.62);}
+ for(let i=0;i<8;i++){const sd=i%2?1:-1;
+  const sv=-4-phash(i,13,c.id)*10,lat=sd*(3.4+phash(i,15,c.id)*2.4)*k;
+  const q=cavePoint(c,sv,lat);
+  angularRock(q.x,baseGroundH(q.x,q.z)+0.05,q.z,
+   (0.4+phash(i,17,c.id)*0.7)*k,c.id*140+i*11,0.66);}
+ b.mat(TILE.grass,0.04,0,1.4);
+ for(let i=0;i<22;i++){const sd=i%2?1:-1;
+  const sv=-3+phash(i,19,c.id)*(c.tubeS+5);
+  const lat=sd*(c.halfW+1.05+phash(i,21,c.id)*1.1);
+  const q=cavePoint(c,sv,lat);
+  b.cone(q.x,baseGroundH(q.x,q.z)-0.03,q.z,
+   0.20+phash(i,23,c.id)*0.18,0.42+phash(i,25,c.id)*0.4,
+   i%4?[0.24,0.62,0.28]:[0.38,0.78,0.32],5);}
+ /* raízes penduradas na borda da trincheira */
+ b.mat(TILE.bark,0.05,0,1);
+ for(let i=0;i<7;i++){const sd=i%2?1:-1;
+  const sv=0.5+phash(i,27,c.id)*(c.tubeS+0.5);
+  const lat=sd*(c.halfW+0.45);
+  const q=cavePoint(c,sv,lat),topY=baseGroundH(q.x,q.z)+0.15;
+  const len=0.7+phash(i,29,c.id)*1.1,rows=[];
+  for(let kk=0;kk<=3;kk++){const t=kk/3;
+   const sway=Math.sin(t*2.2+i*1.7)*0.12*t;
+   rows.push([{p:P(sv,lat-sd*0.10+sway,topY-len*t),
+     c:mixc([0.40,0.29,0.17],[0.55,0.42,0.26],t)},
+    {p:P(sv+0.14,lat-sd*0.10+sway,topY-len*t),
+     c:mixc([0.40,0.29,0.17],[0.55,0.42,0.26],t)}]);}
+  grid(rows,sd<0,[1,2]);}
+ /* tampa de grama sobre túnel/câmara: rente à superfície (sem
+    morro), com saia de terra nas bordas até a bacia escavada */
+ {const lidW=c.halfW+6.2,rows=[],NSL=26,NLL=12;
+  for(let i=0;i<=NSL;i++){const sv=lerp(c.tubeS+0.55,c.chamberS+2,i/NSL),row=[];
+   for(let j=0;j<=NLL;j++){const lat=lerp(-lidW,lidW,j/NLL);
+    const q=cavePoint(c,sv,lat),terr=baseGroundH(q.x,q.z);
+    const y=terr+0.07+(fbm(sv*0.6,lat*0.6,c.id*137)-0.5)*0.10;
+    row.push({p:[q.x,y,q.z],c:terrainColor(q.x,terr,q.z)});}
+   rows.push(row);}
+  b.mat(TILE.grass,0.04,0,0.55);grid(rows,true,[8,16]);
+  for(const sd of[-1,1]){const srows=[];
+   for(let i=0;i<=NSL;i++){const sv=lerp(c.tubeS+0.55,c.chamberS+2,i/NSL),row=[];
+    const q=cavePoint(c,sv,sd*lidW),terr=baseGroundH(q.x,q.z);
+    const bot=caveCarveH(q.x,q.z,terr)-0.35;
+    for(let j=0;j<=3;j++){const t=j/3;
+     row.push({p:[q.x,lerp(bot,terr+0.07,t),q.z],
+      c:mixc([0.40,0.31,0.20],[0.32,0.58,0.27],t*t)});}
+    srows.push(row);}
+   b.mat(TILE.dirt,0.05,0,0.7);gridFlat(srows,null,sd<0);}}
+ {const lidR=c.chamberR+6.0,rows=[],NSL=26,NLL=26;
+  for(let i=0;i<=NSL;i++){const sv=c.chamberS+lerp(-lidR,lidR,i/NSL),row=[];
+   for(let j=0;j<=NLL;j++){const lat=lerp(-lidR,lidR,j/NLL);
+    const q=cavePoint(c,sv,lat),terr=baseGroundH(q.x,q.z);
+    const y=terr+0.11+(fbm(sv*0.6,lat*0.6,c.id*139)-0.5)*0.10;
+    row.push({p:[q.x,y,q.z],c:terrainColor(q.x,terr,q.z),sv,lat});}
+   rows.push(row);}
+  b.mat(TILE.grass,0.04,0,0.55);
+  gridFlat(rows,(i,j)=>{const a=rows[i][j],d=rows[i+1][j+1];
+   return Math.hypot((a.sv+d.sv)/2-c.chamberS,(a.lat+d.lat)/2)>lidR;});}
  /* ---------- túnel orgânico: tubo de anéis deslocados ------------ */
  const tubeRows=[];
- {const SEG=[14,18,22][lvl],sEnd=c.chamberS+3.2,sStart=-4.6;
+ {const SEG=[14,18,22][lvl],sEnd=c.chamberS+3.2,sStart=c.tubeS-0.6;
   const NS=Math.ceil((sEnd-sStart)/1.05);
   for(let i=0;i<=NS;i++){const sv=lerp(sStart,sEnd,i/NS),row=[];
    const flare=1+sm(c.chamberS-3,sEnd,sv)*0.55; /* abre pra câmara */
    const wob=fbm(sv*0.32,c.id*7.7,c.id*43);
    const W=(c.halfW+0.42)*(0.92+wob*0.20)*flare;
-   const H=(c.ceil+0.75)*(0.94+fbm(sv*0.27+30,c.id*5.3,c.id*47)*0.16)*flare;
+   let H=(c.ceil+0.75)*(0.94+fbm(sv*0.27+30,c.id*5.3,c.id*47)*0.16)*flare;
+   /* teto nunca fura a superfície: perto da boca o arco nasce
+      rente à grama e ganha altura conforme desce */
+   const qc=cavePoint(c,sv,0);
+   H=Math.min(H,Math.max(1.6,baseGroundH(qc.x,qc.z)-0.22-(fy(sv)-0.45)));
    const latC=(fbm(sv*0.22+60,c.id*9.1,c.id*53)-0.5)*0.55;
    for(let j=0;j<=SEG;j++){const a=j/SEG*Math.PI;
     const ca=Math.cos(a),sa=Math.sin(a);
@@ -1368,7 +1489,7 @@ function buildCaveMesh(c){
     const y=fy(sv)-0.45+Math.pow(sa,0.78)*(H+0.45)*rad;
     let col=rockCol(y,sv*1.4+a*2.2,0);
     /* garganta escura perto da boca, clareando pros cristais */
-    const dark=0.30+0.70*sm(-3.5,10,sv);
+    const dark=lerp(0.85,0.52,sm(c.tubeS-2,c.chamberS*0.62,sv));
     col=col.map(q=>clamp(q*dark,0,1));
     col=mixc(col,[0.30,0.48,0.62],sm(8,c.chamberS,sv)*0.16);
     row.push({p:P(sv,lat,y),c:col});}
@@ -1376,16 +1497,16 @@ function buildCaveMesh(c){
   b.mat(TILE.rock,0.07,0,0.55);grid(tubeRows,true,[9,14]);}
  /* piso do túnel: irregular nas bordas, caminho pisado no meio */
  {const rows=[],NS=26,NL=8;
-  for(let i=0;i<=NS;i++){const sv=lerp(-3.4,c.chamberS+2.5,i/NS),row=[];
+  for(let i=0;i<=NS;i++){const sv=lerp(-2.2,c.chamberS+2.5,i/NS),row=[];
    for(let j=0;j<=NL;j++){const t=j/NL*2-1,lat=t*(c.halfW+0.75);
     const bump=fbm(sv*0.8,lat*0.8,c.id*61);
     let y=fy(sv)+0.02+(bump-0.5)*0.16*Math.pow(Math.abs(t),1.6)
       -0.05*(1-Math.abs(t));
-    if(sv<0){const qq=cavePoint(c,sv,lat);
-     y=lerp(baseGroundH(qq.x,qq.z)+0.03,y,sm(-3.4,-0.4,sv));}
+    if(sv<0.4){const qq=cavePoint(c,sv,lat);
+     y=lerp(baseGroundH(qq.x,qq.z)+0.05,y,sm(-2.2,0.4,sv));}
     let col=mixc([0.58,0.50,0.38],[0.44,0.40,0.34],Math.abs(t));
     col=mixc(col,[0.50,0.48,0.50],bump*0.35);
-    const dk=0.30+0.70*sm(-3.5,10,sv);col=col.map(q=>q*dk);
+    const dk=lerp(1.0,0.58,sm(0,c.tubeS+5,sv));col=col.map(q=>q*dk);
     row.push({p:P(sv,lat,y),c:col});}
    rows.push(row);}
   b.mat(TILE.dirt,0.05,0,0.8);grid(rows,true,[4,12]);}
@@ -1464,7 +1585,7 @@ function buildCaveMesh(c){
    rows.push(row);}
   b.mat(TILE.rock,0.09,0,0.8);grid(rows,down,[2,2]);};
  const nEst=[10,16,24][lvl];
- for(let i=0;i<nEst;i++){const sv=2.5+phash(i,3,c.id)*(c.chamberS-1);
+ for(let i=0;i<nEst;i++){const sv=c.tubeS+2+phash(i,3,c.id)*(c.chamberS-c.tubeS-2.5);
   const lat=(phash(i,5,c.id)-0.5)*(c.halfW*1.5);
   const q=cavePoint(c,sv,lat),h=0.8+phash(i,7,c.id)*1.5;
   spike(q.x,fy(sv)+c.ceil+0.45,q.z,h,0.20+phash(i,9,c.id)*0.16,
@@ -1714,6 +1835,7 @@ function resetWorld(){
    if(h<0.4||h>7.2)continue;
    if(Math.hypot(x-POIS.lagoa.x,z-POIS.lagoa.z)<POIS.lagoa.r+2)continue;
    if(Math.hypot(x-POIS.caverna.x,z-POIS.caverna.z)<7)continue;
+   if(nearCaveEntrance(x,z))continue;
    if(Math.hypot(x-POIS.gruta.x,z-POIS.gruta.z)<7)continue;
    if(Math.hypot(x-SPAWN.x,z-SPAWN.z)<6)continue;
    if(nodes.some(q=>Math.hypot(q.x-x,q.z-z)<7))continue;
@@ -2454,7 +2576,8 @@ function updateCamera(dt,correndo){
  const k2=1-Math.exp(-dt*11);
  G.lookX=lerp(G.lookX,tx,k2);G.lookY=lerp(G.lookY,ty,k2);G.lookZ=lerp(G.lookZ,tz,k2);
  G.fovCur=lerp(G.fovCur,correndo&&!G.naCanoa?1.17:1.08,1-Math.exp(-dt*4));
- G.caveDark=lerp(G.caveDark,cave?1:0,1-Math.exp(-dt*3.2));}
+ const darkAlvo=cave?clamp(caveLocal(cave,G.px,G.pz).s/(cave.tubeS+5),0.12,1):0;
+ G.caveDark=lerp(G.caveDark,darkAlvo,1-Math.exp(-dt*3.2));}
 
 /* ---------- atualização ---------- */
 let sharkT=0;
@@ -2872,7 +2995,7 @@ function drawEntities(){
    b.push();b.tr(n.x,y,n.z);b.rotY(n.rot);
    b.mat(TILE.rock,0.1,0,0.7);
    b.ellipsoid(0,0.55*sc,0,0.95*sc,0.72*sc,0.85*sc,
-    n.kind==="ferro"?[0.48,0.42,0.40]:C.rock,6,9);
+    n.kind==="ferro"?[0.48,0.42,0.40]:C.rock,4,6);
    if(n.kind==="ferro"){b.mat(TILE.rock,0.3,0.05,1.3);
     for(const[fx,fy2,fz]of[[0.5,0.85,0.3],[-0.45,0.7,0.42],[0.1,1.05,-0.4]])
      b.sphere(fx*sc,fy2*sc,fz*sc,0.20*sc,[0.72,0.42,0.22],0.8,4,7);}
@@ -3187,15 +3310,15 @@ function updateCaveLights(){
  if(!c)for(const cv of CAVES)
   if(Math.hypot(G.px-cv.ex,G.pz-cv.ez)<34){c=cv;break;}
  if(!c)return;
- const fy=sv=>c.floorY-c.slope*Math.min(Math.max(sv,0),c.chamberS);
+ const fy=sv=>caveFloorY(c,sv);
  const dia=clamp(sunI,0.15,1)*(1-nightF*0.55);
- const boca=cavePoint(c,-1.5,0);
- setPointLight(0,boca.x,c.floorY+2.6,boca.z,17,
-  1.05*dia,0.92*dia,0.72*dia);
+ const boca=cavePoint(c,c.tubeS-2.5,0);
+ setPointLight(0,boca.x,fy(c.tubeS-2.5)+3.4,boca.z,13,
+  0.40*dia,0.36*dia,0.28*dia);
  const tun=cavePoint(c,c.chamberS*0.55,c.halfW-0.6);
  const pulso=0.9+0.18*Math.sin(G.time*2.3);
- setPointLight(1,tun.x,fy(c.chamberS*0.55)+1.5,tun.z,13,
-  0.30*pulso,0.75*pulso,0.95*pulso);
+ setPointLight(1,tun.x,fy(c.chamberS*0.55)+1.5,tun.z,10,
+  0.16*pulso,0.40*pulso,0.52*pulso);
  setPointLight(2,c.cx,fy(c.chamberS)+2.6,c.cz,c.chamberR+7,
   0.42*pulso,0.72*pulso,1.05*pulso);
  if(G.inCave){const flick=0.92+0.14*Math.sin(G.time*11)+0.06*Math.sin(G.time*23);
@@ -3724,14 +3847,23 @@ try{const DBG=new URLSearchParams(location.search).get("debug");
  if(DBG){P.perguntado=true;startGame(false);
   const c=DBG.startsWith("grotto")?CAVES[1]:CAVES[0];
   const yaw=Math.atan2(c.dx,c.dz);
-  const set=(sv,lat,inCave,pitch,dist,tocha)=>{
+  const set=(sv,lat,inCave,pitch,dist,tocha,yawOff)=>{
    const q=cavePoint(c,sv,lat);G.px=q.x;G.pz=q.z;G.inCave=inCave;
    G.py=inCave?caveFloorAt(c,q.x,q.z):groundH(q.x,q.z);
-   G.heading=yaw;G.camYaw=yaw;G.camPitch=pitch;G.camDist=dist;
-   G.tocha=!!tocha;G.dayT=0.32;G.weather=0;G.caveDark=inCave?1:0;
+   G.heading=yaw+(yawOff||0);G.camYaw=yaw+(yawOff||0);
+   G.camPitch=pitch;G.camDist=dist;
+   G.tocha=!!tocha;G.dayT=0.50;G.weather=0;G.caveDark=inCave?1:0;
    snapCamera();};
-  if(DBG.endsWith("entrance"))set(-9,2.8,0,0.20,10,false);
-  else if(DBG==="cave-inside")set(9,0,1,0.16,6.5,true);
+  if(DBG==="cave-front")set(-12,0,0,0.34,11,false);
+  else if(DBG==="cave-close")set(-5.5,2.2,0,0.38,8,false);
+  else if(DBG==="cave-side")set(-4,11,0,0.30,11,false,0.95);
+  else if(DBG==="cave-far")set(-23,6,0,0.30,15,false,-0.25);
+  else if(DBG==="cave-above")set(c.chamberS,0,0,0.42,13,false,0.6);
+  else if(DBG==="cave-entry")set(2.5,0,1,0.22,6.5,true);
+  else if(DBG==="cave-descend")set(c.tubeS+1.5,0,1,0.18,6.5,true);
+  else if(DBG==="cave-exit-view")set(c.tubeS+4.5,0,1,0.05,6.5,true,Math.PI);
+  else if(DBG.endsWith("entrance"))set(-10,2.8,0,0.34,11,false);
+  else if(DBG==="cave-inside")set(c.chamberS*0.55,0,1,0.16,6.5,true);
   else if(DBG==="cave-chamber")set(c.chamberS-4.5,-2,1,0.20,7.6,true);
   else if(DBG==="cave-chamber-notorch")set(c.chamberS-4.5,-2,1,0.20,7.6,false);
   document.querySelectorAll(".hud,#joyBase,.btns,#toast")

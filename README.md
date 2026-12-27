@@ -144,6 +144,21 @@ partículas pra manter o jogo liso; o HUD fica sempre nítido. Quem tinha
 escolhido "gráficos no baixo" na versão anterior continua no baixo. O padrão
 completo está em [MELHORIAS.md](MELHORIAS.md).
 
+## v1.9.3 — caverna subterrânea (só web)
+
+- O usuário pediu: "podia ser subterrâneo". Sem penhasco nem morro de
+  cobertura: a boca da **Caverna Cristal** é um **buraco na grama** com
+  borda de pedras, caminho de terra até ela e **rampa com degraus de
+  pedra descendo** entre paredes de terra/pedra, com toras de
+  sustentação e tochas onde o teto de pedra começa.
+- O piso desce **~7m** em curva suave; túnel e câmara (lago, cristais,
+  baú, ferro) ficam **inteiros abaixo da superfície** — por cima da
+  câmara a ilha é normal, com grama e palmeiras. A luz do dia entra
+  pela boca e vai apagando conforme desce; sair é subir a mesma rampa.
+- **Gruta da ilha 2** idem, menor (~5m de descida). Saves, multiplayer
+  e objetivos intactos; quem estava dentro da caverna acorda no piso
+  novo. Android/APK intocados (só web por enquanto).
+
 ## v1.9.2 — caverna refeita de verdade (só web)
 
 - **Boca natural no morro**: penhasco irregular de pedra com estratos,
