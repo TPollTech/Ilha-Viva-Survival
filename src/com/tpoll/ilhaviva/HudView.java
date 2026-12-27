@@ -23,17 +23,20 @@ public class HudView extends View {
     private boolean joyActive = false;
     private float lastCamX, lastCamY;
     private int pressedBtn = -1;
+    // Pinça de zoom: dois dedos de câmera ao mesmo tempo
+    private int pinchId1 = -1, pinchId2 = -1;
+    private float pinchStartDist = 0f, pinchStartCamDist = 11.5f;
 
-    // botões: 0 AÇÃO 1 PULAR 2 COMER 3 BEBER 4 pausa
-    private final RectF[] btns = new RectF[6];
+    // botões: 0 AÇÃO 1 PULAR 2 COMER 3 BEBER 4 pausa 5 construir 6 ferramenta
+    private final RectF[] btns = new RectF[7];
     private final RectF[] menuBtns = new RectF[7];
-    private final RectF[] craftBtns = new RectF[5];
+    private final RectF[] craftBtns = new RectF[7];
     private final RectF btnMain = new RectF(), btnSecond = new RectF();
     private final RectF btnUpdate = new RectF();
     // Menu inicial (v1.5): botões principais, perfil, personagem, ajuda, config
     private final RectF[] mainBtns = new RectF[7];
     private final RectF[] profBtns = new RectF[3];
-    private final RectF[] setBtns = new RectF[4];
+    private final RectF[] setBtns = new RectF[7];
     private final RectF[] charL = new RectF[6];
     private final RectF[] charR = new RectF[6];
     private final RectF[] charRow = new RectF[6];
@@ -56,6 +59,7 @@ public class HudView extends View {
         btns[3].set(w - r * 4.7f, h - r * 4.7f, w - r * 2.9f, h - r * 2.9f);            // BEBER
         btns[4].set(w - r * 1.5f, r * 0.35f, w - r * 0.35f, r * 1.5f);                  // pausa
         btns[5].set(r * 0.35f, h * 0.40f, r * 2.6f, h * 0.40f + r * 1.25f);              // construir
+        btns[6].set(r * 0.35f, h * 0.40f + r * 1.45f, r * 2.6f, h * 0.40f + r * 2.7f);   // ferramenta
         for (int i = 0; i < menuBtns.length; i++) {
             if (menuBtns[i] == null) menuBtns[i] = new RectF();
             float mw = Math.min(w * 0.40f, 440f), mh = Math.min(h * 0.105f, 80f);
@@ -66,8 +70,8 @@ public class HudView extends View {
         }
         for (int i = 0; i < craftBtns.length; i++) {
             if (craftBtns[i] == null) craftBtns[i] = new RectF();
-            float cw = Math.min(w * 0.52f, 620f), ch = Math.min(h * 0.115f, 86f);
-            craftBtns[i].set(w / 2f - cw / 2f, h * 0.30f + i * (ch + 12f), w / 2f + cw / 2f, h * 0.30f + i * (ch + 12f) + ch);
+            float cw = Math.min(w * 0.56f, 680f), ch = Math.min(h * 0.088f, 72f);
+            craftBtns[i].set(w / 2f - cw / 2f, h * 0.265f + i * (ch + 9f), w / 2f + cw / 2f, h * 0.265f + i * (ch + 9f) + ch);
         }
         float bw = Math.min(w * 0.42f, 460f), bh = Math.min(h * 0.13f, 92f);
         btnMain.set(w / 2f - bw / 2, h * 0.56f, w / 2f + bw / 2, h * 0.56f + bh);
@@ -91,8 +95,9 @@ public class HudView extends View {
         }
         for (int i = 0; i < setBtns.length; i++) {
             if (setBtns[i] == null) setBtns[i] = new RectF();
-            setBtns[i].set(w / 2f - mw2 / 2, h * 0.34f + i * (mh2 + h * 0.02f),
-                    w / 2f + mw2 / 2, h * 0.34f + i * (mh2 + h * 0.02f) + mh2);
+            float sh = Math.min(h * 0.082f, 66f);
+            setBtns[i].set(w / 2f - mw2 / 2, h * 0.315f + i * (sh + h * 0.012f),
+                    w / 2f + mw2 / 2, h * 0.315f + i * (sh + h * 0.012f) + sh);
         }
         // personagem: painel à direita com linhas ◀ valor ▶
         float px0 = w * 0.52f, pw2 = w * 0.45f, rh = Math.min(h * 0.105f, 76f);
@@ -124,7 +129,7 @@ public class HudView extends View {
         // Mochila (pulsa quando pega item)
         float pulse = game.pulseT > 0 ? 1f + (game.pulseT / 0.45f) * 0.16f : 1f;
         paint.setColor(0xAA06222E);
-        float bw2 = u * 78 * pulse, bh2 = u * 5.2f * pulse;
+        float bw2 = u * 78 * pulse, bh2 = u * 9.6f * pulse;
         c.drawRoundRect(new RectF(u * 2, u * 15.2f, u * 2 + bw2, u * 15.2f + bh2), u * 2, u * 2, paint);
         paint.setColor(0xFFFFFFFF);
         paint.setTextSize(u * 3.6f * pulse);
@@ -132,7 +137,11 @@ public class HudView extends View {
         c.drawText("🥥 " + game.cocos + "  🪵 " + game.madeira + "  🍃 " + game.folhas
                 + "  🐟 " + game.peixeCru + "  🍽 " + game.peixeCozido + "  🦀 " + game.caranguejos
                 + "  💧 " + game.garrafas + "  🐚 " + game.conchas + "  💎 " + game.cristais,
-                u * 3.4f, u * 15.2f + bh2 * 0.78f, paint);
+                u * 3.4f, u * 15.2f + bh2 * 0.42f, paint);
+        paint.setColor(0xFFFFE9A8);
+        c.drawText("🟫 " + game.terra + " terra  🪨 " + game.pedra + " pedra  🔩 " + game.ferro + " ferro"
+                + (game.picaretaFerro ? "  ⛏ picareta de ferro" : game.temPicareta ? "  ⛏ picareta" : ""),
+                u * 3.4f, u * 15.2f + bh2 * 0.86f, paint);
 
         // Objetivo
         String obj = game.objetivoTexto();
@@ -216,6 +225,8 @@ public class HudView extends View {
         drawCooldown(c, btns[3], game.beberCd, 0.4f, 0f, u);
         drawBtn(c, btns[4], "❚❚", 0xAA06222E, u, pressedBtn == 4);
         drawBtn(c, btns[5], "⚒ Construir", 0xE67C4D12, u * 0.92f, pressedBtn == 5);
+        drawBtn(c, btns[6], Game.FERRAMENTA_NOMES[game.ferramenta],
+                game.ferramenta == 0 ? 0xE6475690 : 0xE6B45309, u * 0.92f, pressedBtn == 6);
 
         if (game.state == Game.CRAFT) drawCraft(c, w, h, u);
         else if (game.state == Game.PAUSED) drawPause(c, w, h, u);
@@ -232,18 +243,21 @@ public class HudView extends View {
         paint.setColor(0xFF9ADBE8); paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(u * 0.45f);
         c.drawCircle(cx, cy, r, paint);
         paint.setStyle(Paint.Style.FILL);
-        // mundo x[-60,175] z[-215,55] -> mapa (norte pra cima, mesma escala nos 2 eixos)
-        float[][] ilhas = {{0,0,40},{Game.ISLE2_X,Game.ISLE2_Z,28},{Game.ISLE3_X,Game.ISLE3_Z,27}};
+        // mundo v1.9 x[-95,275] z[-345,95] (span 440, centro 90,-125)
+        float[][] ilhas = {{0,0,62},{Game.ISLE2_X,Game.ISLE2_Z,43},{Game.ISLE3_X,Game.ISLE3_Z,41}};
         paint.setColor(0xFF7ED957);
         for (float[] il : ilhas) {
-            float mx = cx + (il[0] - 57.5f) / 270f * r * 2f;
-            float my = cy + (il[1] + 80f) / 270f * r * 2f;
-            c.drawCircle(mx, my, il[2] / 270f * r * 2f, paint);
+            float mx = cx + (il[0] - 90f) / 440f * r * 2f;
+            float my = cy + (il[1] + 125f) / 440f * r * 2f;
+            c.drawCircle(mx, my, il[2] / 440f * r * 2f, paint);
         }
         dot(c, cx, cy, r, game.lagoaX, game.lagoaZ, 0xFF38BDF8, u * 0.8f);
         dot(c, cx, cy, r, game.miranteX, game.miranteZ, 0xFFFFFFFF, u * 0.7f);
+        dot(c, cx, cy, r, Game.CAV_X, Game.CAV_Z, 0xFFB388FF, u * 1.05f); // Caverna Cristal
         if (!game.grutaLoot) dot(c, cx, cy, r, game.grutaX, game.grutaZ, 0xFFFFD166, u * 0.8f);
         if (!game.destrocosLoot) dot(c, cx, cy, r, game.destrocosX, game.destrocosZ, 0xFFFFD166, u * 0.8f);
+        dot(c, cx, cy, r, game.signalX, game.signalZ, 0xFFFF8A3D, u * 0.75f);
+        dot(c, cx, cy, r, game.farolX, game.farolZ, 0xFFFFFFFF, u * 0.85f);
         dot(c, cx, cy, r, game.boatX, game.boatZ, 0xFFFFFFFF, u * 0.9f);
         if (game.fogueiraPronta) dot(c, cx, cy, r, game.fireX, game.fireZ, 0xFFFF8A3D, u * 0.9f);
         if (game.cabanaPronta) dot(c, cx, cy, r, game.cabanaX, game.cabanaZ, 0xFFFFD166, u * 0.9f);
@@ -252,8 +266,8 @@ public class HudView extends View {
         c.drawText("N", cx, cy - r - u * 0.8f, paint);
     }
     private void dot(Canvas c, float cx, float cy, float r, float wx, float wz, int color, float rad) {
-        float mx = cx + (wx - 57.5f) / 270f * r * 2f;
-        float my = cy + (wz + 80f) / 270f * r * 2f;
+        float mx = cx + (wx - 90f) / 440f * r * 2f;
+        float my = cy + (wz + 125f) / 440f * r * 2f;
         paint.setColor(color);
         c.drawCircle(Math.max(cx - r, Math.min(cx + r, mx)), Math.max(cy - r, Math.min(cy + r, my)), rad, paint);
     }
@@ -265,9 +279,11 @@ public class HudView extends View {
         paint.setTextSize(u * 4.1f); paint.setColor(0xFFFFE9A8);
         c.drawText("🎒 Mochila: 🥥" + game.cocos + " 🪵" + game.madeira + " 🍃" + game.folhas
                 + " 🐟" + game.peixeCru + " 🍽" + game.peixeCozido + " 🦀" + game.caranguejos
-                + " 💧" + game.garrafas + " 🐚" + game.conchas + " 💎" + game.cristais, w / 2f, h * 0.27f, paint);
+                + " 💧" + game.garrafas + " 🐚" + game.conchas + " 💎" + game.cristais
+                + " 🟫" + game.terra + " 🪨" + game.pedra + " 🔩" + game.ferro, w / 2f, h * 0.27f, paint);
         paint.setTextSize(u * 3.8f); paint.setColor(0xFFFFFFFF);
         c.drawText((game.temTocha ? "🔦 Tocha " : "") + (game.temLanca ? "🎣 Lança " : "")
+                + (game.picaretaFerro ? "⛏ Picareta de ferro " : game.temPicareta ? "⛏ Picareta " : "")
                 + (game.cabanaPronta ? "🏠 Cabana " : "") + (game.redePronta ? "🌙 Rede" : ""), w / 2f, h * 0.345f, paint);
         String[] labels = {"▶ Continuar", "⚒ Construir", game.somOn ? "🔊 Som: ligado" : "🔇 Som: desligado",
                 "✨ Gráficos: " + Game.QUALIDADE_NOMES[game.qualidade],
@@ -281,16 +297,19 @@ public class HudView extends View {
         paint.setTextAlign(Paint.Align.CENTER); paint.setColor(0xFFFFFFFF); paint.setTextSize(u * 6.4f);
         c.drawText("⚒ Construir", w / 2f, h * 0.16f, paint);
         paint.setTextSize(u * 4f); paint.setColor(0xFFFFE9A8);
-        c.drawText("Você tem: 🪵 " + game.madeira + " madeiras • 🍃 " + game.folhas + " folhas", w / 2f, h * 0.235f, paint);
+        c.drawText("Você tem: 🪵 " + game.madeira + " • 🍃 " + game.folhas + " • 🪨 " + game.pedra
+                + " • 🔩 " + game.ferro + " • 🟫 " + game.terra, w / 2f, h * 0.235f, paint);
         String[] labels = {
             game.temTocha ? (game.tochaAcesa ? "🔦 Apagar a tocha" : "🔦 Acender a tocha") : "🔦 Tocha (1 🪵 + 1 🍃)",
             game.temLanca ? "🎣 Lança de pesca ✔" : "🎣 Lança de pesca (2 🪵)",
+            game.picaretaFerro ? "⛏ Picareta de ferro ✔" : game.temPicareta ? "⛏ Picareta de pedra ✔" : "⛏ Picareta (2 🪵 + 3 🪨)",
+            game.picaretaFerro ? "⛏ Picareta de ferro ✔" : "⛏ Picareta de ferro (2 🔩 + 2 🪵)",
             game.cabanaPronta ? "🏠 Cabana ✔" : "🏠 Cabana (10 🪵 + 5 🍃)",
             game.redePronta ? "🌙 Rede ✔" : "🌙 Rede pra dormir (3 🪵 + 4 🍃)",
             "← Voltar"};
         for (int i = 0; i < labels.length; i++) {
-            drawBtn(c, craftBtns[i], labels[i], i == 4 ? 0xE60EA5B7 : 0xE67C4D12, u * 1.08f, false);
-            if (i < 4) drawCooldown(c, craftBtns[i], game.craftCd, 0.7f, 0f, u);
+            drawBtn(c, craftBtns[i], labels[i], i == 6 ? 0xE60EA5B7 : 0xE67C4D12, u * 1.0f, false);
+            if (i < 6) drawCooldown(c, craftBtns[i], game.craftCd, 0.7f, 0f, u);
         }
         if (game.toastT > 0 && game.toast.length() > 0) {
             paint.setTextSize(u * 4.1f); paint.setColor(0xFFFFFFFF);
@@ -389,7 +408,7 @@ public class HudView extends View {
     }
     private void rodapeMenu(Canvas c, int w, int h, float u) {
         paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(u * 3.1f); paint.setColor(0xFFDFF6FF);
-        c.drawText("v1.8 • Um jogo de TPoll", w / 2f, h * 0.965f, paint);
+        c.drawText("v1.9 • Um jogo de TPoll", w / 2f, h * 0.965f, paint);
     }
 
     private void drawMenu(Canvas c, int w, int h, float u) {
@@ -473,10 +492,14 @@ public class HudView extends View {
             "🛶 Conserte a canoa e navegue: ilha das conchas e ilha do farol.",
             "🦈 Cuidado com tubarão e tempestade — a cabana protege.",
             "💧 Lagoa na ilha 1: AÇÃO bebe água doce. Explore mirante, gruta e destroços!",
+            "🪨 AÇÃO perto de pedra minera. 3 pedras + 2 madeiras = picareta ⛏",
+            "⛏ Botão de ferramenta: escavar ganha terra 🟫, aterrar levanta o chão.",
+            "🕳 Caverna Cristal na encosta norte da ilha 1: ferro e cristal (leve tocha!).",
+            "🤏 Pinça com dois dedos aproxima/afasta a câmera.",
             "❤ Cuide de vida, fome e sede: coma, beba e descanse."};
         paint.setTextAlign(Paint.Align.CENTER); paint.setColor(0xFFFFFFFF); paint.setTextSize(u * 4f);
         for (int i = 0; i < linhas.length; i++)
-            c.drawText(linhas[i], w / 2f, h * (0.37f + i * 0.06f), paint);
+            c.drawText(linhas[i], w / 2f, h * (0.355f + i * 0.052f), paint);
         drawBtn(c, backRect, "← Voltar", 0xE60EA5B7, u * 1.1f, false);
         rodapeMenu(c, w, h, u);
     }
@@ -515,13 +538,17 @@ public class HudView extends View {
     private void drawConfig(Canvas c, int w, int h, float u) {
         tituloMenu(c, w, h, u, "⚙ Configurações");
         drawChip(c, u);
+        String sens = game.camSens < 0.8f ? "baixa" : game.camSens > 1.2f ? "alta" : "normal";
         String[] labels = {
             game.somOn ? "🔊 Som: ligado" : "🔇 Som: desligado",
             "✨ Gráficos: " + Game.QUALIDADE_NOMES[game.qualidade],
+            "🎥 Sensibilidade da câmera: " + sens,
+            game.invertY ? "🎥 Inverter Y: ligado" : "🎥 Inverter Y: desligado",
+            "🎥 Câmera no ombro: " + Game.OMBRO_NOMES[game.ombro],
             "👤 Perfil: " + (game.perfilCriado && game.perfilNome.length() > 0 ? game.perfilNome : "sem perfil"),
             "← Voltar"};
         for (int i = 0; i < labels.length; i++)
-            drawBtn(c, setBtns[i], labels[i], i == 3 ? 0xE60EA5B7 : 0xE6475690, u * 1.1f, false);
+            drawBtn(c, setBtns[i], labels[i], i == 6 ? 0xE60EA5B7 : 0xE6475690, u * 1.02f, false);
         rodapeMenu(c, w, h, u);
     }
 
@@ -616,8 +643,14 @@ public class HudView extends View {
                     } else if (game.menuScreen == 4) { // configurações
                         if (setBtns[0].contains(x, y)) { game.somOn = !game.somOn; game.som.setMuted(!game.somOn); game.save(); }
                         else if (setBtns[1].contains(x, y)) { game.qualidade = (game.qualidade + 1) % 4; game.save(); }
-                        else if (setBtns[2].contains(x, y) || chipRect.contains(x, y)) game.menuScreen = 1;
-                        else if (setBtns[3].contains(x, y)) game.menuScreen = 0;
+                        else if (setBtns[2].contains(x, y)) {
+                            game.camSens = game.camSens < 0.8f ? 1f : game.camSens < 1.2f ? 1.4f : 0.6f;
+                            game.saveProfile();
+                        }
+                        else if (setBtns[3].contains(x, y)) { game.invertY = !game.invertY; game.saveProfile(); }
+                        else if (setBtns[4].contains(x, y)) { game.ombro = (game.ombro + 1) % 3; game.saveProfile(); }
+                        else if (setBtns[5].contains(x, y) || chipRect.contains(x, y)) game.menuScreen = 1;
+                        else if (setBtns[6].contains(x, y)) game.menuScreen = 0;
                     } else { // menu principal
                         if (chipRect.contains(x, y)) game.menuScreen = 1;
                         else if (mainBtns[0].contains(x, y)) { if (game.hasSave()) game.load(); else game.newGame(); }
@@ -632,7 +665,7 @@ public class HudView extends View {
                 }
                 if (game.state == Game.CRAFT) {
                     for (int i = 0; i < craftBtns.length; i++) if (craftBtns[i].contains(x, y)) {
-                        if (i == 4) game.state = Game.PLAY; else game.craft(i);
+                        if (i == 6) game.state = Game.PLAY; else game.craft(i);
                         break;
                     }
                     return true;
@@ -669,14 +702,27 @@ public class HudView extends View {
                         else if (i == 3) game.drink();
                         else if (i == 4) { game.state = Game.PAUSED; game.save(); }
                         else if (i == 5) { game.state = Game.CRAFT; }
+                        else if (i == 6) { game.ciclarFerramenta(); }
                         return true;
                     }
                 }
-                if (x < w * 0.45f) {
+                if (x < w * 0.45f && !pointers.containsValue("joy")) {
                     pointers.put(id, "joy");
                     joyActive = true;
                     joyBaseX = x; joyBaseY = y; joyKnobX = x; joyKnobY = y;
                     game.joyX = 0; game.joyY = 0;
+                } else if (pointers.containsValue("cam") && pinchId1 < 0) {
+                    // segundo dedo: começa a pinça de zoom com o dedo da câmera
+                    for (Map.Entry<Integer, String> en : pointers.entrySet())
+                        if ("cam".equals(en.getValue())) pinchId1 = en.getKey();
+                    pinchId2 = id;
+                    pointers.put(id, "pinch");
+                    int i1 = e.findPointerIndex(pinchId1);
+                    float ox = i1 >= 0 ? e.getX(i1) : x, oy = i1 >= 0 ? e.getY(i1) : y;
+                    pinchStartDist = Math.max(24f, (float) Math.hypot(x - ox, y - oy));
+                    pinchStartCamDist = game.camDist;
+                } else if (pinchId1 >= 0) {
+                    pointers.put(id, "extra"); // dedo a mais: ignora sem quebrar nada
                 } else {
                     pointers.put(id, "cam");
                     lastCamX = x; lastCamY = y;
@@ -684,6 +730,16 @@ public class HudView extends View {
                 return true;
             }
             if (action == MotionEvent.ACTION_MOVE) {
+                if (pinchId1 >= 0) { // pinça: dedos afastando = câmera aproxima
+                    int i1 = e.findPointerIndex(pinchId1), i2 = e.findPointerIndex(pinchId2);
+                    if (i1 >= 0 && i2 >= 0) {
+                        float d = (float) Math.hypot(e.getX(i1) - e.getX(i2),
+                                e.getY(i1) - e.getY(i2));
+                        if (d > 24f)
+                            game.camDist = Math.max(6f, Math.min(20f,
+                                    pinchStartCamDist * pinchStartDist / d));
+                    }
+                }
                 for (int i = 0; i < e.getPointerCount(); i++) {
                     int pid = e.getPointerId(i);
                     String role = pointers.get(pid);
@@ -696,9 +752,10 @@ public class HudView extends View {
                         joyKnobX = joyBaseX + dx; joyKnobY = joyBaseY + dy;
                         game.joyX = Math.max(-1f, Math.min(1f, dx / max));
                         game.joyY = Math.max(-1f, Math.min(1f, dy / max));
-                    } else if ("cam".equals(role)) {
-                        game.camYaw -= (px2 - lastCamX) * 0.0052f;
-                        game.camPitch += (py2 - lastCamY) * 0.0038f;
+                    } else if ("cam".equals(role) && pinchId1 < 0) {
+                        game.camYaw -= (px2 - lastCamX) * 0.0052f * game.camSens;
+                        game.camPitch += (py2 - lastCamY) * 0.0038f * game.camSens
+                                * (game.invertY ? -1f : 1f);
                         game.camPitch = Math.max(0.08f, Math.min(1.05f, game.camPitch));
                         lastCamX = px2; lastCamY = py2;
                     }
@@ -708,11 +765,23 @@ public class HudView extends View {
             if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP
                     || action == MotionEvent.ACTION_CANCEL) {
                 String role = pointers.remove(id);
+                if (id == pinchId1 || id == pinchId2) {
+                    int outro = id == pinchId1 ? pinchId2 : pinchId1;
+                    pinchId1 = pinchId2 = -1;
+                    game.saveProfile(); // guarda o zoom escolhido
+                    // o dedo que sobrou vira câmera de novo, sem pulo
+                    if (pointers.containsKey(outro)) {
+                        pointers.put(outro, "cam");
+                        int oi = e.findPointerIndex(outro);
+                        if (oi >= 0) { lastCamX = e.getX(oi); lastCamY = e.getY(oi); }
+                    }
+                }
                 if ("joy".equals(role)) { joyActive = false; game.joyX = 0; game.joyY = 0; }
                 if ("btn0".equals(role)) game.setActionHeld(false); // soltou o AÇÃO: para de repetir
                 if (role != null && role.startsWith("btn")) pressedBtn = -1;
                 if (action == MotionEvent.ACTION_CANCEL) {
                     pointers.clear(); joyActive = false; game.joyX = 0; game.joyY = 0; pressedBtn = -1;
+                    pinchId1 = pinchId2 = -1;
                     game.setActionHeld(false);
                 }
                 return true;

@@ -11,7 +11,7 @@ public class SoundEngine {
     private volatile boolean running = false;
     private volatile boolean muted = false;
     private volatile float weather = 0f;      // 0 calmo .. 1 tempestade
-    private volatile int trigger = 0;         // 1 trovão 2 gaivota 3 passo 4 splash 5 tubarão
+    private volatile int trigger = 0;         // 1 trovão 2 gaivota 3 passo 4 splash 5 tubarão 6 minerar 7 escavar 8 aterrar
     private Thread thread;
     private final Random rnd = new Random(99);
 
@@ -87,6 +87,17 @@ public class SoundEngine {
                         } else if (effectType == 5) { // tubarão: baque grave
                             double env = Math.exp(-et * 7);
                             v += Math.sin(et * 2 * Math.PI * 70) * 0.55 * env + lp * env;
+                        } else if (effectType == 6) { // picareta na pedra: clink metálico
+                            double env = Math.exp(-et * 45);
+                            v += (Math.sin(et * 2 * Math.PI * 2100) * 0.22
+                                + Math.sin(et * 2 * Math.PI * 3300) * 0.12
+                                + (noise - lp) * 0.18) * env;
+                        } else if (effectType == 7) { // pá na terra: baque fofo
+                            double env = Math.exp(-et * 16);
+                            v += (lp * 1.4 + Math.sin(et * 2 * Math.PI * 95) * 0.22) * env;
+                        } else if (effectType == 8) { // terra caindo: baque mais leve
+                            double env = Math.exp(-et * 20);
+                            v += (lp * 1.1 + Math.sin(et * 2 * Math.PI * 130) * 0.14) * env;
                         }
                     }
                     if (muted) v = 0;

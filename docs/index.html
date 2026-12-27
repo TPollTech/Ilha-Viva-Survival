@@ -43,7 +43,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 @keyframes prontoPop{0%{transform:scale(1)}40%{transform:scale(1.13)}100%{transform:scale(1)}}
 .pronto{animation:prontoPop .28s ease-out}
 #btnPular{background:rgba(30,150,90,.85)}
-#topBtns{position:fixed;z-index:7;right:12px;bottom:calc(212px + env(safe-area-inset-bottom));display:flex;gap:8px}
+#topBtns{position:fixed;z-index:7;right:12px;bottom:calc(262px + env(safe-area-inset-bottom));display:flex;gap:8px}
+#btnTool{position:fixed;z-index:7;right:16px;bottom:calc(198px + env(safe-area-inset-bottom));pointer-events:auto;border:2px solid rgba(255,255,255,.7);color:#fff;font-weight:900;border-radius:999px;padding:11px 18px;font-size:15px;background:rgba(90,50,140,.82);text-shadow:0 1px 2px #000;touch-action:none;cursor:pointer;min-width:132px}
+#btnTool:active{transform:scale(.95)}
 .smallBtn{width:46px;height:46px;font-size:19px;border-radius:14px;background:rgba(4,32,48,.65)}
 .overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(4,40,66,.55),rgba(2,20,36,.78));padding:16px}
 .card{max-width:620px;width:100%;max-height:94vh;overflow:auto;text-align:center;background:linear-gradient(180deg,rgba(8,74,110,.94),rgba(5,45,72,.96));border:2px solid rgba(255,255,255,.35);border-radius:26px;padding:clamp(18px,4vw,34px);box-shadow:0 24px 60px rgba(0,0,0,.5)}
@@ -70,12 +72,12 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 .arrowBtn{width:46px;height:46px;border:0;border-radius:12px;background:linear-gradient(180deg,#2ea8ff,#1478c8);color:#fff;font-size:19px;font-weight:900;cursor:pointer;flex:none}
 #preview{width:min(210px,52vw);height:auto;display:block;margin:4px auto}
 .cred{opacity:.85;font-size:14px;margin:12px 0 0}
-/* ---- v1.8: multiplayer, PWA, paisagem ---- */
+/* ---- v1.8: multiplayer, PWA, paisagem · v1.9: ferramenta/construir ---- */
 #nameTags{position:fixed;inset:0;z-index:8;pointer-events:none;overflow:hidden}
 .nameTag{position:absolute;transform:translate(-50%,-100%);background:rgba(4,32,48,.72);border:1.5px solid rgba(255,255,255,.65);color:#fff;font-size:13px;font-weight:800;padding:2px 10px;border-radius:999px;white-space:nowrap;text-shadow:0 1px 2px #000}
 .nameTag .bubble{display:block;text-align:center;font-size:15px;background:#fff;color:#123;border-radius:12px;padding:3px 9px;margin:-26px -4px 4px;box-shadow:0 3px 10px rgba(0,0,0,.35)}
 #mpList{top:calc(150px + env(safe-area-inset-top));left:10px;background:rgba(4,32,48,.62);border-radius:12px;padding:6px 10px;font-size:13px;font-weight:700;line-height:1.5;display:none;max-width:44vw}
-#emoteBar{position:fixed;z-index:9;right:12px;bottom:calc(270px + env(safe-area-inset-bottom));display:none;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:78vw}
+#emoteBar{position:fixed;z-index:9;right:12px;bottom:calc(322px + env(safe-area-inset-bottom));display:none;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:78vw}
 #emoteBar button{pointer-events:auto;border:2px solid rgba(255,255,255,.65);background:rgba(4,32,48,.82);color:#fff;font-weight:800;font-size:15px;border-radius:999px;padding:8px 13px;cursor:pointer}
 #rotateHint{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(3,24,38,.88);padding:20px;text-align:center}
 #rotateHint .card{max-width:420px}
@@ -94,9 +96,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
  #joyKnob{width:46px;height:46px}
  .btns{grid-template-columns:60px 60px;gap:8px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom))}
  .btns button{width:60px;height:60px;font-size:12px}#btnAcao{width:68px;height:68px;font-size:14px}
- #topBtns{bottom:calc(152px + env(safe-area-inset-bottom));right:10px}
+ #topBtns{bottom:calc(206px + env(safe-area-inset-bottom));right:10px}
+ #btnTool{bottom:calc(158px + env(safe-area-inset-bottom));right:12px;padding:8px 14px;font-size:13px;min-width:116px}
  .smallBtn{width:40px;height:40px;font-size:16px}
- #emoteBar{bottom:calc(200px + env(safe-area-inset-bottom))}
+ #emoteBar{bottom:calc(254px + env(safe-area-inset-bottom))}
  #prompt{bottom:16vh}
  .overlay{padding:8px}.card{max-height:97vh;padding:14px 20px;border-radius:20px}
  .card h1{font-size:clamp(26px,6vh,40px)}.card p{font-size:14px;margin:6px 0}
@@ -116,7 +119,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
   <div class="barRow">❤️<div class="bar"><i id="vidaFill"></i></div></div>
   <div class="barRow">🍗<div class="bar"><i id="fomeFill"></i></div></div>
   <div class="barRow">💧<div class="bar"><i id="sedeFill"></i></div></div>
-  <div id="inv">🥥 0 &nbsp;🪵 0 &nbsp;🐟 0<br>🍖 0 &nbsp;🦀 0 &nbsp;🐚 0</div>
+  <div id="inv">🥥 0 &nbsp;🪵 0 &nbsp;🐟 0<br>🍖 0 &nbsp;🦀 0 &nbsp;🐚 0<br>🟫 0 &nbsp;🪨 0 &nbsp;🔩 0</div>
 </div>
 <div class="hud" id="objective">🌴 Náufraga<small>Carregando…</small></div>
 <canvas class="hud" id="minimap" width="208" height="208"></canvas>
@@ -128,7 +131,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
   <button id="btnComer">COMER</button><button id="btnAcao">AÇÃO</button>
   <button id="btnBeber">BEBER</button><button id="btnPular">PULAR</button>
 </div>
-<div id="topBtns"><button class="smallBtn hidden" id="btnEmote" title="Frases e emojis">💬</button><button class="smallBtn" id="btnSom" title="Som">🔊</button><button class="smallBtn" id="btnPausa" title="Pausa">⏸</button></div>
+<button id="btnTool" title="Trocar ferramenta (tecla T)">✋ Ação</button>
+<div id="topBtns"><button class="smallBtn hidden" id="btnEmote" title="Frases e emojis">💬</button><button class="smallBtn" id="btnCraft" title="Construir (tecla C)">🔨</button><button class="smallBtn" id="btnSom" title="Som">🔊</button><button class="smallBtn" id="btnPausa" title="Pausa">⏸</button></div>
 <div class="hud" id="mpList"></div>
 <div id="nameTags"></div>
 <div id="emoteBar"></div>
@@ -146,7 +150,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
   <div class="card">
     <h1>🌴 <span>Náufraga</span></h1>
     <p><b>Sobrevivência 3D no navegador — sem instalar nada.</b><br>
-    <span id="menuSub">Explore as ilhas, derrube coqueiros, cave na areia, monte a fogueira, pesque, conserte a canoa e acenda o farol!</span></p>
+    <span id="menuSub">Explore as ilhas grandes, escave a terra, mine pedra e ferro, entre na Caverna Cristal, monte a fogueira, pesque, conserte a canoa e acenda o farol!</span></p>
     <div class="menuGrid">
       <button class="bigBtn green wide hidden" id="btnContinuar">▶ Continuar de onde parei</button>
       <button class="bigBtn green wide" id="btnJogar">▶ Jogar agora</button>
@@ -159,7 +163,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     </div>
     <p style="margin:4px 0 0;opacity:.92">Na versão Android tem cabana, rede, tocha e sons — e as <b>atualizações chegam dentro do jogo</b>.</p>
     <p class="cred hidden" id="iosHint">📲 No iPhone/iPad: toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b> pra instalar.</p>
-    <p class="cred">v1.8 • Um jogo de TPoll • <a href="https://github.com/TPollTech/Ilha-Viva-Survival" target="_blank" rel="noopener" style="color:#9adcff">projeto no GitHub</a></p>
+    <p class="cred">v1.9 • Um jogo de TPoll • <a href="https://github.com/TPollTech/Ilha-Viva-Survival" target="_blank" rel="noopener" style="color:#9adcff">projeto no GitHub</a></p>
   </div>
 </div>
 
@@ -198,6 +202,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
       <div>🦈 Cuidado com tubarão e tempestade. Cuide de vida, fome e sede!</div>
       <div>💧 A <b>lagoa</b> da primeira ilha tem água doce: aperte BEBER perto dela</div>
       <div>🗺️ Explore: mirante, gruta com cristal e destroços de barco nas ilhas</div>
+      <div>🕳️ <b>Caverna Cristal</b> na encosta norte da primeira ilha (marcada 🕳 no minimapa): entra andando, tem cristal e ferro lá dentro — leva uma tocha!</div>
+      <div>🧰 <b>Botão de ferramenta / tecla T</b> troca: ✋ Ação, ⛏ Escavar (cava a terra de verdade!), 🪨 Minerar (precisa de picareta) e 🧱 Aterrar (usa terra pra levantar o chão)</div>
+      <div>🔨 <b>Construir / tecla C</b> — picareta de pedra (2 🪵 + 3 🪨), picareta de ferro (2 🔩 + 2 🪵) e tocha (1 🪵). Escavar rende terra e às vezes pedra</div>
+      <div>📷 <b>Câmera:</b> pinça ou rodinha do mouse aproxima/afasta; em Configurações dá pra mudar sensibilidade, inverter o Y e jogar a câmera pro ombro direito</div>
       <div>🌐 <b>Jogar junto:</b> crie uma sala, passe o código pros amigos e explorem o mesmo mundo (até 8 pessoas)</div>
       <div>📲 Dá pra instalar: botão <b>Instalar o jogo</b> no menu (no iPhone: Compartilhar &gt; Adicionar à Tela de Início)</div>
     </div>
@@ -211,9 +219,12 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     <button class="bigBtn blue" id="btnCfgSom">🔊 Som: ligado</button>
     <button class="bigBtn blue" id="btnCfgQualidade">🎨 Qualidade: Automática</button>
     <p class="cred" style="margin-top:0">Automática ajusta sozinha pro celular rodar liso.</p>
+    <button class="bigBtn blue" id="btnCfgSens">📷 Sensibilidade da câmera: Normal</button>
+    <button class="bigBtn blue" id="btnCfgInvert">📷 Inverter câmera (Y): Não</button>
+    <button class="bigBtn blue" id="btnCfgShoulder">📷 Câmera: Centro</button>
     <button class="bigBtn blue" id="btnCfgPerfil">👤 Perfil</button>
     <button class="bigBtn" id="btnCfgVoltar">← Voltar</button>
-    <p class="cred">v1.8 • Um jogo de TPoll</p>
+    <p class="cred">v1.9 • Um jogo de TPoll</p>
   </div>
 </div>
 
@@ -224,9 +235,20 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     <button class="bigBtn green" id="btnVoltar">▶ Voltar ao jogo</button>
     <a class="bigBtn" href="https://github.com/TPollTech/Ilha-Viva-Survival/releases/latest/download/Ilha-Viva-Survival.apk">📱 Baixar o jogo completo pra Android</a>
     <button class="bigBtn green" id="btnMultiPausa">🌐 Jogar junto</button>
+    <button class="bigBtn" id="btnCraftPausa">🔨 Construir (picareta, tocha…)</button>
     <button class="bigBtn" id="btnPersonagemPausa">🧍 Personagem</button>
     <button class="bigBtn blue" id="btnNovo">🔄 Começar do zero</button>
     <button class="bigBtn blue" id="btnMenuPausa">🏠 Menu inicial</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="craftScreen">
+  <div class="card">
+    <h1 style="font-size:38px">🔨 Construir</h1>
+    <p id="craftInv" style="margin:4px 0"></p>
+    <div id="craftList"></div>
+    <p class="cred">Escavar (⛏) rende terra e às vezes pedra. Minerar pedra e ferro pede picareta. A tocha clareia a caverna.</p>
+    <button class="bigBtn blue" id="btnCraftVoltar">← Voltar</button>
   </div>
 </div>
 
@@ -349,7 +371,7 @@ vec3 grade(vec3 c){float l=dot(c,vec3(0.299,0.587,0.114));
  c=mix(vec3(l),c,1.05);c=(c-0.5)*1.02+0.5;
  float vig=1.0-0.035*dot(vClip,vClip);return clamp(c*vig,0.0,1.0);}
 vec3 applyFog(vec3 c){if(uNoFog>0.5)return c;
- float f=smoothstep(70.0,250.0,vDist);return mix(c,uFog,f*f*0.88);}
+ float f=smoothstep(95.0,360.0,vDist);return mix(c,uFog,f*f*0.88);}
 void main(){
  if(uSky>0.5){ /* cúpula do céu: gradiente + disco/brilho do sol */
   vec3 dir=normalize(vLocal);
@@ -376,9 +398,9 @@ void main(){
   vec3 hv=normalize(sunDir+viewDir);
   c+=uSunCol*pow(max(dot(n,hv),0.0),70.0)*(0.15+0.7*spark)*uSunI;
   /* espuma na beira: distância até a linha da praia de cada ilha */
-  float sd=min(length(vWorld.xz-vec2(0.0,0.0))-43.8,
-    min(length(vWorld.xz-vec2(10.0,-175.0))-30.0,
-        length(vWorld.xz-vec2(135.0,-125.0))-30.2));
+  float sd=min(length(vWorld.xz-vec2(0.0,0.0))-66.0,
+    min(length(vWorld.xz-vec2(15.0,-260.0))-47.0,
+        length(vWorld.xz-vec2(200.0,-185.0))-41.0));
   float foam=1.0-smoothstep(0.15,1.5,abs(sd-0.55+sin(uTime*1.5+sd*1.7)*0.4));
   foam*=0.5+0.4*sin(uTime*2.2+sd*3.1+vWorld.x*0.35+vWorld.z*0.3);
   if(uRain>0.5){vec2 cell=fract(vWorld.xz*0.55)-0.5;
@@ -647,36 +669,190 @@ function drawMesh(mesh,model,emissive,alpha,opts){opts=opts||{};gl.useProgram(pr
  gl.drawElements(gl.TRIANGLES,opts.count==null?mesh.count:opts.count,gl.UNSIGNED_SHORT,0);}
 /* cúpula do céu (gradiente e sol são calculados no shader) */
 const skyMesh=(()=>{const b=new Builder();b.mat(TILE.plain,0,0,0.01);
- b.sphere(0,0,0,540,[1,1,1],1,14,20);return b.upload(false);})();
+ b.sphere(0,0,0,720,[1,1,1],1,14,20);return b.upload(false);})();
 
 /* ---------- mundo ---------- */
 /*WORLD-PURE-START*/
-/* Mundo v1.8 (mesma spec do Android): ilhas maiores e mais longe uma da
-   outra. r é o raio nominal; a praia (h≈0) fica em ~0,75r pela gaussiana. */
-const ISLANDS=[{x:0,z:0,r:58,h:6.0},{x:10,z:-175,r:42,h:5.0},{x:135,z:-125,r:36,h:8.5}];
-const WORLD={x0:-110,x1:220,z0:-260,z1:90};
-const SPAWN={x:0,z:37};            /* praia sul da ilha 1 */
-const CANOE0={x:3,z:44};           /* canoa na água rasa, logo ao sul */
-const FIRE0={x:5,z:31};            /* fogueira perto do spawn */
-const SIGNAL0={x:14,z:-167};       /* sinal no alto da ilha 2 */
+/* Mundo v1.9 (mesma spec do Android): ilhas ainda maiores, caverna
+   explorável, escavação/mineração. r é o raio nominal; a praia (h≈0)
+   fica em ~0,78r pela gaussiana. Este bloco é puro (sem DOM/WebGL)
+   pra poder testar em node: altura, edições, caverna, câmera, save. */
+const ISLANDS=[{x:0,z:0,r:85,h:7.5},{x:15,z:-260,r:62,h:6.0},{x:200,z:-185,r:54,h:10.0}];
+/* ilhas da v1.8: só pra migrar a posição de save antigo */
+const OLD_ISLANDS=[{x:0,z:0,r:58},{x:10,z:-175,r:42},{x:135,z:-125,r:36}];
+const WORLD={x0:-150,x1:300,z0:-380,z1:130};
+const SPAWN={x:0,z:52};            /* praia sul da ilha 1 */
+const CANOE0={x:4,z:68};           /* canoa na água rasa, logo ao sul */
+const FIRE0={x:7,z:45};            /* fogueira perto do spawn */
+const SIGNAL0={x:21,z:-248};       /* sinal no alto da ilha 2 */
 const POIS={
- lagoa:{x:-22,z:-18,r:8,nome:"💧 Lagoa de água doce"},
- mirante:{x:9,z:-5,nome:"🔭 Mirante"},
- gruta:{x:29,z:-183,nome:"🕳️ Gruta dos cristais"},
- destrocos:{x:112,z:-107,nome:"🚢 Destroços de barco"}};
-function groundH(x,z){let h=-3.2;
- for(const I of ISLANDS){const dx=x-I.x,dz=z-I.z,d2=dx*dx+dz*dz;
-  h+= (I.h+3.2)*Math.exp(-d2/(2*Math.pow(I.r*0.52,2)));}
+ lagoa:{x:-38,z:-14,r:11,nome:"💧 Lagoa de água doce"},
+ mirante:{x:13,z:-7,nome:"🔭 Mirante"},
+ caverna:{x:-30,z:-34,nome:"🕳️ Caverna Cristal"},
+ gruta:{x:43,z:-272,nome:"🕳️ Gruta dos cristais"},
+ destrocos:{x:165,z:-158,nome:"🚢 Destroços de barco"}};
+/* morros e vales determinísticos (x,z,amplitude,sigma): relevo variado
+   sem quebrar praia, spawn nem pontos de interesse */
+const BUMPS=[
+ [28,18,1.5,16],[-14,30,-1.1,13],[38,-24,1.3,14],[-52,16,1.2,15],
+ [8,-44,-0.9,12],[-8,-16,1.0,11],[52,34,-0.8,12],[-58,-30,1.0,13],[-54,-14,1.5,11],
+ [40,-238,1.2,13],[-12,-246,-0.9,11],[24,-292,1.1,12],[-20,-282,0.9,12],
+ [228,-168,1.6,13],[178,-206,-1.0,11],[216,-214,1.2,12],[172,-172,0.9,10]];
+function baseGroundH(x,z){let h=-3.2;
+ for(const I of ISLANDS){const dx=x-I.x,dz=z-I.z,d2=dx*dx+dz*dz,s=I.r*0.52;
+  if(d2<11.6*s*s)h+=(I.h+3.2)*Math.exp(-d2/(2*s*s));}
  /* cratera da ilha do farol: miolo afundado, borda alta em volta */
- {const dx=x-ISLANDS[2].x,dz=z-ISLANDS[2].z;
-  h-=2.4*Math.exp(-(dx*dx+dz*dz)/(2*6*6));}
- /* depressão da lagoa (água doce) no noroeste da ilha 1 */
- {const dx=x-POIS.lagoa.x,dz=z-POIS.lagoa.z;
-  h-=1.95*Math.exp(-(dx*dx+dz*dz)/(2*6.5*6.5));}
- h+=Math.sin(x*0.35)*Math.cos(z*0.3)*0.12;return h;}
-/* Save antigo (mundo menor) no mundo novo: mantém a posição se ainda for
-   terra/raso; se caiu em água funda ou fora do mundo, volta pra praia do
-   spawn. Canoa enterrada no morro também volta pra água rasa. */
+ {const dx=x-ISLANDS[2].x,dz=z-ISLANDS[2].z,d2=dx*dx+dz*dz;
+  if(d2<900)h-=3.2*Math.exp(-d2/(2*9*9));}
+ /* depressão da lagoa (água doce) no oeste da ilha 1 */
+ {const dx=x-POIS.lagoa.x,dz=z-POIS.lagoa.z,d2=dx*dx+dz*dz;
+  if(d2<900)h-=2.8*Math.exp(-d2/(2*9.5*9.5));}
+ for(const b of BUMPS){const dx=x-b[0],dz=z-b[1],d2=dx*dx+dz*dz,s=b[3];
+  if(d2<9*s*s)h+=b[2]*Math.exp(-d2/(2*s*s));}
+ h+=Math.sin(x*0.35)*Math.cos(z*0.3)*0.12+Math.sin(x*0.11+z*0.07)*0.16;
+ return h;}
+/* ---- escavação: edições de altura em grade de 2m ----
+   EDITS: "gx,gz" -> delta total da célula (clamp ±2,7m). groundH soma
+   a edição com interpolação bilinear entre centros de célula, então o
+   buraco/aterramento fica suave. Teto de 4000 células editadas. */
+const EDIT_CELL=2,EDIT_MAX=4000,EDIT_LIM=2.7;
+const EDITS=new Map();
+const editKey=(gx,gz)=>gx+","+gz;
+function editDeltaAt(x,z){
+ if(EDITS.size===0)return 0;
+ const fx=x/EDIT_CELL-0.5,fz=z/EDIT_CELL-0.5;
+ const gx=Math.floor(fx),gz=Math.floor(fz),tx=fx-gx,tz=fz-gz;
+ const d00=EDITS.get(editKey(gx,gz))||0,d10=EDITS.get(editKey(gx+1,gz))||0,
+       d01=EDITS.get(editKey(gx,gz+1))||0,d11=EDITS.get(editKey(gx+1,gz+1))||0;
+ return (d00*(1-tx)+d10*tx)*(1-tz)+(d01*(1-tx)+d11*tx)*tz;}
+function groundH(x,z){return baseGroundH(x,z)+editDeltaAt(x,z);}
+/* lugares onde não pode escavar/aterrar (senão quebra objetivo/caverna) */
+function editProtected(x,z){
+ if(Math.hypot(x-POIS.lagoa.x,z-POIS.lagoa.z)<POIS.lagoa.r+2)return true;
+ if(Math.hypot(x-POIS.caverna.x,z-POIS.caverna.z)<7)return true;
+ if(Math.hypot(x-POIS.gruta.x,z-POIS.gruta.z)<7)return true;
+ if(Math.hypot(x-POIS.mirante.x,z-POIS.mirante.z)<5)return true;
+ if(Math.hypot(x-POIS.destrocos.x,z-POIS.destrocos.z)<6)return true;
+ if(Math.hypot(x-FIRE0.x,z-FIRE0.z)<4)return true;
+ if(Math.hypot(x-SIGNAL0.x,z-SIGNAL0.z)<4)return true;
+ if(Math.hypot(x-SPAWN.x,z-SPAWN.z)<3)return true;
+ return false;}
+/* Aplica uma cavada (amount<0) ou aterramento (amount>0) centrado em
+   (x,z), raio ~2,2m com queda suave. Devolve {ok,cells,reason} onde
+   cells são os deltas ABSOLUTOS novos ([gx,gz,delta]) — serve pra
+   reconstruir os chunks afetados e pra mandar no multiplayer. */
+function applyEdit(x,z,amount){
+ if(editProtected(x,z))return{ok:false,reason:"protegido",cells:[]};
+ const base=baseGroundH(x,z),cur=editDeltaAt(x,z);
+ if(amount<0&&base+cur<0.35)return{ok:false,reason:"agua",cells:[]};
+ if(amount>0&&base+cur>11)return{ok:false,reason:"alto",cells:[]};
+ const R=2.2,cells=[];
+ const gx0=Math.floor((x-R)/EDIT_CELL),gx1=Math.floor((x+R)/EDIT_CELL);
+ const gz0=Math.floor((z-R)/EDIT_CELL),gz1=Math.floor((z+R)/EDIT_CELL);
+ let novas=0;
+ for(let gx=gx0;gx<=gx1;gx++)for(let gz=gz0;gz<=gz1;gz++){
+  const cx=gx*EDIT_CELL+1,cz=gz*EDIT_CELL+1;
+  const d=Math.hypot(cx-x,cz-z);if(d>R+0.6)continue;
+  if(!EDITS.has(editKey(gx,gz)))novas++;}
+ if(EDITS.size+novas>EDIT_MAX)return{ok:false,reason:"cheio",cells:[]};
+ for(let gx=gx0;gx<=gx1;gx++)for(let gz=gz0;gz<=gz1;gz++){
+  const cx=gx*EDIT_CELL+1,cz=gz*EDIT_CELL+1;
+  const d=Math.hypot(cx-x,cz-z);if(d>R+0.6)continue;
+  const w=Math.max(0,Math.cos(Math.min(d/(R+0.6),1)*Math.PI/2));
+  if(w<=0.01)continue;
+  const k=editKey(gx,gz),antes=EDITS.get(k)||0;
+  let novo=antes+amount*w;
+  novo=Math.max(-EDIT_LIM,Math.min(EDIT_LIM,novo));
+  /* cavar não fura pra debaixo d'água; aterrar não vira montanha */
+  const b=baseGroundH(cx,cz);
+  if(novo<0)novo=Math.max(novo,0.12-b);
+  if(novo>0)novo=Math.min(novo,11-b);
+  novo=Math.round(novo*20)/20;
+  if(Math.abs(novo-antes)<0.01)continue;
+  if(novo===0)EDITS.delete(k);else EDITS.set(k,novo);
+  cells.push([gx,gz,novo]);}
+ if(!cells.length)return{ok:false,reason:amount<0?"fundo":"alto",cells:[]};
+ return{ok:true,cells};}
+/* persistência compacta: lista plana [gx,gz,delta*20, ...] */
+function editsEncode(){const out=[];
+ for(const[k,v]of EDITS){const c=k.indexOf(",");
+  out.push(+k.slice(0,c),+k.slice(c+1),Math.round(v*20));}
+ return out;}
+function editsDecode(arr){ /* valida/clampa tudo (save ou rede) */
+ const limpo=[];
+ if(!Array.isArray(arr))return limpo;
+ const max=Math.min(arr.length,EDIT_MAX*3);
+ for(let i=0;i+2<max;i+=3){
+  const gx=Math.round(+arr[i]),gz=Math.round(+arr[i+1]);
+  let d=(+arr[i+2])/20;
+  if(!isFinite(gx)||!isFinite(gz)||!isFinite(d))continue;
+  if(gx<-80||gx>155||gz<-195||gz>70)continue;
+  d=Math.max(-EDIT_LIM,Math.min(EDIT_LIM,Math.round(d*20)/20));
+  limpo.push([gx,gz,d]);}
+ return limpo;}
+function editsLoad(arr){EDITS.clear();
+ for(const[gx,gz,d]of editsDecode(arr))
+  if(d!==0)EDITS.set(editKey(gx,gz),d);
+ return EDITS.size;}
+/* ---- cavernas exploráveis ----
+   Cada caverna: boca (ex,ez) na encosta, túnel reto na direção (dx,dz)
+   (pra dentro do morro) e câmara redonda no fim. Coordenadas locais:
+   s = profundidade ao longo do túnel, lat = desvio lateral. O piso é
+   função própria (desce suave da boca até a câmara) e a parede é um
+   clamp na união corredor+câmara: não dá pra cair pra fora do mundo. */
+const CAVES=[
+ {id:1,nome:"Caverna Cristal",ex:-30,ez:-34,dx:0.66,dz:0.75,
+  halfW:2.1,chamberS:24,chamberR:8.5,slope:0.085,ceil:3.0,chamberCeil:4.8},
+ {id:2,nome:"Gruta dos cristais",ex:43,ez:-272,dx:-0.92,dz:0.39,
+  halfW:1.9,chamberS:13,chamberR:5.5,slope:0.07,ceil:2.8,chamberCeil:3.2}];
+for(const c of CAVES){const l=Math.hypot(c.dx,c.dz);c.dx/=l;c.dz/=l;
+ c.lx=-c.dz;c.lz=c.dx; /* vetor lateral */
+ c.floorY=baseGroundH(c.ex,c.ez)-0.2;
+ c.cx=c.ex+c.dx*c.chamberS;c.cz=c.ez+c.dz*c.chamberS;}
+function caveLocal(c,x,z){const px=x-c.ex,pz=z-c.ez;
+ return{s:px*c.dx+pz*c.dz,lat:px*c.lx+pz*c.lz};}
+function cavePoint(c,s,lat){return{x:c.ex+c.dx*s+c.lx*lat,
+ z:c.ez+c.dz*s+c.lz*lat};}
+function caveFloorAt(c,x,z){const{s}=caveLocal(c,x,z);
+ return c.floorY-c.slope*Math.min(Math.max(s,0),c.chamberS);}
+function caveCeilAt(c,x,z){const{s,lat}=caveLocal(c,x,z);
+ const inChamber=Math.hypot(s-c.chamberS,lat)<c.chamberR;
+ return caveFloorAt(c,x,z)+(inChamber?c.chamberCeil:c.ceil);}
+function caveInside(c,x,z){const{s,lat}=caveLocal(c,x,z);
+ if(s>=-2&&s<=c.chamberS&&Math.abs(lat)<=c.halfW)return true;
+ return Math.hypot(s-c.chamberS,lat)<=c.chamberR;}
+/* prende o ponto dentro da caverna (parede): projeta pro corredor ou
+   pra câmara, o que estiver mais perto */
+function caveClamp(c,x,z){let{s,lat}=caveLocal(c,x,z);
+ const inCorr=s>=-2&&s<=c.chamberS&&Math.abs(lat)<=c.halfW;
+ const inCham=Math.hypot(s-c.chamberS,lat)<=c.chamberR;
+ if(inCorr||inCham)return{x,z,s,lat};
+ const cs=Math.max(-2,Math.min(c.chamberS,s)),
+       clat=Math.max(-c.halfW+0.02,Math.min(c.halfW-0.02,lat));
+ let ds=s-c.chamberS,dl=lat;const dd=Math.hypot(ds,dl)||1;
+ const hs=c.chamberS+ds/dd*(c.chamberR-0.02),hl=dl/dd*(c.chamberR-0.02);
+ const dCorr=Math.hypot(s-cs,lat-clat),dCham=Math.hypot(s-hs,lat-hl);
+ if(dCorr<=dCham){s=cs;lat=clat;}else{s=hs;lat=hl;}
+ const p=cavePoint(c,s,lat);return{x:p.x,z:p.z,s,lat};}
+/* entrar é andando pela boca: cruza s>0,8 dentro da largura do túnel
+   e perto do chão da boca (não andando por cima do morro) */
+function caveEnterCheck(c,x,z,py){const{s,lat}=caveLocal(c,x,z);
+ return s>0.8&&s<4.5&&Math.abs(lat)<c.halfW&&py<c.floorY+2.6;}
+function caveExitCheck(c,x,z){const{s}=caveLocal(c,x,z);return s<-0.6;}
+/* ---- save antigo (mundo menor) no mundo novo: remapeia a posição
+   pela ilha mais próxima, escalando o desvio pelo raio novo; se cair
+   em água funda ou fora, volta pra praia do spawn. ---- */
+function remapSavePos(x,z){
+ if(!isFinite(x)||!isFinite(z))return{x:SPAWN.x,z:SPAWN.z,moved:true};
+ let bi=0,bd=1e18;
+ OLD_ISLANDS.forEach((I,i)=>{const d=Math.hypot(x-I.x,z-I.z);
+  if(d<bd){bd=d;bi=i;}});
+ const O=OLD_ISLANDS[bi],N=ISLANDS[bi],k=N.r/O.r;
+ const nx=N.x+(x-O.x)*k,nz=N.z+(z-O.z)*k;
+ const cx=Math.min(Math.max(nx,WORLD.x0+4),WORLD.x1-4),
+       cz=Math.min(Math.max(nz,WORLD.z0+4),WORLD.z1-4);
+ if(groundH(cx,cz)<-0.9)return{x:SPAWN.x,z:SPAWN.z,moved:true};
+ return{x:cx,z:cz,moved:true};}
 function clampSavePos(x,z){
  if(!isFinite(x)||!isFinite(z))return{x:SPAWN.x,z:SPAWN.z,moved:true};
  const cx=Math.min(Math.max(x,WORLD.x0+4),WORLD.x1-4),
@@ -688,6 +864,25 @@ function clampCanoePos(x,z){
     x<WORLD.x0||x>WORLD.x1||z<WORLD.z0||z>WORLD.z1)
   return{x:CANOE0.x,z:CANOE0.z,moved:true};
  return{x:x,z:z,moved:false};}
+/* ---- colisão da câmera em 3ª pessoa ----
+   Amostra o segmento alvo->câmera desejada e devolve a maior distância
+   livre (puxa pra perto quando tem morro, palmeira ou parede da
+   caverna no caminho; nunca entra debaixo da terra). Pura: recebe a
+   função de altura e a lista de palmeiras. */
+function camCollideDist(tx,ty,tz,dx,dy,dz,maxDist,groundFn,palmList,cave){
+ const steps=14;let livre=maxDist;
+ for(let i=2;i<=steps;i++){const t=i/steps,d=maxDist*t;
+  const x=tx+dx*d,y=ty+dy*d,z=tz+dz*d;
+  let bateu=false;
+  if(cave){if(!caveInside(cave,x,z)||y>caveCeilAt(cave,x,z)-0.35||
+      y<caveFloorAt(cave,x,z)+0.4)bateu=true;}
+  else if(y<groundFn(x,z)+0.45)bateu=true;
+  if(!bateu&&palmList)for(const p of palmList){
+   if(p.state!==0)continue;
+   const px=x-p.x,pz=z-p.z;
+   if(px*px+pz*pz<0.42&&y<p.h+5.6*p.s){bateu=true;break;}}
+  if(bateu){livre=Math.max(2.0,maxDist*(i-1)/steps);break;}}
+ return livre;}
 /*WORLD-PURE-END*/
 const C={sand:[0.96,0.86,0.62],sand2:[0.9,0.78,0.54],grass:[0.30,0.75,0.32],grass2:[0.23,0.65,0.30],
  trunk:[0.58,0.41,0.26],leaf:[0.18,0.66,0.30],leaf2:[0.30,0.80,0.36],rock:[0.56,0.56,0.58],rockD:[0.4,0.39,0.42],
@@ -705,45 +900,84 @@ function terrainColor(x,h,z){ /* mistura suave: molhado→areia→grama→pedra.
  c=mix3(c,C.grass,sm(1.6,2.8,h)*(0.55+hash*0.45));
  c=mix3(c,C.rock,sm(3.6,4.8,h));
  const v=0.98+hash*0.04;return [c[0]*v,c[1]*v,c[2]*v];}
-function buildTerrain(){ /* 2x2 pedaços cobrindo o mundo novo; cada um
-   com ~21k vértices (seguro pro índice Uint16) e célula de ~2,3m */
- const norAt=(x,z)=>{const e=0.7;
-  const gx=(groundH(x+e,z)-groundH(x-e,z))/(2*e);
-  const gz=(groundH(x,z+e)-groundH(x,z-e))/(2*e);
-  const l=Math.hypot(gx,1,gz);return [-gx/l,1/l,-gz/l];};
- const meshes=[],CH=2,N=72;
- for(let cx=0;cx<CH;cx++)for(let cz=0;cz<CH;cz++){
-  const b=new Builder();
-  const X0=WORLD.x0+(WORLD.x1-WORLD.x0)*cx/CH,X1=WORLD.x0+(WORLD.x1-WORLD.x0)*(cx+1)/CH;
-  const Z0=WORLD.z0+(WORLD.z1-WORLD.z0)*cz/CH,Z1=WORLD.z0+(WORLD.z1-WORLD.z0)*(cz+1)/CH;
-  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
-   const x0=X0+i/N*(X1-X0),x1=X0+(i+1)/N*(X1-X0);
-   const z0=Z0+j/N*(Z1-Z0),z1=Z0+(j+1)/N*(Z1-Z0);
-   const pts=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]].map(([x,z])=>[x,groundH(x,z),z]);
-   const hc=pts.reduce((t,q)=>t+q[1],0)/4;
-   /* tile constante no quad (senão interpola entre tiles do atlas) */
-   b.mat(hc>3.9?TILE.rock:hc>1.15?TILE.grass:hc>0.75?TILE.dirt:TILE.sand,
-    hc<0.25?0.22:0.03,0.04,0.55);
-   const ids=pts.map(q=>{const n=norAt(q[0],q[2]);
-    return b.vert(q[0],q[1],q[2],terrainColor(q[0],q[1],q[2]),n[0],n[1],n[2]);});
-   b.tri(ids[0],ids[2],ids[1]);b.tri(ids[0],ids[3],ids[2]);}
-  const mesh=b.upload(false);
-  mesh.cx=(X0+X1)/2;mesh.cz=(Z0+Z1)/2;meshes.push(mesh);}
+/* Terreno em chunks de 75m: desenha só os perto da câmera (culling
+   por qualidade) e escavar/aterrar reconstrói só o chunk afetado.
+   Altura/normal/cor são calculadas uma vez por ponto da grade. */
+const CHUNK=75;
+const CH_COLS=Math.ceil((WORLD.x1-WORLD.x0)/CHUNK);
+const CH_ROWS=Math.ceil((WORLD.z1-WORLD.z0)/CHUNK);
+function buildTerrainChunk(ci,cj){
+ const N=[26,32,38][effLevel()]; /* célula ~2,9/2,3/2,0m por qualidade */
+ const X0=WORLD.x0+ci*CHUNK,Z0=WORLD.z0+cj*CHUNK;
+ const b=new Builder();
+ const hs=new Float32Array((N+1)*(N+1)),nors=new Float32Array((N+1)*(N+1)*3);
+ const cols=new Array((N+1)*(N+1));
+ for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){
+  const x=X0+i/N*CHUNK,z=Z0+j/N*CHUNK,k=j*(N+1)+i;
+  hs[k]=groundH(x,z);}
+ /* normal pela diferença entre vizinhos da grade: rápido e suave */
+ const cell=CHUNK/N;
+ for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){
+  const x=X0+i/N*CHUNK,z=Z0+j/N*CHUNK,k=j*(N+1)+i;
+  cols[k]=terrainColor(x,hs[k],z);
+  const hl=hs[j*(N+1)+Math.max(i-1,0)],hr=hs[j*(N+1)+Math.min(i+1,N)];
+  const hd=hs[Math.max(j-1,0)*(N+1)+i],hu=hs[Math.min(j+1,N)*(N+1)+i];
+  const gx=(hr-hl)/(2*cell),gz=(hu-hd)/(2*cell);
+  const l=Math.hypot(gx,1,gz);
+  nors[k*3]=-gx/l;nors[k*3+1]=1/l;nors[k*3+2]=-gz/l;}
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+  const x0=X0+i/N*CHUNK,x1=X0+(i+1)/N*CHUNK;
+  const z0=Z0+j/N*CHUNK,z1=Z0+(j+1)/N*CHUNK;
+  const k00=j*(N+1)+i,k10=k00+1,k01=k00+N+1,k11=k01+1;
+  const hc=(hs[k00]+hs[k10]+hs[k01]+hs[k11])/4;
+  /* tile constante no quad (senão interpola entre tiles do atlas) */
+  b.mat(hc>4.6?TILE.rock:hc>1.15?TILE.grass:hc>0.75?TILE.dirt:TILE.sand,
+   hc<0.25?0.22:0.03,0.04,0.55);
+  const v=(k,x,z)=>b.vert(x,hs[k],z,cols[k],nors[k*3],nors[k*3+1],nors[k*3+2]);
+  const a=v(k00,x0,z0),c=v(k10,x1,z0),d=v(k11,x1,z1),e2=v(k01,x0,z1);
+  b.tri(a,d,c);b.tri(a,e2,d);}
+ const mesh=b.upload(false);
+ mesh.cx=X0+CHUNK/2;mesh.cz=Z0+CHUNK/2;mesh.ci=ci;mesh.cj=cj;
+ return mesh;}
+function buildTerrain(){const meshes=[];
+ for(let ci=0;ci<CH_COLS;ci++)for(let cj=0;cj<CH_ROWS;cj++)
+  meshes.push(buildTerrainChunk(ci,cj));
  return meshes;}
+/* reconstrói só os chunks tocados pelas células editadas */
+function rebuildChunksForCells(cells){
+ const feitos=new Set();
+ const add=(i,j)=>{if(i<0||j<0||i>=CH_COLS||j>=CH_ROWS)return;
+  const key=i+","+j;if(feitos.has(key))return;feitos.add(key);
+  const idx=terrainMeshes.findIndex(m=>m.ci===i&&m.cj===j);
+  if(idx>=0){disposeMesh(terrainMeshes[idx]);
+   terrainMeshes[idx]=buildTerrainChunk(i,j);}};
+ for(const[gx,gz]of cells){
+  const cx=gx*EDIT_CELL+1,cz=gz*EDIT_CELL+1;
+  const ci=Math.floor((cx-WORLD.x0)/CHUNK);
+  const cj=Math.floor((cz-WORLD.z0)/CHUNK);
+  add(ci,cj);
+  /* célula perto da borda: o vizinho também muda (interpolação) */
+  const lx=cx-(WORLD.x0+ci*CHUNK),lz=cz-(WORLD.z0+cj*CHUNK);
+  if(lx<4)add(ci-1,cj);if(lx>CHUNK-4)add(ci+1,cj);
+  if(lz<4)add(ci,cj-1);if(lz>CHUNK-4)add(ci,cj+1);}
+ return feitos.size;}
 function buildDecor(){const items=[];
  const place=(kind,count,hMin,hMax,dMin,dMax)=>{let placed=0,tries=0;
-  while(placed<count&&tries++<count*10){const ii=Math.floor(rnd()*3),I=ISLANDS[ii];
+  while(placed<count&&tries++<count*10){
+   const sorteio=rnd(),ii=sorteio<0.52?0:(sorteio<0.80?1:2),I=ISLANDS[ii];
    const a=rr(0,TAU),d=rr(dMin,dMax)*I.r;
    const x=I.x+Math.cos(a)*d,z=I.z+Math.sin(a)*d,h=groundH(x,z);
    if(h<hMin||h>hMax)continue;
    /* não nasce dentro da lagoa nem em cima dos pontos de interesse */
    if(Math.hypot(x-POIS.lagoa.x,z-POIS.lagoa.z)<POIS.lagoa.r+1)continue;
+   if(Math.hypot(x-POIS.caverna.x,z-POIS.caverna.z)<6)continue;
+   if(Math.hypot(x-POIS.gruta.x,z-POIS.gruta.z)<6)continue;
    items.push({kind,x,z,h,rot:rr(0,TAU),s:rr(0.7,1.6),v:rnd(),island:I,ii});placed++;}};
- place("grass",1150,0.7,5.2,0.05,0.62);
- place("flower",140,0.8,4.2,0.08,0.55);
- place("pebble",110,0.15,4.4,0.1,0.8);
- place("shell",60,0.12,0.9,0.45,0.85);
- place("rock",72,-1.4,5.4,0.35,0.85);
+ place("grass",2100,0.7,6.4,0.05,0.62);
+ place("flower",260,0.8,5.0,0.08,0.55);
+ place("pebble",200,0.15,5.4,0.1,0.8);
+ place("shell",110,0.12,0.9,0.45,0.85);
+ place("rock",130,-1.4,6.6,0.35,0.85);
  /* embaralha: desenhar só uma fração (qualidade) corta de tudo um pouco */
  for(let i=items.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));
   const t=items[i];items[i]=items[j];items[j]=t;}
@@ -774,14 +1008,17 @@ function buildDecor(){const items=[];
  return meshes;}
 const palms=[];
 function scatterPalms(){palms.length=0;seed=987654;
- const counts=[44,28,20];
+ const counts=[72,46,34];
  ISLANDS.forEach((I,ii)=>{let placed=0,tries=0;
-  while(placed<counts[ii]&&tries++<900){const a=rr(0,TAU),d=rr(4,I.r*0.72);
+  while(placed<counts[ii]&&tries++<2600){const a=rr(0,TAU),d=rr(4,I.r*0.72);
    const x=I.x+Math.cos(a)*d,z=I.z+Math.sin(a)*d,h=groundH(x,z);
-   if(h<0.55||h>4.2)continue;
+   if(h<0.55||h>5.6)continue;
    if(Math.hypot(x-POIS.lagoa.x,z-POIS.lagoa.z)<POIS.lagoa.r+2)continue;
    if(Math.hypot(x-POIS.mirante.x,z-POIS.mirante.z)<4)continue;
-   if(Math.hypot(x-POIS.gruta.x,z-POIS.gruta.z)<5)continue;
+   if(Math.hypot(x-POIS.gruta.x,z-POIS.gruta.z)<6)continue;
+   if(Math.hypot(x-POIS.caverna.x,z-POIS.caverna.z)<7)continue;
+   if(Math.hypot(x-POIS.destrocos.x,z-POIS.destrocos.z)<6)continue;
+   if(Math.hypot(x-SIGNAL0.x,z-SIGNAL0.z)<5)continue;
    if(Math.hypot(x-SPAWN.x,z-SPAWN.z)<5)continue;
    if(palms.some(p=>Math.hypot(p.x-x,p.z-z)<4.2))continue;
    palms.push({x,z,h,lean:rr(-0.16,0.16),dir:rr(0,TAU),s:rr(0.85,1.25),hp:3,state:0,fallT:0,fallDir:0,regrow:0,island:ii});
@@ -897,20 +1134,113 @@ function rebuildPalms(){
    mesh.cz=lote.reduce((t,p)=>t+p.z,0)/lote.length;
    palmMeshes.push(mesh);}}}
 scatterPalms();
+loadEdits(); /* buracos/aterramentos salvos entram no terreno inicial */
 let terrainMeshes=buildTerrain(),decorMeshes=buildDecor();rebuildPalms();
 function rebuildStatic(){
  for(const m of terrainMeshes)disposeMesh(m);
  for(const m of decorMeshes)disposeMesh(m);
  terrainMeshes=buildTerrain();decorMeshes=buildDecor();rebuildPalms();}
+/* Caverna desenhada uma vez (malha estática): piso/paredes/teto do
+   túnel, câmara redonda, estalactites, cristais brilhando, veios de
+   ferro e a boca de pedra na encosta. A casca externa de pedra cobre
+   o túnel onde ele sairia do morro (vira um afloramento rochoso). */
+function buildCaveMesh(c){
+ const b=new Builder();
+ const fy=sv=>c.floorY-c.slope*Math.min(Math.max(sv,0),c.chamberS);
+ const hw=sv=>c.halfW+(sv<2?(2-sv)*0.28:0);
+ const P=(sv,lat,y)=>{const q=cavePoint(c,sv,lat);return[q.x,y,q.z];};
+ const rockD=[0.30,0.29,0.34],rockM=[0.42,0.41,0.45],floorC=[0.37,0.31,0.25];
+ const step=2;
+ for(let sv=-2;sv<c.chamberS;sv+=step){const s2=Math.min(sv+step,c.chamberS);
+  const w0=hw(sv),w1=hw(s2),f0=fy(sv),f1=fy(s2);
+  b.mat(TILE.dirt,0.03,0,0.8);
+  b.quad(P(sv,-w0,f0),P(sv,w0,f0),P(s2,w1,f1),P(s2,-w1,f1),floorC,[0,1,0]);
+  b.mat(TILE.rock,0.06,0,0.7);
+  b.quad(P(sv,-w0,f0-0.7),P(s2,-w1,f1-0.7),P(s2,-w1,f1+c.ceil),P(sv,-w0,f0+c.ceil),
+   rockD,[c.lx,0,c.lz]);
+  b.quad(P(s2,w1,f1-0.7),P(sv,w0,f0-0.7),P(sv,w0,f0+c.ceil),P(s2,w1,f1+c.ceil),
+   rockD,[-c.lx,0,-c.lz]);
+  b.quad(P(sv,-w0,f0+c.ceil),P(s2,-w1,f1+c.ceil),P(s2,w1,f1+c.ceil),P(sv,w0,f0+c.ceil),
+   rockD,[0,-1,0]);
+  /* casca externa de pedra (só onde o túnel furaria o morro) */
+  if(sv< c.chamberS-4){const ew0=w0+1.15,ew1=w1+1.15;
+   const t0=f0+c.ceil+0.55,t1=f1+c.ceil+0.55;
+   b.mat(TILE.rock,0.1,0,0.65);
+   b.quad(P(sv,-ew0,t0),P(sv,ew0,t0),P(s2,ew1,t1),P(s2,-ew1,t1),rockM,[0,1,0]);
+   b.quad(P(s2,-ew1,f1-0.9),P(sv,-ew0,f0-0.9),P(sv,-ew0,t0),P(s2,-ew1,t1),
+    rockM,[-c.lx,0,-c.lz]);
+   b.quad(P(sv,ew0,f0-0.9),P(s2,ew1,f1-0.9),P(s2,ew1,t1),P(sv,ew0,t0),
+    rockM,[c.lx,0,c.lz]);}}
+ /* pedras quebrando as quinas da casca + arco da boca */
+ b.mat(TILE.rock,0.1,0,0.7);
+ for(let sv=0;sv<c.chamberS-3;sv+=3.4){
+  for(const sd of[-1,1]){const q=cavePoint(c,sv,sd*(hw(sv)+1.0));
+   const r=0.9+phash(Math.round(sv*3),sd>0?1:2,c.id)*0.8;
+   b.ellipsoid(q.x,fy(sv)+c.ceil+0.35,q.z,r,r*0.75,r,rockM,5,8);}}
+ {const ang=Math.atan2(c.dx,c.dz);
+  for(const sd of[-1,1]){const q=cavePoint(c,-1.3,sd*(c.halfW+1.15));
+   b.push();b.tr(q.x,c.floorY+1.15,q.z);b.rotY(ang);
+   b.ellipsoid(0,0,0,1.55,2.05,1.55,rockM,6,9);b.pop();}
+  const q=cavePoint(c,-1.3,0);
+  b.push();b.tr(q.x,c.floorY+c.ceil+0.75,q.z);b.rotY(ang);
+  b.ellipsoid(0,0,0,c.halfW+1.7,1.25,1.7,rockM,6,10);b.pop();
+  for(const sd of[-1,1]){const q2=cavePoint(c,-2.6,sd*(c.halfW+1.9));
+   b.sphere(q2.x,baseGroundH(q2.x,q2.z)+0.25,q2.z,0.85,C.rock,0.72,5,8);}}
+ /* câmara: parede redonda, piso e teto em leque */
+ const cfy=fy(c.chamberS),R=c.chamberR,SEG=20;
+ b.mat(TILE.rock,0.06,0,0.7);
+ for(let i=0;i<SEG;i++){const a0=i/SEG*TAU,a1=(i+1)/SEG*TAU;
+  const p0=[c.cx+Math.cos(a0)*R,0,c.cz+Math.sin(a0)*R];
+  const p1=[c.cx+Math.cos(a1)*R,0,c.cz+Math.sin(a1)*R];
+  const am=(a0+a1)/2,n=[-Math.cos(am),0,-Math.sin(am)];
+  b.quad([p0[0],cfy-0.7,p0[2]],[p1[0],cfy-0.7,p1[2]],
+         [p1[0],cfy+c.chamberCeil,p1[2]],[p0[0],cfy+c.chamberCeil,p0[2]],rockD,n);}
+ b.mat(TILE.dirt,0.03,0,0.8);
+ {const centro=b.vert(c.cx,cfy+0.02,c.cz,floorC,0,1,0);
+  for(let i=0;i<SEG;i++){const a0=i/SEG*TAU,a1=(i+1)/SEG*TAU;
+   const v0=b.vert(c.cx+Math.cos(a0)*R,cfy+0.02,c.cz+Math.sin(a0)*R,floorC,0,1,0);
+   const v1=b.vert(c.cx+Math.cos(a1)*R,cfy+0.02,c.cz+Math.sin(a1)*R,floorC,0,1,0);
+   b.tri(centro,v1,v0);}}
+ b.mat(TILE.rock,0.06,0,0.7);
+ {const centro=b.vert(c.cx,cfy+c.chamberCeil+1.15,c.cz,rockD,0,-1,0);
+  for(let i=0;i<SEG;i++){const a0=i/SEG*TAU,a1=(i+1)/SEG*TAU;
+   const v0=b.vert(c.cx+Math.cos(a0)*R,cfy+c.chamberCeil,c.cz+Math.sin(a0)*R,rockD,0,-1,0);
+   const v1=b.vert(c.cx+Math.cos(a1)*R,cfy+c.chamberCeil,c.cz+Math.sin(a1)*R,rockD,0,-1,0);
+   b.tri(centro,v0,v1);}}
+ /* estalactites e estalagmites (posições determinísticas) */
+ b.mat(TILE.rock,0.08,0,0.9);
+ for(let i=0;i<14;i++){const sv=3+phash(i,3,c.id)*(c.chamberS-2);
+  const lat=(phash(i,5,c.id)-0.5)*(c.halfW*1.5);
+  const q=cavePoint(c,sv,lat),h=0.7+phash(i,7,c.id)*1.1;
+  b.cyl(q.x,fy(sv)+c.ceil-h,q.z,0.03,0.22+phash(i,9,c.id)*0.16,h,rockM,6);}
+ for(let i=0;i<10;i++){const a=phash(i,11,c.id)*TAU,d=R*(0.55+phash(i,13,c.id)*0.35);
+  const x=c.cx+Math.cos(a)*d,z=c.cz+Math.sin(a)*d,h=0.8+phash(i,15,c.id)*1.5;
+  b.cyl(x,cfy+c.chamberCeil+0.6-h,z,0.03,0.3,h,rockM,6);
+  if(i%2===0)b.cone(x+0.7,cfy,z+0.4,0.34,0.7+phash(i,17,c.id)*0.8,rockM,6);}
+ /* cristais decorativos brilhando + veios de ferro na parede */
+ for(let i=0;i<6;i++){const a=i/6*TAU+0.5;
+  const x=c.cx+Math.cos(a)*(R-1.1),z=c.cz+Math.sin(a)*(R-1.1);
+  b.mat(TILE.crystal,0.9,0.55,1.4);
+  b.cone(x,cfy,z,0.34,1.15,C.crystal,6);
+  b.cone(x+0.42,cfy,z+0.25,0.22,0.75,C.crystal,6);
+  b.mat(TILE.rock,0.25,0.06,1.2);
+  b.sphere(x-0.5,cfy+1.5,z-0.3,0.3,[0.62,0.38,0.24],0.8,4,7);}
+ {const q=cavePoint(c,c.chamberS-4.5,c.halfW-0.35);
+  b.mat(TILE.crystal,0.9,0.5,1.4);
+  b.cone(q.x,fy(c.chamberS-4.5),q.z,0.28,0.95,C.crystal,6);}
+ const mesh=b.upload(false);
+ mesh.cx=c.cx;mesh.cz=c.cz;mesh.ex=c.ex;mesh.ez=c.ez;mesh.caveId=c.id;
+ return mesh;}
+const caveMeshes=CAVES.map(buildCaveMesh);
 /* água dinâmica: grade com onda na CPU, detalhe/espuma no shader.
    Posição/cor/raso são pré-computados; por quadro só a altura muda. */
-const WN=48,waterPos=new Float32Array(WN*WN*3),waterCol=new Float32Array(WN*WN*3),
+const WN=56,waterPos=new Float32Array(WN*WN*3),waterCol=new Float32Array(WN*WN*3),
  waterNor=new Float32Array(WN*WN*3),waterUv=new Float32Array(WN*WN*2),
  waterTile=new Float32Array(WN*WN),waterSpec=new Float32Array(WN*WN),
  waterEmi=new Float32Array(WN*WN),waterBase=new Float32Array(WN*WN*2);
 {let k=0,k2=0;
  for(let i=0;i<WN;i++)for(let j=0;j<WN;j++){
-  const x=-190+i/(WN-1)*490,z=-340+j/(WN-1)*510;
+  const x=-240+i/(WN-1)*640,z=-470+j/(WN-1)*700;
   waterBase[k2]=x;waterBase[k2+1]=z;
   waterPos[k]=x;waterPos[k+1]=0;waterPos[k+2]=z;
   const shallow=clamp((groundH(x,z)+2.6)/2.6,0,1);
@@ -974,71 +1304,156 @@ function applyColors(){C.skin=PELES[P.pele];C.hair=CABELOS[P.cabeloCor];
  const r=ROUPAS[P.roupa];C.top=r.top;C.topBand=r.band;C.skirt=r.skirt;C.skirt2=r.skirt2;C.flower=FLORES[P.flor];}
 const css=c=>"rgb("+c.map(v=>Math.round(v*255)).join(",")+")";
 const G={playing:false,paused:false,over:false,time:0,dayT:0.32,weather:0,weatherT:70,flash:0,
- px:SPAWN.x,pz:SPAWN.z,py:0,vy:0,heading:Math.PI,camYaw:Math.PI,camPitch:0.42,camX:0,camY:8,camZ:48,
+ px:SPAWN.x,pz:SPAWN.z,py:0,vy:0,heading:Math.PI,camYaw:Math.PI,camPitch:0.42,camX:0,camY:8,camZ:62,
+ camDist:11.5,camDistCur:11.5,fovCur:1.08,lookX:0,lookY:2,lookZ:52,caveDark:0,inCave:0,tool:0,
+ terra:0,pedra:0,ferro:0,picareta:0,tocha:false,
  dayCount:0,wreckDay:-1,
  vida:100,fome:100,sede:100,cocos:0,madeira:0,peixeCru:0,peixeCozido:0,agua:0,caranguejo:0,conchas:0,cristais:0,
  objetivo:0,totalCocos:0,fogueira:false,sinal:false,farol:false,canoaOk:false,naCanoa:false,
  canoaX:CANOE0.x,canoaZ:CANOE0.z,canoaDir:Math.PI,animT:0,actionAnim:0,actionKind:"",fishState:0,fishT:0,biteT:0,
  sound:true,startedAt:0,playTime:0,cd:0,cdMax:0.55,cdBuffer:false,cdHeld:false,eatCd:0,drinkCd:0};
-const drops=[],digSpots=[],crabs=[],birds=[],particles=[],clouds=[];
+const drops=[],digSpots=[],crabs=[],birds=[],particles=[],clouds=[],nodes=[];
+/* ferramentas do botão/tecla T: ação normal, escavar, minerar, aterrar */
+const TOOLS=[{id:"acao",label:"✋ Ação"},{id:"escavar",label:"⛏ Escavar"},
+ {id:"minerar",label:"🪨 Minerar"},{id:"aterrar",label:"🧱 Aterrar"}];
+/* preferências de câmera (persistidas, sem mexer no save do jogo) */
+const CAM_KEY="naufragaCameraV1";
+const CAMSET={sens:1,invert:false,shoulder:0,dist:11.5};
+try{const c=JSON.parse(localStorage.getItem(CAM_KEY)||"null");
+ if(c){CAMSET.sens=[0.6,1,1.4,1.8].includes(c.sens)?c.sens:1;
+  CAMSET.invert=!!c.invert;CAMSET.shoulder=c.shoulder?1:0;
+  CAMSET.dist=clamp(+c.dist||11.5,5,16);}}catch(e){}
+G.camDist=CAMSET.dist;G.camDistCur=CAMSET.dist;
+function saveCamSet(){CAMSET.dist=G.camDist;
+ try{localStorage.setItem(CAM_KEY,JSON.stringify(CAMSET));}catch(e){}}
+/* edições de terreno persistidas (lista compacta, teto de 4000 células) */
+const EDITS_KEY="naufragaEditsV1";
+let editsSaveT=null;
+function saveEdits(){clearTimeout(editsSaveT);
+ editsSaveT=setTimeout(flushEdits,400);}
+function loadEdits(){try{ /* chamada antes da const EDITS_KEY: literal */
+  const arr=JSON.parse(localStorage.getItem("naufragaEditsV1")||"null");
+  if(arr)editsLoad(arr);}catch(e){}}
+function flushEdits(){clearTimeout(editsSaveT);try{
+  localStorage.setItem(EDITS_KEY,JSON.stringify(editsEncode()));}catch(e){}}
+function clearEdits(){if(!EDITS.size)return;
+ const cells=Array.from(EDITS.keys()).map(k=>k.split(",").map(Number));
+ EDITS.clear();flushEdits();rebuildChunksForCells(cells);}
 const fireSpot={x:FIRE0.x,z:FIRE0.z},signalSpot={x:SIGNAL0.x,z:SIGNAL0.z};
 let shells=[],crystals=[];
 function resetWorld(){
- drops.length=0;digSpots.length=0;crabs.length=0;particles.length=0;
+ drops.length=0;digSpots.length=0;crabs.length=0;particles.length=0;nodes.length=0;
  seed=424242;
- for(let i=0;i<10;i++){const a=rr(0,TAU),d=rr(14,38),x=Math.cos(a)*d,z=Math.sin(a)*d;
-  if(groundH(x,z)>0.4&&Math.hypot(x-POIS.lagoa.x,z-POIS.lagoa.z)>POIS.lagoa.r)
+ for(let i=0;i<12;i++){const a=rr(0,TAU),d=rr(20,56),x=Math.cos(a)*d,z=Math.sin(a)*d;
+  if(groundH(x,z)>0.4&&Math.hypot(x-POIS.lagoa.x,z-POIS.lagoa.z)>POIS.lagoa.r&&
+     Math.hypot(x-POIS.caverna.x,z-POIS.caverna.z)>7)
    drops.push({type:"coco",x,z,t:0});}
- const mkDig=(I,n)=>{let placed=0,tries=0;while(placed<n&&tries++<700){
+ const mkDig=(I,n)=>{let placed=0,tries=0;while(placed<n&&tries++<900){
    const a=rr(0,TAU),d=rr(I.r*0.5,I.r*0.8);
    const x=I.x+Math.cos(a)*d,z=I.z+Math.sin(a)*d,h=groundH(x,z);
    if(h<0.1||h>1.6)continue;digSpots.push({x,z,hits:0,active:true,respawn:0});placed++;}};
- mkDig(ISLANDS[0],12);mkDig(ISLANDS[1],7);mkDig(ISLANDS[2],5);
- for(let i=0;i<11;i++){const ii=[0,1,0,2][i%4],I=ISLANDS[ii];
+ mkDig(ISLANDS[0],18);mkDig(ISLANDS[1],11);mkDig(ISLANDS[2],8);
+ for(let i=0;i<18;i++){const ii=[0,1,0,2][i%4],I=ISLANDS[ii];
   let x=I.x,z=I.z,ok=false;
   for(let t=0;t<60&&!ok;t++){const a=rr(0,TAU),d=I.r*rr(0.58,0.8);
    x=I.x+Math.cos(a)*d;z=I.z+Math.sin(a)*d;
    const h=groundH(x,z);ok=h>0.1&&h<1.7;}
   crabs.push({x,z,dir:rr(0,TAU),t:rr(0,9),island:ii});}
- shells=[];for(let i=0;i<8;i++){const a=i/8*TAU+0.5,d=rr(17,27);
-  const x=ISLANDS[1].x+Math.cos(a)*d,z=ISLANDS[1].z+Math.sin(a)*d;
-  if(groundH(x,z)>0.15)shells.push({x,z,got:false});}
- crystals=[];for(let i=0;i<6;i++){const a=i/6*TAU,d=rr(9,21);
+ shells=[];for(let i=0;i<10;i++){let x=0,z=0,ok=false;
+  for(let t=0;t<80&&!ok;t++){const a=rr(0,TAU),d=rr(24,42);
+   x=ISLANDS[1].x+Math.cos(a)*d;z=ISLANDS[1].z+Math.sin(a)*d;
+   ok=groundH(x,z)>0.15&&Math.hypot(x-POIS.gruta.x,z-POIS.gruta.z)>7;}
+  if(ok)shells.push({x,z,got:false});}
+ crystals=[];for(let i=0;i<8;i++){const a=i/8*TAU,d=rr(13,30);
   const x=ISLANDS[2].x+Math.cos(a)*d,z=ISLANDS[2].z+Math.sin(a)*d;
-  crystals.push({x,z,got:false});}
- /* cristal garantido dentro da gruta (ilha 2) */
- crystals.push({x:POIS.gruta.x,z:POIS.gruta.z,got:false});
- birds.length=0;for(let i=0;i<8;i++)birds.push({a:rr(0,TAU),r:rr(32,72),h:rr(20,32),sp:rr(0.06,0.13),cx:ISLANDS[i%3].x,cz:ISLANDS[i%3].z});
- clouds.length=0;for(let i=0;i<16;i++)clouds.push({x:rr(-160,260),y:rr(34,50),z:rr(-300,110),s:rr(7,15),v:rr(0.4,1)});
+  crystals.push({x,z,got:false,cave:0});}
+ /* cristais dentro das cavernas (só pega estando lá dentro) */
+ for(const[dx,dz]of[[-4.5,-2],[4.2,2.6],[0.5,-5.5]]){
+  const x=CAVES[0].cx+dx,z=CAVES[0].cz+dz;
+  crystals.push({x,z,y:caveFloorAt(CAVES[0],x,z)+0.55,got:false,cave:1});}
+ {const x=CAVES[1].cx+2.5,z=CAVES[1].cz-1.5;
+  crystals.push({x,z,y:caveFloorAt(CAVES[1],x,z)+0.55,got:false,cave:2});}
+ /* nós mineráveis: pedra nas encostas, ferro/cristal nas cavernas.
+    Seed própria: ids iguais em todos os aparelhos (multiplayer). */
+ seed=777001;
+ const mkNode=(x,z,kind,cave,y)=>{const hp=kind==="ferro"?6:(kind==="cristal"?3:4);
+  nodes.push({id:nodes.length,x,z,kind,cave:cave||0,y:y==null?null:y,
+   hp,maxHp:hp,respawn:0,s:rr(0.85,1.3),rot:rr(0,TAU)});};
+ [16,11,9].forEach((n,ii)=>{const I=ISLANDS[ii];let placed=0,tries=0;
+  while(placed<n&&tries++<1200){const a=rr(0,TAU),d=rr(I.r*0.18,I.r*0.78);
+   const x=I.x+Math.cos(a)*d,z=I.z+Math.sin(a)*d,h=groundH(x,z);
+   if(h<0.4||h>7.2)continue;
+   if(Math.hypot(x-POIS.lagoa.x,z-POIS.lagoa.z)<POIS.lagoa.r+2)continue;
+   if(Math.hypot(x-POIS.caverna.x,z-POIS.caverna.z)<7)continue;
+   if(Math.hypot(x-POIS.gruta.x,z-POIS.gruta.z)<7)continue;
+   if(Math.hypot(x-SPAWN.x,z-SPAWN.z)<6)continue;
+   if(nodes.some(q=>Math.hypot(q.x-x,q.z-z)<7))continue;
+   mkNode(x,z,(ii>0&&rnd()<0.28)||h>4.6&&rnd()<0.4?"ferro":"pedra",0);
+   placed++;}});
+ /* caverna 1: ferro e cristal na câmara + ferro no túnel */
+ for(const[dx,dz,kind]of[[-5.8,2.8,"ferro"],[5.6,-3.4,"ferro"],[-2.2,5.9,"cristal"],
+     [3.4,5.2,"cristal"],[0,-6.4,"ferro"]]){
+  const x=CAVES[0].cx+dx,z=CAVES[0].cz+dz;
+  mkNode(x,z,kind,1,caveFloorAt(CAVES[0],x,z));}
+ {const p=cavePoint(CAVES[0],13,1.5);
+  mkNode(p.x,p.z,"ferro",1,caveFloorAt(CAVES[0],p.x,p.z));}
+ /* gruta da ilha 2: ferro, cristal e pedra */
+ for(const[dx,dz,kind]of[[-3.2,1.8,"ferro"],[1.2,3.4,"cristal"],[3.6,0.8,"pedra"]]){
+  const x=CAVES[1].cx+dx,z=CAVES[1].cz+dz;
+  mkNode(x,z,kind,2,caveFloorAt(CAVES[1],x,z));}
+ birds.length=0;for(let i=0;i<10;i++)birds.push({a:rr(0,TAU),r:rr(45,95),h:rr(24,38),sp:rr(0.05,0.11),cx:ISLANDS[i%3].x,cz:ISLANDS[i%3].z});
+ clouds.length=0;for(let i=0;i<20;i++)clouds.push({x:rr(-220,380),y:rr(38,56),z:rr(-420,170),s:rr(8,17),v:rr(0.4,1)});
 }
 function newGame(){try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem(OLD_SAVE_KEY);}catch(e){}Object.assign(G,{vida:100,fome:100,sede:100,cocos:0,madeira:0,peixeCru:0,peixeCozido:0,agua:0,
- caranguejo:0,conchas:0,cristais:0,objetivo:0,totalCocos:0,fogueira:false,sinal:false,farol:false,canoaOk:false,
+ caranguejo:0,conchas:0,cristais:0,terra:0,pedra:0,ferro:0,picareta:0,tocha:false,tool:0,inCave:0,caveDark:0,
+ objetivo:0,totalCocos:0,fogueira:false,sinal:false,farol:false,canoaOk:false,
  naCanoa:false,px:SPAWN.x,pz:SPAWN.z,py:groundH(SPAWN.x,SPAWN.z),vy:0,heading:Math.PI,camYaw:Math.PI,dayT:0.32,weather:0,over:false,playTime:0,
  dayCount:0,wreckDay:-1,
  canoaX:CANOE0.x,canoaZ:CANOE0.z,canoaDir:Math.PI,fishState:0,cd:0,cdBuffer:false,cdHeld:false,eatCd:0,drinkCd:0});
- scatterPalms();rebuildPalms();resetWorld();saveGame();updateHUD();}
+ clearEdits();scatterPalms();rebuildPalms();resetWorld();snapCamera();saveGame();updateHUD();}
 function saveGame(){if(!G.playing&&G.objetivo===0&&G.totalCocos===0)return;
- try{const s={vida:G.vida,fome:G.fome,sede:G.sede,cocos:G.cocos,madeira:G.madeira,peixeCru:G.peixeCru,
+ try{const s={v:19,vida:G.vida,fome:G.fome,sede:G.sede,cocos:G.cocos,madeira:G.madeira,peixeCru:G.peixeCru,
   peixeCozido:G.peixeCozido,agua:G.agua,caranguejo:G.caranguejo,conchas:G.conchas,cristais:G.cristais,
   objetivo:G.objetivo,totalCocos:G.totalCocos,fogueira:G.fogueira,sinal:G.sinal,farol:G.farol,canoaOk:G.canoaOk,
   px:G.px,pz:G.pz,dayT:G.dayT,canoaX:G.canoaX,canoaZ:G.canoaZ,playTime:G.playTime,sound:G.sound,
   dayCount:G.dayCount,wreckDay:G.wreckDay,
+  terra:G.terra,pedra:G.pedra,ferro:G.ferro,picareta:G.picareta,tocha:G.tocha,
+  tool:G.tool,inCave:G.inCave,nodes:nodes.map(n=>n.hp),
   shells:shells.map(s=>s.got?1:0),crystals:crystals.map(s=>s.got?1:0)};
   localStorage.setItem(SAVE_KEY,JSON.stringify(s));}catch(e){}}
 function loadGame(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem(OLD_SAVE_KEY)||"null");if(!s)return false;
   scatterPalms();rebuildPalms();resetWorld();
   for(const k of["vida","fome","sede","cocos","madeira","peixeCru","peixeCozido","agua","caranguejo","conchas",
-   "cristais","objetivo","totalCocos","px","pz","dayT","canoaX","canoaZ","playTime","dayCount","wreckDay"])
+   "cristais","objetivo","totalCocos","px","pz","dayT","canoaX","canoaZ","playTime","dayCount","wreckDay",
+   "terra","pedra","ferro","picareta","tool"])
    if(isFinite(s[k]))G[k]=s[k];
   G.fogueira=!!s.fogueira;G.sinal=!!s.sinal;G.farol=!!s.farol;G.canoaOk=!!s.canoaOk;G.sound=s.sound!==false;
+  G.tocha=!!s.tocha;G.picareta=clamp(G.picareta|0,0,2);G.tool=clamp(G.tool|0,0,3);
   G.objetivo=clamp(G.objetivo|0,0,7); /* objetivo sempre completável no mundo novo */
-  /* mundo cresceu na v1.8: posição antiga pode ter virado mar fundo */
-  const pos=clampSavePos(G.px,G.pz);G.px=pos.x;G.pz=pos.z;
+  /* v1.9: ilhas cresceram de novo — save antigo remapeia pela ilha
+     mais próxima (progresso e perfil ficam); save novo só valida */
+  const antigo=s.v!==19;
+  const pos=antigo?remapSavePos(G.px,G.pz):clampSavePos(G.px,G.pz);
+  G.px=pos.x;G.pz=pos.z;
+  if(antigo){const canR=remapSavePos(G.canoaX,G.canoaZ);
+   G.canoaX=canR.x;G.canoaZ=canR.z;}
   const can=clampCanoePos(G.canoaX,G.canoaZ);G.canoaX=can.x;G.canoaZ=can.z;
-  if(pos.moved)setTimeout(()=>toast("🏝️ As ilhas cresceram! Você acordou na praia da primeira ilha"),600);
-  G.py=Math.max(groundH(G.px,G.pz),0);G.naCanoa=false;G.over=false;if(G.vida<=0)G.vida=60;
+  if(antigo)setTimeout(()=>toast("🏝️ As ilhas cresceram e tem caverna nova! Teu progresso ficou salvo"),600);
+  else if(pos.moved)setTimeout(()=>toast("🏝️ Você acordou na praia da primeira ilha"),600);
+  /* acordou dentro da caverna? só se a posição salva é de lá mesmo */
+  G.inCave=0;G.caveDark=0;
+  if(!antigo&&(s.inCave===1||s.inCave===2)){
+   const c=CAVES[s.inCave-1];
+   if(caveInside(c,G.px,G.pz))G.inCave=s.inCave;}
+  G.py=G.inCave?caveFloorAt(CAVES[G.inCave-1],G.px,G.pz)
+               :Math.max(groundH(G.px,G.pz),0);
+  G.naCanoa=false;G.over=false;if(G.vida<=0)G.vida=60;
   if(Array.isArray(s.shells))shells.forEach((sh,i)=>sh.got=!!s.shells[i]);
   if(Array.isArray(s.crystals))crystals.forEach((cr,i)=>cr.got=!!s.crystals[i]);
+  if(Array.isArray(s.nodes))nodes.forEach((n,i)=>{
+   if(isFinite(s.nodes[i])){n.hp=clamp(s.nodes[i]|0,0,n.maxHp);
+    if(n.hp<=0)n.respawn=180;}});
+  snapCamera();
   return true;}catch(e){return false;}}
 function hasSave(){try{return !!(localStorage.getItem(SAVE_KEY)||localStorage.getItem(OLD_SAVE_KEY));}catch(e){return false;}}
 
@@ -1076,7 +1491,7 @@ const OBJ=[
  ["Navegue até a segunda ilha 🏝️",()=>"Entre na canoa e siga o feixe de luz (cuidado com tubarões!)"],
  ["Pegue 3 conchas brilhantes 🐚",()=>Math.min(G.conchas,3)+" de 3 na segunda ilha"],
  ["Acenda o sinal 🔥",()=>"Na fogueira da segunda ilha, aperte AÇÃO (precisa de 2 madeiras)"],
- ["Explore livre! 🌴",()=>"Lagoa, mirante, gruta, destroços e a ilha do farol 💎 ("+G.cristais+")"]];
+ ["Explore livre! 🌴",()=>"Caverna Cristal 🕳, escavação ⛏, mineração 🪨, lagoa, mirante, destroços e o farol 💎 ("+G.cristais+")"]];
 let toastT=null;
 function toast(msg){const t=$("toast");t.textContent=msg;t.style.opacity=1;
  clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity=0,2600);}
@@ -1087,7 +1502,11 @@ function updateHUD(){
  $("fomeFill").style.width=clamp(G.fome,0,100)+"%";
  $("sedeFill").style.width=clamp(G.sede,0,100)+"%";
  $("inv").innerHTML="🥥 "+G.cocos+" &nbsp;🪵 "+G.madeira+" &nbsp;🐟 "+G.peixeCru+"<br>🍖 "+G.peixeCozido+
-  " &nbsp;🦀 "+G.caranguejo+" &nbsp;🐚 "+G.conchas+(G.agua?" &nbsp;💧 "+G.agua:"")+(G.cristais?" &nbsp;💎 "+G.cristais:"");
+  " &nbsp;🦀 "+G.caranguejo+" &nbsp;🐚 "+G.conchas+(G.agua?" &nbsp;💧 "+G.agua:"")+(G.cristais?" &nbsp;💎 "+G.cristais:"")+
+  "<br>🟫 "+G.terra+" &nbsp;🪨 "+G.pedra+" &nbsp;🔩 "+G.ferro+
+  (G.picareta?" &nbsp;"+(G.picareta===2?"⛏️✨":"⛏️"):"")+(G.tocha?" &nbsp;🔦":"");
+ const bt=$("btnTool");if(bt&&bt.textContent!==TOOLS[G.tool].label)
+  bt.textContent=TOOLS[G.tool].label;
  const o=OBJ[Math.min(G.objetivo,OBJ.length-1)];
  $("objective").innerHTML=o[0]+"<small>"+o[1]()+"</small>";
  $("clock").textContent=(G.weather===2?"⛈️":G.weather===1?"🌧️":(G.dayT>0.78||G.dayT<0.22)?"🌙":"☀️");
@@ -1111,7 +1530,9 @@ addEventListener("keydown",e=>{keys[e.code]=true;
  if(!G.playing||G.paused)return;
  if(e.code==="KeyE"&&!e.repeat)doAction();
  if(e.code==="Space"&&!e.repeat)doJump();
- if(e.code==="KeyQ"&&!e.repeat)eat();if(e.code==="KeyF"&&!e.repeat)drink();});
+ if(e.code==="KeyQ"&&!e.repeat)eat();if(e.code==="KeyF"&&!e.repeat)drink();
+ if(e.code==="KeyT"&&!e.repeat)cycleTool();
+ if(e.code==="KeyC"&&!e.repeat)openCraft(false);});
 addEventListener("keyup",e=>{keys[e.code]=false;
  if(e.code==="KeyE"){G.cdHeld=false;G.cdBuffer=false;}});
 const joyBase=$("joyBase"),joyKnob=$("joyKnob");
@@ -1123,13 +1544,44 @@ joyBase.addEventListener("pointerdown",e=>{joy.id=e.pointerId;joyBase.setPointer
 joyBase.addEventListener("pointermove",e=>{if(e.pointerId===joy.id)joyMove(e);});
 const joyEnd=e=>{if(e.pointerId===joy.id){joy.id=null;joy.x=0;joy.y=0;joyKnob.style.transform="translate(-50%,-50%)";}};
 joyBase.addEventListener("pointerup",joyEnd);joyBase.addEventListener("pointercancel",joyEnd);
-let camDrag=null;
-canvas.addEventListener("pointerdown",e=>{camDrag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
-canvas.addEventListener("pointermove",e=>{if(!camDrag||e.pointerId!==camDrag.id)return;
- G.camYaw-=(e.clientX-camDrag.x)*0.006;G.camPitch=clamp(G.camPitch+(e.clientY-camDrag.y)*0.004,0.08,1.15);
+let camDrag=null;const camPointers=new Map();let pinchDist=0;
+canvas.addEventListener("pointerdown",e=>{
+ camPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ try{canvas.setPointerCapture(e.pointerId);}catch(err){}
+ if(camPointers.size===2){const[a,b]=Array.from(camPointers.values());
+  pinchDist=Math.hypot(a.x-b.x,a.y-b.y);camDrag=null;}
+ else camDrag={id:e.pointerId,x:e.clientX,y:e.clientY};});
+canvas.addEventListener("pointermove",e=>{
+ if(camPointers.has(e.pointerId))
+  camPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(camPointers.size===2){ /* pinça: aproxima/afasta a câmera */
+  const[a,b]=Array.from(camPointers.values());
+  const d=Math.hypot(a.x-b.x,a.y-b.y);
+  if(pinchDist>0&&d>0){G.camDist=clamp(G.camDist*pinchDist/d,5,16);saveCamSet();}
+  pinchDist=d;return;}
+ if(!camDrag||e.pointerId!==camDrag.id)return;
+ const sens=CAMSET.sens;
+ G.camYaw-=(e.clientX-camDrag.x)*0.006*sens;
+ G.camPitch=clamp(G.camPitch+(e.clientY-camDrag.y)*0.004*sens*
+  (CAMSET.invert?-1:1),0.05,1.2);
  camDrag.x=e.clientX;camDrag.y=e.clientY;});
-const camEnd=e=>{if(camDrag&&e.pointerId===camDrag.id)camDrag=null;};
+const camEnd=e=>{camPointers.delete(e.pointerId);
+ if(camDrag&&e.pointerId===camDrag.id)camDrag=null;
+ if(camPointers.size<2)pinchDist=0;};
 canvas.addEventListener("pointerup",camEnd);canvas.addEventListener("pointercancel",camEnd);
+canvas.addEventListener("wheel",e=>{e.preventDefault();
+ G.camDist=clamp(G.camDist+(e.deltaY>0?1.1:-1.1),5,16);saveCamSet();},
+ {passive:false});
+/* botão de ferramenta (HUD) — mesmo ciclo da tecla T */
+function cycleTool(){G.tool=(G.tool+1)%TOOLS.length;
+ $("btnTool").textContent=TOOLS[G.tool].label;
+ const dicas={acao:"✋ Ação: pegar, cortar, pescar…",
+  escavar:"⛏ Escavar: AÇÃO cava a terra na tua frente",
+  minerar:"🪨 Minerar: AÇÃO bate nas pedras (precisa de picareta)",
+  aterrar:"🧱 Aterrar: AÇÃO usa terra pra levantar o chão"};
+ toast(dicas[TOOLS[G.tool].id]);beep(700,0.08,"triangle",0.08);saveGame();}
+$("btnTool").addEventListener("pointerdown",e=>{e.preventDefault();
+ if(G.playing&&!G.paused)cycleTool();});
 function bindBtn(id,fn){const el=$(id);
  el.addEventListener("pointerdown",e=>{e.preventDefault();if(G.playing&&!G.paused)fn();});}
 {const el=$("btnAcao");
@@ -1143,7 +1595,9 @@ $("btnSom").addEventListener("click",()=>{G.sound=!G.sound;
  if(oceanGain)oceanGain.gain.value=G.sound?0.05:0;if(G.sound)initAudio();updateHUD();saveGame();});
 $("btnPausa").addEventListener("click",()=>{if(!G.playing)return;G.paused=true;
  $("pauseInv").textContent="🥥 "+G.cocos+" cocos · 🪵 "+G.madeira+" madeiras · 🐟 "+G.peixeCru+" peixes crus · 🍖 "+
-  G.peixeCozido+" cozidos · 🦀 "+G.caranguejo+" caranguejos · 🐚 "+G.conchas+" conchas · 💎 "+G.cristais+" cristais";
+  G.peixeCozido+" cozidos · 🦀 "+G.caranguejo+" caranguejos · 🐚 "+G.conchas+" conchas · 💎 "+G.cristais+" cristais · 🟫 "+
+  G.terra+" terra · 🪨 "+G.pedra+" pedras · 🔩 "+G.ferro+" ferros"+
+  (G.picareta?" · ⛏️ picareta"+(G.picareta===2?" de ferro":""):"")+(G.tocha?" · 🔦 tocha":"");
  $("pauseScreen").classList.remove("hidden");saveGame();});
 $("btnVoltar").addEventListener("click",()=>{G.paused=false;$("pauseScreen").classList.add("hidden");});
 
@@ -1260,8 +1714,12 @@ function refreshMenu(){
  $("btnContinuar").classList.toggle("hidden",!hasSave());
  $("btnCfgSom").textContent=G.sound?"🔊 Som: ligado":"🔇 Som: desligado";
  $("btnCfgQualidade").textContent="🎨 Qualidade: "+qualNome();
- $("btnCfgPerfil").textContent="👤 Perfil: "+(P.criado&&P.nome?P.nome:"sem perfil");}
-function showScreen(id){["startScreen","profileScreen","charScreen","helpScreen","configScreen","pauseScreen","endScreen","mpScreen"]
+ $("btnCfgPerfil").textContent="👤 Perfil: "+(P.criado&&P.nome?P.nome:"sem perfil");
+ $("btnCfgSens").textContent="📷 Sensibilidade da câmera: "+
+  ({0.6:"Baixa",1:"Normal",1.4:"Alta",1.8:"Muito alta"})[CAMSET.sens];
+ $("btnCfgInvert").textContent="📷 Inverter câmera (Y): "+(CAMSET.invert?"Sim":"Não");
+ $("btnCfgShoulder").textContent="📷 Câmera: "+(CAMSET.shoulder?"Ombro direito":"Centro");}
+function showScreen(id){["startScreen","profileScreen","charScreen","helpScreen","configScreen","pauseScreen","endScreen","mpScreen","craftScreen"]
  .forEach(s=>$(s).classList.toggle("hidden",s!==id));}
 let charVoltaPausa=false;
 $("chipPerfil").addEventListener("click",()=>{$("inPerfilNome").value=P.nome;
@@ -1288,6 +1746,15 @@ $("btnCfgVoltar").addEventListener("click",()=>showScreen("startScreen"));
 $("btnCfgQualidade").addEventListener("click",()=>{setQuality((qualityMode+1)%4);
  toast("Qualidade: "+qualNome()+(qualityMode===3?" (ajusta sozinha)":""));});
 $("btnCfgPerfil").addEventListener("click",()=>$("chipPerfil").click());
+$("btnCfgSens").addEventListener("click",()=>{
+ const opts=[0.6,1,1.4,1.8];
+ CAMSET.sens=opts[(opts.indexOf(CAMSET.sens)+1)%opts.length];
+ saveCamSet();refreshMenu();});
+$("btnCfgInvert").addEventListener("click",()=>{
+ CAMSET.invert=!CAMSET.invert;saveCamSet();refreshMenu();});
+$("btnCfgShoulder").addEventListener("click",()=>{
+ CAMSET.shoulder=CAMSET.shoulder?0:1;saveCamSet();refreshMenu();
+ toast(CAMSET.shoulder?"📷 Câmera no ombro direito":"📷 Câmera no centro");});
 $("btnCfgSom").addEventListener("click",()=>{G.sound=!G.sound;
  if(oceanGain)oceanGain.gain.value=G.sound?0.05:0;if(G.sound)initAudio();saveGame();refreshMenu();updateHUD();});
 $("btnMenuPausa").addEventListener("click",()=>{saveGame();G.playing=false;G.paused=false;
@@ -1296,6 +1763,7 @@ function startGame(continuar){initAudio();if(AC&&AC.state==="suspended")AC.resum
  tryLandscape();maybeShowRotateHint();
  if(continuar&&loadGame()){}else newGame();
  G.playing=true;G.paused=false;G.over=false;G.cd=0;G.cdBuffer=false;G.cdHeld=false;G.eatCd=0;G.drinkCd=0;
+ snapCamera();
  showScreen("");updateHUD();toast(P.charNome+", explore a ilha! Siga o objetivo no topo 🌴");}
 $("btnJogar").addEventListener("click",()=>startGame(false));
 $("btnContinuar").addEventListener("click",()=>startGame(true));
@@ -1305,29 +1773,153 @@ $("btnExplorar").addEventListener("click",()=>{$("endScreen").classList.add("hid
 loadPerfil();refreshMenu();
 if(!P.perguntado)$("chipPerfil").click(); /* primeira vez: cria o perfil (pode pular) */
 
+/* ---------- construir (craft) ---------- */
+const RECIPES=[
+ {nome:"⛏️ Picareta de pedra",custo:"2 🪵 + 3 🪨",
+  tem:()=>G.picareta>=1,
+  pode:()=>G.madeira>=2&&G.pedra>=3,
+  faz:()=>{G.madeira-=2;G.pedra-=3;G.picareta=1;
+   return "⛏️ Picareta pronta! Troca pra 🪨 Minerar (tecla T) e bate nas pedras";}},
+ {nome:"⛏️✨ Picareta de ferro",custo:"2 🔩 + 2 🪵 · minera 2x mais rápido",
+  tem:()=>G.picareta>=2,
+  pode:()=>G.ferro>=2&&G.madeira>=2,
+  faz:()=>{G.ferro-=2;G.madeira-=2;G.picareta=2;
+   return "⛏️✨ Picareta de ferro! Minera bem mais rápido";}},
+ {nome:"🔦 Tocha",custo:"1 🪵 · clareia a caverna",
+  tem:()=>G.tocha,
+  pode:()=>G.madeira>=1,
+  faz:()=>{G.madeira-=1;G.tocha=true;
+   return "🔦 Tocha pronta! A caverna fica bem mais clara";}}];
+let craftVoltaPausa=false;
+function refreshCraft(){
+ $("craftInv").textContent="🪵 "+G.madeira+" madeiras · 🪨 "+G.pedra+
+  " pedras · 🔩 "+G.ferro+" ferros · 🟫 "+G.terra+" terra";
+ const box=$("craftList");box.innerHTML="";
+ RECIPES.forEach(r=>{const btn=document.createElement("button");
+  btn.className="bigBtn "+(r.tem()?"blue":(r.pode()?"green":""));
+  btn.textContent=r.tem()?r.nome+" ✔ (já tem)":r.nome+" — "+r.custo;
+  btn.style.opacity=r.tem()||r.pode()?1:0.55;
+  btn.addEventListener("click",()=>{
+   if(r.tem()){toast("Você já tem: "+r.nome);return;}
+   if(!r.pode()){toast("Falta material: "+r.nome+" pede "+r.custo+
+    ". Escava terra pra achar pedra ⛏");return;}
+   toast(r.faz());beep(820,0.18,"triangle",0.13);
+   updateHUD();saveGame();refreshCraft();});
+  box.appendChild(btn);});}
+function openCraft(fromPause){if(!G.playing)return;
+ craftVoltaPausa=!!fromPause;G.paused=true;refreshCraft();
+ showScreen("craftScreen");}
+$("btnCraft").addEventListener("click",()=>openCraft(false));
+$("btnCraftPausa").addEventListener("click",()=>openCraft(true));
+$("btnCraftVoltar").addEventListener("click",()=>{
+ if(craftVoltaPausa){showScreen("pauseScreen");}
+ else{G.paused=false;showScreen("");}});
+
 /* ---------- ações ---------- */
 function dist(x,z){return Math.hypot(x-G.px,z-G.pz);}
 function burst(x,y,z,c,n,sp){for(let i=0;i<(n||14);i++){if(particles.length>QTY.particles[effLevel()])break;
  particles.push({x,y,z,vx:rr(-1,1)*(sp||2),vy:rr(1,3.4),vz:rr(-1,1)*(sp||2),life:rr(0.4,0.9),c});}}
-function nearestPalm(){let best=null,bd=3.4;for(const p of palms){if(p.state!==0)continue;
+function nearestPalm(){if(G.inCave)return null;
+ let best=null,bd=3.4;for(const p of palms){if(p.state!==0)continue;
  const d=dist(p.x,p.z);if(d<bd){bd=d;best=p;}}return best;}
-function nearestDig(){let best=null,bd=3;for(const d of digSpots){if(!d.active)continue;
+function nearestDig(){if(G.inCave)return null;
+ let best=null,bd=3;for(const d of digSpots){if(!d.active)continue;
  const dd=dist(d.x,d.z);if(dd<bd){bd=dd;best=d;}}return best;}
-function nearPoi(){for(const k in POIS){const q=POIS[k];
-  if(dist(q.x,q.z)<(k==="lagoa"?POIS.lagoa.r+2.5:5))return k;}return null;}
+/* nó minerável mais perto (na superfície ou dentro da caverna atual) */
+function nearestNode(){let best=null,bd=3.6;
+ for(const n of nodes){if(n.hp<=0||(n.cave||0)!==G.inCave)continue;
+  const d=dist(n.x,n.z);if(d<bd){bd=d;best=n;}}return best;}
+const NODE_NOME={pedra:"pedra 🪨",ferro:"ferro 🔩",cristal:"cristal 💎"};
+/* alvo na frente da personagem (escavar/aterrar) */
+function toolTarget(){return{x:G.px+Math.sin(G.heading)*1.7,
+ z:G.pz+Math.cos(G.heading)*1.7};}
+function digTerrain(){
+ if(G.inCave){toast("🕳️ Dentro da caverna não dá pra escavar — minera as pedras 🪨");return;}
+ const t=toolTarget();
+ if(palms.some(q=>q.state===0&&Math.hypot(q.x-t.x,q.z-t.z)<1.8)){
+  toast("🌴 Perto demais do coqueiro pra escavar");return;}
+ const r=applyEdit(t.x,t.z,-0.45);
+ if(!r.ok){toast(r.reason==="protegido"?"🚫 Aqui não pode escavar (perto de lugar importante)":
+   r.reason==="agua"?"🌊 Perto demais da água pra escavar":
+   r.reason==="cheio"?"🟫 Já escavou demais neste mundo (limite de buracos)":
+   "⛏️ Não dá pra cavar mais fundo aqui");return;}
+ G.actionKind="dig";G.terra++;
+ let extra="";
+ if(rnd()<0.32){G.pedra++;extra=" +1 pedra 🪨";}
+ toast("⛏️ Cavou! +1 terra 🟫"+extra);
+ beep(200,0.1,"square",0.07);
+ burst(t.x,groundH(t.x,t.z)+0.4,t.z,[0.55,0.4,0.26],14,1.8);
+ rebuildChunksForCells(r.cells);saveEdits();mpSendEdit(r.cells);
+ updateHUD();saveGame();}
+function fillTerrain(){
+ if(G.inCave){toast("🕳️ Dentro da caverna não dá pra aterrar");return;}
+ if(G.terra<1){toast("🧱 Sem terra! Troca pra ⛏ Escavar e cava um pouco");return;}
+ const t=toolTarget();
+ if(palms.some(q=>q.state===0&&Math.hypot(q.x-t.x,q.z-t.z)<1.8)){
+  toast("🌴 Perto demais do coqueiro pra aterrar");return;}
+ const r=applyEdit(t.x,t.z,0.45);
+ if(!r.ok){toast(r.reason==="protegido"?"🚫 Aqui não pode aterrar (perto de lugar importante)":
+   r.reason==="cheio"?"🧱 Limite de terra mexida neste mundo":
+   "🧱 Não dá pra levantar mais aqui");return;}
+ G.actionKind="dig";G.terra--;
+ toast("🧱 Aterrou! (terra: "+G.terra+")");
+ beep(170,0.1,"square",0.07);
+ burst(t.x,groundH(t.x,t.z)+0.4,t.z,[0.55,0.4,0.26],12,1.6);
+ rebuildChunksForCells(r.cells);saveEdits();mpSendEdit(r.cells);
+ updateHUD();saveGame();}
+function mineNode(){
+ const n=nearestNode();
+ if(!n){toast("🪨 Nenhuma pedra minerável por perto — procura uma pedra grande ou entra na caverna 🕳️");return;}
+ G.heading=Math.atan2(n.x-G.px,n.z-G.pz);
+ if(!G.picareta){toast("⛏️ Precisa de picareta pra minerar! Escava terra pra achar pedra e constrói no 🔨 (2 🪵 + 3 🪨)");return;}
+ G.actionKind="mine";
+ const dmg=G.picareta===2?2:1;
+ n.hp=Math.max(0,n.hp-dmg);
+ const y=(n.y==null?groundH(n.x,n.z):n.y)+0.8;
+ beep(150,0.09,"square",0.09);
+ burst(n.x,y,n.z,n.kind==="cristal"?C.crystal:[0.6,0.6,0.62],12,2);
+ let msg="";
+ if(n.kind==="pedra"){G.pedra++;msg="+1 pedra 🪨";}
+ else if(n.kind==="ferro"){if(rnd()<0.62){G.ferro++;msg="+1 ferro 🔩";}
+  else{G.pedra++;msg="+1 pedra 🪨";}}
+ else{if(rnd()<0.32){G.cristais++;msg="+1 cristal 💎";}
+  else{G.pedra++;msg="+1 pedra 🪨";}}
+ if(n.hp<=0){n.respawn=180;
+  if(n.kind==="pedra"){G.pedra+=2;msg+=" · a pedra quebrou: +2 🪨";}
+  else if(n.kind==="ferro"){G.ferro++;msg+=" · o veio acabou: +1 🔩";}
+  else{G.cristais++;msg+=" · cristal solto: +1 💎";}
+  beep(700,0.18,"triangle",0.12);}
+ toast("⛏️ Minerou "+NODE_NOME[n.kind]+": "+msg);
+ mpSendMine(n);updateHUD();saveGame();}
+function nearPoi(){if(G.inCave)return null;
+ for(const k in POIS){const q=POIS[k];
+  if(dist(q.x,q.z)<(k==="lagoa"?POIS.lagoa.r+2.5:5.5))return k;}return null;}
 function promptText(){
  if(G.naCanoa)return groundH(G.px,G.pz)>-1.3?"AÇÃO: desembarcar":"Navegue com o joystick 🛶";
+ const tool=TOOLS[G.tool].id;
+ if(tool==="escavar")return G.inCave?"🕳️ Na caverna: minera as pedras 🪨 (tecla T troca)":
+  "⛏ AÇÃO: escavar a terra na frente (rende 🟫 e às vezes 🪨)";
+ if(tool==="aterrar")return "🧱 AÇÃO: aterrar com terra ("+G.terra+" 🟫)";
+ if(tool==="minerar"){const n=nearestNode();
+  return n?(G.picareta?"⛏ AÇÃO: minerar "+NODE_NOME[n.kind]+" ("+n.hp+" golpes)":
+   "⛏ Precisa de picareta — constrói no botão 🔨"):
+   "🪨 Procura uma pedra grande pra minerar";}
+ if(G.inCave){const n=nearestNode();
+  if(n)return "AÇÃO: minerar "+NODE_NOME[n.kind]+" ⛏";
+  return "🕳️ "+CAVES[G.inCave-1].nome+" — volta pela boca pra sair"+(G.tocha?"":" · uma tocha 🔦 clareia aqui");}
  const poi=nearPoi();
  if(poi==="lagoa")return "💧 Lagoa de água doce — AÇÃO ou BEBER pra matar a sede";
  if(poi==="destrocos")return G.wreckDay===G.dayCount?
   "🚢 Destroços de barco — já vasculhou hoje, volte amanhã":"AÇÃO: vasculhar os destroços 🚢";
  if(poi==="mirante")return "🔭 Mirante — que vista! Dá pra ver as outras ilhas";
- if(poi==="gruta")return "🕳️ Gruta dos cristais — entra lá dentro 💎";
+ if(poi==="gruta")return "🕳️ Gruta dos cristais — entra andando pela boca 💎";
+ if(poi==="caverna")return "🕳️ Caverna Cristal — entra andando pela boca (leva tocha 🔦)";
  if(G.fishState===2)return "🐟 FISGOU! Aperte AÇÃO!";
  if(G.fishState===1)return "🎣 Esperando o peixe…";
  if(crabs.some(c=>dist(c.x,c.z)<2.2))return "AÇÃO: pegar caranguejo 🦀";
  const p=nearestPalm();if(p)return "AÇÃO: derrubar coqueiro ("+p.hp+" golpes)";
  const d=nearestDig();if(d)return "AÇÃO: cavar na areia ⛏";
+ const nd=nearestNode();if(nd)return "AÇÃO: minerar "+NODE_NOME[nd.kind]+" ⛏";
  if(G.objetivo===1&&dist(fireSpot.x,fireSpot.z)<3.4)
   return G.madeira>=5?"AÇÃO: montar a fogueira 🔥":"Fogueira precisa de 5 madeiras ("+G.madeira+")";
  if(G.fogueira&&dist(fireSpot.x,fireSpot.z)<3.4&&G.peixeCru>0)return "AÇÃO: cozinhar peixe 🍖";
@@ -1337,8 +1929,10 @@ function promptText(){
  const h=groundH(G.px,G.pz);
  if(h<0.55&&h>-1.2)return "AÇÃO: pescar 🎣";
  return "";}
-function doJump(){if(G.naCanoa)return;const g=groundH(G.px,G.pz);
- if(G.py<=Math.max(g,0)+0.05){G.vy=6.4;beep(420,0.12,"sine",0.07);}}
+function doJump(){if(G.naCanoa)return;
+ const g=G.inCave?caveFloorAt(CAVES[G.inCave-1],G.px,G.pz)
+                 :Math.max(groundH(G.px,G.pz),0);
+ if(G.py<=g+0.05){G.vy=6.4;beep(420,0.12,"sine",0.07);}}
 function eat(){if(G.eatCd>0)return;G.eatCd=0.4;if(G.peixeCozido>0){G.peixeCozido--;G.fome=clamp(G.fome+55,0,100);toast("🍖 Peixe cozido, delícia!");}
  else if(G.caranguejo>0){G.caranguejo--;G.fome=clamp(G.fome+38,0,100);toast("🦀 Caranguejo comido!");}
  else if(G.cocos>0){G.cocos--;G.fome=clamp(G.fome+24,0,100);G.sede=clamp(G.sede+18,0,100);toast("🥥 Coco comido!");}
@@ -1361,10 +1955,15 @@ function actionContext(){ /* {cd, repetir} da ação que sairia agora */
  if(G.fishState===2)return{cd:0,repetir:false};        /* fisgou: puxar é na hora */
  if(G.fishState===1)return{cd:0.30,repetir:false};     /* cancelar a pesca */
  if(G.naCanoa)return{cd:0.60,repetir:false};           /* desembarcar */
+ const tool=TOOLS[G.tool].id;
+ if(tool==="escavar")return{cd:0.5,repetir:true};
+ if(tool==="aterrar")return{cd:0.5,repetir:G.terra>0};
+ if(tool==="minerar")return{cd:G.picareta===2?0.38:0.55,repetir:!!nearestNode()};
  if(nearPoi())return{cd:0.60,repetir:false};           /* lagoa/destroços/mirante/gruta */
  if(crabs.some(c=>dist(c.x,c.z)<2.2))return{cd:0.45,repetir:false}; /* pegar caranguejo */
  if(nearestPalm())return{cd:0.55,repetir:true};        /* golpe no coqueiro */
  if(nearestDig())return{cd:0.55,repetir:true};         /* cavada na areia */
+ if(nearestNode())return{cd:G.picareta===2?0.38:0.55,repetir:true}; /* minerar */
  if(G.objetivo===1&&dist(fireSpot.x,fireSpot.z)<3.6)return{cd:0.70,repetir:false}; /* fogueira */
  if(G.fogueira&&dist(fireSpot.x,fireSpot.z)<3.6&&G.peixeCru>0)return{cd:0.70,repetir:false}; /* cozinhar */
  if(dist(G.canoaX,G.canoaZ)<4.4)return{cd:G.canoaOk?0.60:0.80,repetir:false}; /* canoa */
@@ -1403,6 +2002,10 @@ function performAction(){
    toast("Desembarcou!");beep(480,0.15,"triangle",0.1);
    if(G.objetivo===4&&dist(ISLANDS[1].x,ISLANDS[1].z)<ISLANDS[1].r)completeObjective();
    updateHUD();saveGame();}return;}
+ const tool=TOOLS[G.tool].id;
+ if(tool==="escavar"){digTerrain();return;}
+ if(tool==="aterrar"){fillTerrain();return;}
+ if(tool==="minerar"){mineNode();return;}
  const poi=nearPoi();
  if(poi==="lagoa"){G.sede=100;toast("💧 Bebeu água doce da lagoa! Sede zerada");
   beep(600,0.16,"triangle",0.12);burst(G.px,G.py+0.8,G.pz,[0.5,0.85,1],14,2);
@@ -1416,9 +2019,11 @@ function performAction(){
   updateHUD();saveGame();return;}
  if(poi==="mirante"){toast("🔭 Do mirante dá pra ver a ilha das conchas e a do farol!");
   beep(880,0.18,"triangle",0.1);return;}
- if(poi==="gruta"){toast("🕳️ A gruta brilha por dentro… pega o cristal 💎");return;}
- const ci=crabs.findIndex(c=>dist(c.x,c.z)<2.2);
- if(ci>=0){crabs.splice(ci,1);G.caranguejo++;toast("🦀 Pegou um caranguejo!");beep(700,0.15,"triangle",0.12);
+ if(poi==="gruta"){toast("🕳️ A gruta brilha por dentro… entra andando pela boca 💎");return;}
+ if(poi==="caverna"){toast("🕳️ Caverna Cristal: entra andando pela boca — tem ferro 🔩 e cristal 💎 lá dentro");return;}
+ const ci=G.inCave?-1:crabs.findIndex(c=>dist(c.x,c.z)<2.2);
+ if(ci>=0){G.heading=Math.atan2(crabs[ci].x-G.px,crabs[ci].z-G.pz);
+  crabs.splice(ci,1);G.caranguejo++;toast("🦀 Pegou um caranguejo!");beep(700,0.15,"triangle",0.12);
   setTimeout(()=>{const ii=Math.floor(rnd()*3),I=ISLANDS[ii];
    for(let t=0;t<40;t++){const a=rr(0,TAU),d=I.r*rr(0.58,0.8);
     const x=I.x+Math.cos(a)*d,z=I.z+Math.sin(a)*d,h=groundH(x,z);
@@ -1442,6 +2047,7 @@ function performAction(){
    else{G.madeira+=2;toast("🪵 Madeira enterrada! +2");}
    beep(700,0.18,"triangle",0.12);}
   updateHUD();saveGame();return;}
+ if(nearestNode()){mineNode();return;}
  if(G.objetivo===1&&dist(fireSpot.x,fireSpot.z)<3.6){
   if(G.madeira>=5){G.madeira-=5;G.fogueira=true;toast("🔥 Fogueira montada!");completeObjective();}
   else toast("Precisa de 5 madeiras ("+G.madeira+")");updateHUD();saveGame();return;}
@@ -1472,6 +2078,45 @@ function gameOver(){G.over=true;G.paused=true;
  $("btnExplorar").classList.add("hidden");
  $("endScreen").classList.remove("hidden");}
 
+/* ---------- câmera em 3ª pessoa (v1.9) ----------
+   Segue com amortecimento, puxa pra perto quando morro/palmeira/
+   parede da caverna entra no caminho, zoom 5–16 (pinça/rodinha),
+   aproxima sozinha na caverna, ombro direito opcional e FOV que
+   abre um pouquinho ao correr. Movimento é relativo à câmera. */
+const _nearPalms=[];
+function snapCamera(){
+ G.lookX=G.px;G.lookY=G.py+1.7;G.lookZ=G.pz;
+ G.camDistCur=G.inCave?Math.min(G.camDist,6.5):G.camDist;
+ G.camX=G.px-Math.sin(G.camYaw)*Math.cos(G.camPitch)*G.camDistCur;
+ G.camZ=G.pz-Math.cos(G.camYaw)*Math.cos(G.camPitch)*G.camDistCur;
+ G.camY=G.py+1.7+Math.sin(G.camPitch)*G.camDistCur;
+ G.fovCur=1.08;}
+function updateCamera(dt,correndo){
+ const cave=G.inCave?CAVES[G.inCave-1]:null;
+ const distAlvo=cave?Math.min(G.camDist,6.5):G.camDist;
+ G.camDistCur=lerp(G.camDistCur,distAlvo,1-Math.exp(-dt*5));
+ const fx=Math.sin(G.camYaw),fz=Math.cos(G.camYaw);
+ const ombro=CAMSET.shoulder?1.15:0;
+ const tx=G.px-fz*ombro,ty=G.py+1.7,tz=G.pz+fx*ombro;
+ const cp=Math.cos(G.camPitch);
+ const dx=-fx*cp,dy=Math.sin(G.camPitch),dz=-fz*cp;
+ _nearPalms.length=0;
+ if(!cave)for(const p of palms)
+  if(p.state===0&&Math.abs(p.x-G.px)<22&&Math.abs(p.z-G.pz)<22)
+   _nearPalms.push(p);
+ const livre=camCollideDist(tx,ty,tz,dx,dy,dz,G.camDistCur,
+  groundH,_nearPalms,cave);
+ const cx=tx+dx*livre,cz=tz+dz*livre;
+ let cy=ty+dy*livre;
+ if(!cave)cy=Math.max(cy,groundH(cx,cz)+0.45); /* nunca debaixo da terra */
+ /* puxar pra perto é rápido (não atravessa parede); afastar é suave */
+ const k=1-Math.exp(-dt*(livre<G.camDistCur-0.6?16:6.5));
+ G.camX=lerp(G.camX,cx,k);G.camY=lerp(G.camY,cy,k);G.camZ=lerp(G.camZ,cz,k);
+ const k2=1-Math.exp(-dt*11);
+ G.lookX=lerp(G.lookX,tx,k2);G.lookY=lerp(G.lookY,ty,k2);G.lookZ=lerp(G.lookZ,tz,k2);
+ G.fovCur=lerp(G.fovCur,correndo&&!G.naCanoa?1.17:1.08,1-Math.exp(-dt*4));
+ G.caveDark=lerp(G.caveDark,cave?1:0,1-Math.exp(-dt*3.2));}
+
 /* ---------- atualização ---------- */
 let sharkT=0;
 function update(dt){
@@ -1492,7 +2137,7 @@ function update(dt){
  if(keys.KeyA||keys.ArrowLeft)ix-=1;if(keys.KeyD||keys.ArrowRight)ix+=1;
  if(keys.KeyW||keys.ArrowUp)iy-=1;if(keys.KeyS||keys.ArrowDown)iy+=1;
  const il=Math.hypot(ix,iy);if(il>1){ix/=il;iy/=il;}
- const running=il>0.92,speed=G.naCanoa?14.5:(running?8.6:5.6); /* canoa mais rápida: travessias maiores */
+ const running=il>0.92,speed=(G.naCanoa?19.5:(running?9.2:5.8))*(G.inCave?0.85:1); /* v1.9: canoa rápida pras travessias grandes */
  const sin=Math.sin(G.camYaw),cos=Math.cos(G.camYaw);
  /* câmera atrás: frente = direção do olhar projetada */
  const fx=Math.sin(G.camYaw),fz=Math.cos(G.camYaw);
@@ -1502,9 +2147,11 @@ function update(dt){
  const moving=il>0.12;
  if(moving){
   const nx=G.px+mx*speed*dt*Math.min(il,1),nz=G.pz+mz*speed*dt*Math.min(il,1);
-  const nh=groundH(nx,nz);
-  if(G.naCanoa||nh>-1.15){G.px=clamp(nx,WORLD.x0+2,WORLD.x1-2);G.pz=clamp(nz,WORLD.z0+2,WORLD.z1-2);}
-  else toast("🌊 Água funda! Precisa da canoa");
+  if(G.inCave){const c=caveClamp(CAVES[G.inCave-1],nx,nz);
+   G.px=c.x;G.pz=c.z;}
+  else{const nh=groundH(nx,nz);
+   if(G.naCanoa||nh>-1.15){G.px=clamp(nx,WORLD.x0+2,WORLD.x1-2);G.pz=clamp(nz,WORLD.z0+2,WORLD.z1-2);}
+   else toast("🌊 Água funda! Precisa da canoa");}
   G.heading=angLerp(G.heading,Math.atan2(mx,mz),Math.min(1,dt*10));
   G.animT+=dt*(running?11:8);
   if(G.naCanoa){G.canoaDir=G.heading;
@@ -1513,12 +2160,25 @@ function update(dt){
      toast("🦈 Um tubarão bateu na canoa!");beep(120,0.3,"sawtooth",0.14);
      burst(G.px,0.5,G.pz,[0.7,0.9,1],22,3);updateHUD();}}}
  }
+ /* entrar/sair da caverna andando pela boca */
+ if(!G.naCanoa){
+  if(!G.inCave){for(const c of CAVES)
+   if(caveEnterCheck(c,G.px,G.pz,G.py)){G.inCave=c.id;
+    G.py=caveFloorAt(c,G.px,G.pz);G.vy=0;
+    toast("🕳️ "+c.nome+(G.tocha?" — a tocha clareia o caminho 🔦":
+     " — tá escuro… uma tocha 🔦 ajuda (constrói no 🔨)"));
+    beep(320,0.2,"triangle",0.1);saveGame();break;}}
+  else{const c=CAVES[G.inCave-1];
+   if(caveExitCheck(c,G.px,G.pz)){G.inCave=0;
+    G.py=Math.max(groundH(G.px,G.pz),0);G.vy=0;
+    toast("🌴 Saiu da "+c.nome);saveGame();}}}
  if(G.naCanoa){G.canoaX=G.px;G.canoaZ=G.pz;G.py=0.25+Math.sin(G.time*2)*0.08;}
- else{const g=Math.max(groundH(G.px,G.pz),-0.35);
+ else{const g=G.inCave?caveFloorAt(CAVES[G.inCave-1],G.px,G.pz)
+                      :Math.max(groundH(G.px,G.pz),-0.35);
   G.vy-=19*dt;G.py+=G.vy*dt;
   if(G.py<=g){G.py=g;G.vy=0;}}
  /* colisão com palmeiras em pé */
- if(!G.naCanoa)for(const p of palms){if(p.state!==0)continue;
+ if(!G.naCanoa&&!G.inCave)for(const p of palms){if(p.state!==0)continue;
   const dx=G.px-p.x,dz=G.pz-p.z,d=Math.hypot(dx,dz);
   if(d<0.85&&d>0.001){G.px=p.x+dx/d*0.85;G.pz=p.z+dz/d*0.85;}}
  /* palmeiras caindo / renascendo */
@@ -1533,34 +2193,39 @@ function update(dt){
   else if(p.state===2){p.regrow-=dt;if(p.regrow<=0){p.state=0;p.hp=3;p.dropped=false;rebuildPalms();}}}
  /* drops: pegar passando por cima */
  for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.t+=dt;
-  if(!G.naCanoa&&dist(d.x,d.z)<1.25){drops.splice(i,1);
+  if(!G.naCanoa&&!G.inCave&&dist(d.x,d.z)<1.25){drops.splice(i,1);
    if(d.type==="coco"){G.cocos++;G.totalCocos++;toast("🥥 +1 coco");
     if(G.objetivo===0&&G.totalCocos>=3)completeObjective();}
    else{G.madeira++;toast("🪵 +1 madeira");}
    beep(640,0.12,"triangle",0.1);burst(d.x,groundH(d.x,d.z)+0.7,d.z,C.yellow,10,1.6);
    updateHUD();saveGame();}}
  /* conchas e cristais */
- for(const s of shells)if(!s.got&&!G.naCanoa&&dist(s.x,s.z)<1.4){s.got=true;G.conchas++;
+ shells.forEach((s,i)=>{if(!s.got&&!G.naCanoa&&!G.inCave&&dist(s.x,s.z)<1.4){
+  s.got=true;G.conchas++;mpSendLoot("shell",i);
   toast("🐚 Concha brilhante! ("+G.conchas+")");beep(920,0.2,"triangle",0.13);
   burst(s.x,groundH(s.x,s.z)+0.8,s.z,C.shell,16,2);
-  if(G.objetivo===5&&G.conchas>=3)completeObjective();updateHUD();saveGame();}
- for(const s of crystals)if(!s.got&&!G.naCanoa&&dist(s.x,s.z)<1.5){s.got=true;G.cristais++;
+  if(G.objetivo===5&&G.conchas>=3)completeObjective();updateHUD();saveGame();}});
+ crystals.forEach((s,i)=>{if(!s.got&&!G.naCanoa&&(s.cave||0)===G.inCave&&
+   dist(s.x,s.z)<1.5){s.got=true;G.cristais++;mpSendLoot("crystal",i);
   toast("💎 Cristal! ("+G.cristais+")");beep(1100,0.22,"triangle",0.13);
-  burst(s.x,groundH(s.x,s.z)+0.9,s.z,C.crystal,18,2.2);updateHUD();saveGame();}
- /* cavar: reaparecer */
+  burst(s.x,(s.y==null?groundH(s.x,s.z):s.y)+0.4,s.z,C.crystal,18,2.2);
+  updateHUD();saveGame();}});
+ /* cavar: reaparecer · nós minerados renascem depois de 3 min */
  for(const d of digSpots)if(!d.active){d.respawn-=dt;if(d.respawn<=0)d.active=true;}
+ for(const n of nodes)if(n.hp<=0){n.respawn-=dt;
+  if(n.respawn<=0)n.hp=n.maxHp;}
  /* pesca */
  if(G.fishState===1){G.fishT-=dt;if(G.fishT<=0){G.fishState=2;G.biteT=1.15;beep(980,0.15,"square",0.1);}}
  else if(G.fishState===2){G.biteT-=dt;if(G.biteT<=0){G.fishState=0;toast("O peixe escapou…");}}
  /* caranguejos */
  for(const c of crabs){c.t+=dt;const d=dist(c.x,c.z);
-  if(d<4.5)c.dir=Math.atan2(c.x-G.px,c.z-G.pz)+Math.PI/2;
+  if(d<4.5&&!G.inCave)c.dir=Math.atan2(c.x-G.px,c.z-G.pz)+Math.PI/2;
   else if(rnd()<dt*0.25)c.dir=rr(0,TAU);
   const sp=d<4.5?3.4:0.9,nx=c.x+Math.sin(c.dir)*sp*dt,nz=c.z+Math.cos(c.dir)*sp*dt;
   const h=groundH(nx,nz);if(h>0.05&&h<1.8){c.x=nx;c.z=nz;}else c.dir+=Math.PI;
   if(!G.naCanoa&&d<1.15&&rnd()<dt*0.7){/* encostou: foge rápido */c.dir=rr(0,TAU);}}
  for(const b of birds)b.a+=b.sp*dt;
- for(const c of clouds){c.x+=c.v*dt*(G.weather===2?3:1);if(c.x>280)c.x=-180;}
+ for(const c of clouds){c.x+=c.v*dt*(G.weather===2?3:1);if(c.x>400)c.x=-240;}
  /* partículas */
  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=6*dt;if(p.life<=0)particles.splice(i,1);}
@@ -1579,16 +2244,12 @@ function update(dt){
  else if(G.objetivo===2&&G.peixeCozido>0)completeObjective();
  else if(G.objetivo===3&&G.canoaOk)completeObjective();
  else if(G.objetivo===5&&G.conchas>=3)completeObjective();
- /* câmera suave */
- const cd=11.5,cx=G.px-Math.sin(G.camYaw)*Math.cos(G.camPitch)*cd,
-  cz=G.pz-Math.cos(G.camYaw)*Math.cos(G.camPitch)*cd,
-  cy=G.py+2.2+Math.sin(G.camPitch)*cd;
- const k=1-Math.pow(0.0018,dt);
- G.camX=lerp(G.camX,cx,k);G.camY=lerp(G.camY,Math.max(cy,groundH(cx,cz)+1.2),k);G.camZ=lerp(G.camZ,cz,k);
+ updateCamera(dt,running&&moving);
  const poiNow=nearPoi();
  if(poiNow&&poiNow!==G._poiSeen){G._poiSeen=poiNow;
   toast(POIS[poiNow].nome+" — "+({lagoa:"água doce pra beber 💧",
-   mirante:"vista pras outras ilhas 🔭",gruta:"tem cristal lá dentro 💎",
+   mirante:"vista pras outras ilhas 🔭",gruta:"entra andando, tem cristal 💎",
+   caverna:"entra andando, tem ferro e cristal 🕳️",
    destrocos:"vasculha com AÇÃO 🚢"})[poiNow]);}
  else if(!poiNow)G._poiSeen=null;
  const pr=promptText(),pe=$("prompt");
@@ -1655,7 +2316,7 @@ function drawCharacter(b,who){
  /* braços articulados, manga fofa e mãozinha redonda */
  for(const s of[-1,1]){const ph=s<0?sw2:sw;
   b.push();b.tr(0.42*s,1.52,0);
-  if(who.actionKind==="chop"&&who.actionAnim>0&&s>0)b.rotX(-2.1*act);
+  if((who.actionKind==="chop"||who.actionKind==="mine")&&who.actionAnim>0&&s>0)b.rotX(-2.1*act);
   else if(who.actionKind==="dig"&&who.actionAnim>0)b.rotX(-1.2*act+(s>0?0.3:-0.3)*act);
   else if(who.fishState>0)b.rotX(-0.95);
   else if(who.naCanoa)b.rotX(-0.7+sw*0.55*(s>0?1:-1));
@@ -1667,7 +2328,7 @@ function drawCharacter(b,who){
   b.push();b.tr(0,-0.42,0);b.rotX(-0.45-(who.actionAnim>0?act*0.7:0));
   b.cyl(0,-0.40,0,0.085,0.105,0.40,skin,7);
   ell(0,-0.46,0.02,0.11,0.13,0.11,skin,5,7);
-  if(s>0&&(who.actionKind==="chop"||who.actionKind==="dig")&&who.actionAnim>0){
+  if(s>0&&(who.actionKind==="chop"||who.actionKind==="dig"||who.actionKind==="mine")&&who.actionAnim>0){
    b.push();b.tr(0,-0.46,0.05);b.rotX(1.2);b.mat(TILE.wood,0.05,0,1.4);
    b.cyl(0,-0.05,0,0.045,0.045,0.55,C.wood,6);b.mat(TILE.rock,0.1,0,1.2);
    b.box(0,0.52,0,0.1,0.24,0.34,C.rock);b.pop();}
@@ -1850,19 +2511,42 @@ function drawEntities(){
   else{b.mat(TILE.wood,0.08,0,0.8);b.rotZ(Math.PI/2);b.cyl(0,-0.55,0,0.17,0.17,1.1,C.wood,8);}
   b.pop();}
  /* pontos de cavar: montinho + X */
- for(const d of digSpots){if(!d.active)continue;const h=groundH(d.x,d.z);
+ for(const d of digSpots){if(!d.active||G.inCave)continue;const h=groundH(d.x,d.z);
   b.push();b.tr(d.x,h,d.z);b.mat(TILE.dirt,0.03,0,0.9);b.sphere(0,0.02,0,0.75,C.sand2,0.32);
   b.mat(TILE.bark,0.04,0,1);
   b.push();b.tr(0,0.24,0);b.rotY(0.7);b.box(0,0,0,1.15,0.09,0.16,C.trunk);b.pop();
   b.push();b.tr(0,0.24,0);b.rotY(-0.7);b.box(0,0,0,1.15,0.09,0.16,C.trunk);b.pop();
   b.mat(TILE.plain,0.2,0.55,0.8);
   b.sphere(0,0.75+Math.sin(G.time*3+d.x)*0.14,0,0.1,C.yellow);b.pop();}
+ /* nós mineráveis (encolhem conforme apanham; somem e renascem) */
+ {const maxD=[70,95,125][effLevel()];
+  for(const n of nodes){if(n.hp<=0)continue;
+   if(n.cave&&n.cave!==G.inCave)continue;
+   if(Math.hypot(n.x-G.camX,n.z-G.camZ)>maxD)continue;
+   const y=n.y==null?groundH(n.x,n.z):n.y;
+   const sc=n.s*(0.45+0.55*n.hp/n.maxHp);
+   b.push();b.tr(n.x,y,n.z);b.rotY(n.rot);
+   b.mat(TILE.rock,0.1,0,0.7);
+   b.ellipsoid(0,0.55*sc,0,0.95*sc,0.72*sc,0.85*sc,
+    n.kind==="ferro"?[0.48,0.42,0.40]:C.rock,6,9);
+   if(n.kind==="ferro"){b.mat(TILE.rock,0.3,0.05,1.3);
+    for(const[fx,fy2,fz]of[[0.5,0.85,0.3],[-0.45,0.7,0.42],[0.1,1.05,-0.4]])
+     b.sphere(fx*sc,fy2*sc,fz*sc,0.20*sc,[0.72,0.42,0.22],0.8,4,7);}
+   else if(n.kind==="cristal"){b.mat(TILE.crystal,0.9,0.5,1.4);
+    b.cone(0.25*sc,0.75*sc,0.1*sc,0.30*sc,1.05*sc,C.crystal,6);
+    b.cone(-0.38*sc,0.65*sc,-0.2*sc,0.20*sc,0.7*sc,C.crystal,6);
+    b.cone(0.05*sc,0.8*sc,-0.42*sc,0.16*sc,0.55*sc,C.crystal,6);}
+   else{b.mat(TILE.rock,0.12,0,0.9);
+    b.ellipsoid(0.55*sc,0.95*sc,0.2*sc,0.4*sc,0.32*sc,0.36*sc,C.rockD,5,8);}
+   b.pop();}}
  /* conchas e cristais */
- for(const s of shells){if(s.got)continue;const h=groundH(s.x,s.z);
+ for(const s of shells){if(s.got||G.inCave)continue;const h=groundH(s.x,s.z);
   b.push();b.tr(s.x,h+0.32+Math.sin(G.time*2.6+s.x)*0.1,s.z);b.rotY(G.time*1.8);
   b.mat(TILE.shell,0.5,0.35,1.6);
   b.sphere(0,0,0,0.34,C.shell,0.55);b.sphere(0,0.12,0,0.2,C.pink,0.6);b.pop();}
- for(const s of crystals){if(s.got)continue;const h=groundH(s.x,s.z);
+ for(const s of crystals){if(s.got)continue;
+  if(s.cave&&s.cave!==G.inCave)continue;
+  const h=s.y==null?groundH(s.x,s.z):s.y;
   b.push();b.tr(s.x,h+0.55+Math.sin(G.time*2.2+s.z)*0.12,s.z);b.rotY(G.time*1.6);
   b.mat(TILE.crystal,0.9,0.45,1.4);
   b.cone(0,-0.45,0,0.3,0.95,C.crystal,6);b.pop();}
@@ -1878,7 +2562,7 @@ function drawEntities(){
   b.mat(TILE.rock,0.08,0,0.7);b.cone(0,8.1,0,1.15,1.2,C.rockD,9);b.pop();}
  drawCanoe(b,G.canoaX,G.canoaZ,G.canoaDir,G.canoaOk);
  /* caranguejos */
- for(const c of crabs){const h=Math.max(groundH(c.x,c.z),0.05);
+ for(const c of crabs){if(G.inCave)break;const h=Math.max(groundH(c.x,c.z),0.05);
   b.push();b.tr(c.x,h+0.18,c.z);b.rotY(c.dir+Math.PI/2);b.mat(TILE.plain,0.35,0,1);
   b.sphere(0,0,0,0.34,C.crab,0.55);
   b.sphere(-0.42,0.08,0.22,0.17,C.crab);b.sphere(0.42,0.08,0.22,0.17,C.crab);
@@ -1887,7 +2571,7 @@ function drawEntities(){
    b.box(0.42*s,-0.1,-0.18+i*0.18,0.4,0.07,0.09,C.crab);
   b.pop();}
  /* pássaros */
- for(const bd of birds){const x=bd.cx+Math.cos(bd.a)*bd.r,z=bd.cz+Math.sin(bd.a)*bd.r;
+ for(const bd of birds){if(G.inCave)break;const x=bd.cx+Math.cos(bd.a)*bd.r,z=bd.cz+Math.sin(bd.a)*bd.r;
   const flap=Math.sin(G.time*9+bd.r)*0.65;
   b.push();b.tr(x,bd.h+Math.sin(G.time+bd.r)*0.8,z);b.rotY(-bd.a);b.mat(TILE.plain,0.12,0,0.8);
   b.sphere(0,0,0,0.3,C.white,0.75);b.sphere(0,0.12,0.34,0.18,C.white);
@@ -1911,7 +2595,18 @@ function drawEntities(){
   moving:Math.hypot(joy.x,joy.y)>0.12||keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD,
   actionAnim:G.actionAnim,actionKind:G.actionKind,naCanoa:G.naCanoa,
   fishState:G.fishState,look:P});
- flushDyn();
+ if(G.tocha&&G.inCave){ /* tocha acesa na mão esquerda */
+  const sx=G.px-Math.cos(G.heading)*0.55+Math.sin(G.heading)*0.25;
+  const sz=G.pz+Math.sin(G.heading)*0.55+Math.cos(G.heading)*0.25;
+  const bobY=G.py+1.25+Math.sin(G.time*3.1)*0.05;
+  b.push();b.tr(sx,bobY,sz);b.rotZ(0.35);
+  b.mat(TILE.bark,0.05,0,1);b.cyl(0,-0.42,0,0.045,0.04,0.5,C.trunk,6);
+  const f=1+Math.sin(G.time*12)*0.16;
+  b.mat(TILE.plain,0,0.95,0.5);
+  b.cone(0,0.02,0,0.17*f,0.42*f,[1,0.5,0.12],8);
+  b.cone(0,0.06,0,0.10*f,0.28*f,[1,0.85,0.4],8);
+  b.pop();}
+ flushDyn(1,G.inCave&&G.tocha?0.20:0);
  drawClouds();
  const t=objectiveTarget();
  if(t&&G.playing){b.reset();b.mat(TILE.plain,0,0.6,0.3);b.push();b.tr(t[0],t[1],t[2]);
@@ -1961,7 +2656,7 @@ function drawPOIs(b){
  {const q=POIS.lagoa,gy=groundH(q.x,q.z);
   b.push();b.tr(q.x,gy+0.22,q.z);
   b.mat(TILE.water,0.85,0.10,0.35);
-  b.cyl(0,-0.06,0,q.r*0.92,q.r*0.92,0.10,[0.16,0.62,0.88],22);
+  b.cyl(0,-0.04,0,q.r*0.80,q.r*0.80,0.10,[0.16,0.62,0.88],22);
   b.mat(TILE.leaf,0.25,0.04,1,true);
   for(let i=0;i<6;i++){const a=i*1.13+0.4,d=q.r*(0.3+0.13*(i%3));
    b.cyl(Math.cos(a)*d,0.05,Math.sin(a)*d,0.55,0.55,0.05,[0.22,0.68,0.34],9);}
@@ -1991,21 +2686,7 @@ function drawPOIs(b){
   b.quad([0,0,0],[1.15,-0.2,0],[1.15,-0.62,0],[0,-0.48,0],[0.95,0.55,0.15],[0,0,1]);
   b.quad([0,-0.48,0],[1.15,-0.62,0],[1.15,-0.2,0],[0,0,0],[0.95,0.55,0.15],[0,0,-1]);
   b.pop();b.mat();b.pop();}
- /* 🕳️ gruta: arco de pedra com interior escuro (cristal dentro) */
- {const q=POIS.gruta,gy=groundH(q.x,q.z);
-  b.push();b.tr(q.x,gy,q.z);b.rotY(0.7);
-  b.mat(TILE.rock,0.1,0,0.65);
-  b.ellipsoid(-2.1,1.3,0,1.5,1.9,1.6,C.rockD,6,9);
-  b.ellipsoid(2.1,1.3,0,1.5,1.9,1.6,C.rockD,6,9);
-  b.ellipsoid(0,3.1,-0.3,3.0,1.3,2.0,C.rock,6,10);
-  b.ellipsoid(-1.2,2.6,0.5,1.6,1.0,1.4,C.rock,5,8);
-  b.ellipsoid(1.4,2.7,0.4,1.5,0.95,1.3,C.rock,5,8);
-  b.mat(TILE.plain,0,0,0.5); /* fundo escuro da caverna */
-  b.box(0,1.35,-1.7,4.4,2.9,0.4,[0.10,0.10,0.14]);
-  b.mat(TILE.rock,0.1,0,0.8);
-  b.sphere(-3.1,0.3,1.6,0.7,C.rock,0.7,5,8);
-  b.sphere(3.2,0.25,1.4,0.55,C.rock,0.7,5,8);
-  b.mat();b.pop();}
+ /* 🕳️ gruta/caverna: desenhadas pela malha estática das cavernas */
  /* 🚢 destroços: casco quebrado inclinado na praia + mastro caído */
  {const q=POIS.destrocos,gy=Math.max(groundH(q.x,q.z),0.05);
   b.push();b.tr(q.x,gy+0.15,q.z);b.rotY(-0.65);b.rotZ(0.16);
@@ -2065,7 +2746,7 @@ function skyColors(){const t=G.dayT;
  return c;}
 function drawMinimap(){const cv=$("minimap"),ctx=cv.getContext("2d"),W=cv.width,H=cv.height;
  ctx.clearRect(0,0,W,H);
- /* encaixa o mundo inteiro (x -110..220, z -260..90) no círculo */
+ /* encaixa o mundo inteiro (WORLD da v1.9) no círculo */
  const sc=Math.min(W/(WORLD.x1-WORLD.x0),H/(WORLD.z1-WORLD.z0))*0.94;
  const map=(x,z)=>[W/2+(x-(WORLD.x0+WORLD.x1)/2)*sc,H/2+(z-(WORLD.z0+WORLD.z1)/2)*sc];
  for(const I of ISLANDS){const[x,y]=map(I.x,I.z);
@@ -2075,6 +2756,9 @@ function drawMinimap(){const cv=$("minimap"),ctx=cv.getContext("2d"),W=cv.width,
  dot(POIS.lagoa.x,POIS.lagoa.z,"#2ea8ff",4);
  dot(POIS.mirante.x,POIS.mirante.z,"#fff",3.5);
  dot(POIS.gruta.x,POIS.gruta.z,"#9adcff",4);
+ ctx.font="bold 15px system-ui";
+ {const[a,b2]=map(POIS.caverna.x,POIS.caverna.z);ctx.fillText("🕳",a-8,b2+5);}
+ {const[a,b2]=map(POIS.gruta.x,POIS.gruta.z);ctx.fillText("🕳",a-8,b2+5);}
  dot(POIS.destrocos.x,POIS.destrocos.z,"#c98a4b",4);
  dot(G.canoaX,G.canoaZ,"#8a5a2b",5);dot(fireSpot.x,fireSpot.z,"#ff7a1a",5);
  const t=objectiveTarget();if(t)dot(t[0],t[2],"#ffd166",6);
@@ -2136,24 +2820,42 @@ requestAnimationFrame(frame);
   else if(qualCooldown<=0&&highT>5&&autoLevel<2){autoLevel++;highT=0;qualCooldown=4;applyQuality(false);}}
  if(G.playing&&!G.paused)update(dt);
  else{G.time+=dt;for(const b of birds)b.a+=b.sp*dt;
-  for(const c of clouds){c.x+=c.v*dt;if(c.x>280)c.x=-180;}
-  const cd=15;G.camYaw+=dt*0.07;
-  G.camX=G.px-Math.sin(G.camYaw)*cd;G.camZ=G.pz-Math.cos(G.camYaw)*cd;G.camY=G.py+6.5;}
+  for(const c of clouds){c.x+=c.v*dt;if(c.x>400)c.x=-240;}
+  const cd=16;G.camYaw+=dt*0.07;
+  G.camX=G.px-Math.sin(G.camYaw)*cd;G.camZ=G.pz-Math.cos(G.camYaw)*cd;G.camY=G.py+6.5;
+  G.lookX=G.px;G.lookY=G.py+1.7;G.lookZ=G.pz;G.caveDark=0;G.fovCur=1.08;}
  const sky=skyColors();
+ /* dentro da caverna escurece tudo; a tocha clareia de volta */
+ if(G.caveDark>0.01){const f=G.caveDark*(G.tocha?0.52:0.92);
+  const dark=[0.045,0.055,0.085];
+  for(let i=0;i<3;i++){sky[i]=lerp(sky[i],dark[i],f);
+   sunCol[i]=lerp(sunCol[i],dark[i]*2,f);
+   hemiSky[i]=lerp(hemiSky[i],dark[i]*1.6,f);
+   hemiGround[i]=lerp(hemiGround[i],dark[i],f);
+   fogCol[i]=lerp(fogCol[i],dark[i],f);
+   horizonCol[i]=lerp(horizonCol[i],dark[i],f);
+   zenithCol[i]=lerp(zenithCol[i],dark[i],f);}
+  nightF=Math.max(nightF,G.caveDark*(G.tocha?0.5:0.95));
+  sunI*=1-G.caveDark*0.88;
+  ambient=lerp(ambient,G.tocha?0.95:0.62,G.caveDark);}
  gl.clearColor(sky[0],sky[1],sky[2],1);
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.enable(gl.DEPTH_TEST);
  const asp=canvas.width/Math.max(canvas.height,1);
- const proj=mPersp(1.08,asp,0.1,760);
- const look=[G.px,G.py+1.7,G.pz];
+ const proj=mPersp(G.fovCur,asp,0.1,980);
+ const look=[G.lookX,G.lookY,G.lookZ];
  viewProj=mMul(proj,mLook([G.camX,G.camY,G.camZ],look,[0,1,0]));
  drawSky();
  /* culling por centro do lote: ilha longe nem entra no desenho */
  const perto=(m,d)=>Math.hypot(m.cx-G.camX,m.cz-G.camZ)<d;
- for(const m of terrainMeshes)if(perto(m,340))drawMesh(m,mIdent(),0,1);
- for(const m of decorMeshes)if(perto(m,250))drawMesh(m,mIdent(),0,1,
-  {count:Math.floor(m.count*QTY.decor[effLevel()]/3)*3});
- for(const pm of palmMeshes)if(perto(pm,260))drawMesh(pm,mIdent(),0,1);
+ const lvl=effLevel();
+ for(const m of terrainMeshes)if(perto(m,[300,380,470][lvl]))drawMesh(m,mIdent(),0,1);
+ for(const m of caveMeshes)
+  if(G.inCave===m.caveId||Math.hypot(m.ex-G.camX,m.ez-G.camZ)<240)
+   drawMesh(m,mIdent(),G.inCave===m.caveId&&G.tocha?0.16:0,1);
+ for(const m of decorMeshes)if(perto(m,[200,280,360][lvl]))drawMesh(m,mIdent(),0,1,
+  {count:Math.floor(m.count*QTY.decor[lvl]/3)*3});
+ for(const pm of palmMeshes)if(perto(pm,[210,300,380][lvl]))drawMesh(pm,mIdent(),0,1);
  drawWater(G.time,G.weather===2);
  drawBlobShadows();
  drawEntities();
@@ -2161,6 +2863,9 @@ requestAnimationFrame(frame);
  mpFrame(dt);}
 /* =====================================================================
    v1.8 — PWA (instalar, offline, paisagem) + MULTIPLAYER aberto (web)
+   v1.9 — o mundo mexido sincroniza: escavação/aterramento, nós
+   minerados e loot (cristais/conchas, incl. da caverna) viajam pelo
+   mesmo DataChannel; quem entra depois recebe o estado do anfitrião.
    ---------------------------------------------------------------------
    Multiplayer sem servidor nosso e sem conta: WebRTC DataChannels
    (conexão direta entre os aparelhos). A sinalização (troca inicial de
@@ -2185,7 +2890,7 @@ function mpSanitizeNick(s){
 function mpClampLook(a){const L=Array.isArray(a)?a:[];
  const c=(v,max)=>Math.min(Math.max(Math.round(+v)||0,0),max);
  return{pele:c(L[0],3),cabeloCor:c(L[1],3),estilo:c(L[2],2),roupa:c(L[3],2),flor:c(L[4],3)};}
-const MP_ACTIONS=["","chop","dig","fish"];
+const MP_ACTIONS=["","chop","dig","fish","mine"];
 /* estado compacto pra rede (~10x/s): arredondado pra gastar pouca banda */
 function mpEncodeState(st){const r2=v=>Math.round(v*100)/100;
  return{n:mpSanitizeNick(st.nick),
@@ -2196,16 +2901,46 @@ function mpEncodeState(st){const r2=v=>Math.round(v*100)/100;
 function mpDecodeState(o){ /* valida/clampa tudo que vem da rede */
  if(!o||typeof o!=="object")return null;
  const num=(v,a,b)=>{v=+v;return isFinite(v)?Math.min(Math.max(v,a),b):null;};
- const x=num(o.x,-140,250),y=num(o.y,-2,30),z=num(o.z,-290,120),h=num(o.h,-20,20);
+ const x=num(o.x,-160,310),y=num(o.y,-2,40),z=num(o.z,-390,140),h=num(o.h,-20,20);
  if(x===null||y===null||z===null||h===null)return null;
  return{nick:mpSanitizeNick(o.n),look:mpClampLook(o.l),x,y,z,heading:h,
-  moving:!!o.m,actionKind:MP_ACTIONS[Math.min(Math.max(o.a|0,0),3)]||"",
+    actionKind:MP_ACTIONS[Math.min(Math.max(o.a|0,0),4)]||"",
   actionAnim:o.aa?0.45:0,naCanoa:!!o.b,fishState:Math.min(Math.max(o.f|0,0),2)};}
 function mpInterp(a,b,t){ /* suaviza entre pacotes (posição + giro pelo caminho curto) */
  let d=(b.heading-a.heading)%(Math.PI*2);
  if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;
  return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t,
   heading:a.heading+d*t};}
+/* v1.9: mensagens de mundo mexido — tudo que vem da rede é
+   validado/clampado e tem teto (edição maluca não quebra o jogo) */
+function mpSanitizeEditCells(arr){ /* [[gx,gz,delta],...] de uma cavada */
+ const out=[];if(!Array.isArray(arr))return out;
+ for(const c of arr.slice(0,64)){if(!Array.isArray(c))continue;
+  const gx=Math.round(+c[0]),gz=Math.round(+c[1]);let d=+c[2];
+  if(!isFinite(gx)||!isFinite(gz)||!isFinite(d))continue;
+  if(gx<-80||gx>155||gz<-195||gz>70)continue;
+  d=Math.max(-2.7,Math.min(2.7,Math.round(d*20)/20));
+  out.push([gx,gz,d]);}
+ return out;}
+function mpSanitizeFlatEdits(arr){ /* lista plana do estado inicial */
+ const out=[];if(!Array.isArray(arr))return out;
+ const max=Math.min(arr.length,4000*3);
+ for(let i=0;i+2<max;i+=3){
+  const gx=Math.round(+arr[i]),gz=Math.round(+arr[i+1]);
+  const d=Math.round(+arr[i+2]);
+  if(!isFinite(gx)||!isFinite(gz)||!isFinite(d))continue;
+  if(gx<-80||gx>155||gz<-195||gz>70)continue;
+  out.push(gx,gz,Math.max(-54,Math.min(54,d)));}
+ return out;}
+function mpSanitizeMine(o){if(!o||typeof o!=="object")return null;
+ const id=Math.round(+o.id),hp=Math.round(+o.hp);
+ if(!isFinite(id)||!isFinite(hp)||id<0||id>200)return null;
+ return{id,hp:Math.max(0,Math.min(6,hp))};}
+function mpSanitizeLoot(o){if(!o||typeof o!=="object")return null;
+ if(o.kind!=="crystal"&&o.kind!=="shell")return null;
+ const i=Math.round(+o.i);
+ if(!isFinite(i)||i<0||i>64)return null;
+ return{kind:o.kind,i};}
 /*MP-PURE-END*/
 
 const MP={peer:null,conns:new Map(),remotes:new Map(),isHost:false,code:"",
@@ -2269,6 +3004,46 @@ function mpShowBubble(id,text){const r=MP.remotes.get(id);
  if(r){r.bubble=text;r.bubbleT=3.2;mpSyncLabels();}}
 function mpBroadcast(msg){for(const c of MP.conns.values())
  try{if(c.open)c.send(msg);}catch(e){}}
+/* ---- v1.9: mundo mexido sincronizado (best-effort) ---- */
+function mpSendWorld(msg){if(!MP.connected)return;
+ if(MP.isHost)mpBroadcast(msg);
+ else{const c=MP.conns.values().next().value;
+  try{if(c&&c.open)c.send(msg);}catch(e){}}}
+function mpSendEdit(cells){if(cells&&cells.length)
+ mpSendWorld({t:"edit",cells:mpSanitizeEditCells(cells)});}
+function mpSendMine(n){mpSendWorld({t:"mine",id:n.id,hp:n.hp});}
+function mpSendLoot(kind,i){mpSendWorld({t:"loot",kind,i});}
+function mpApplyEdits(cells){
+ const limpas=mpSanitizeEditCells(cells);if(!limpas.length)return;
+ for(const[gx,gz,d]of limpas){const k=editKey(gx,gz);
+  if(d===0)EDITS.delete(k);
+  else if(EDITS.has(k)||EDITS.size<EDIT_MAX)EDITS.set(k,d);}
+ rebuildChunksForCells(limpas);saveEdits();}
+function mpApplyMine(o){const m=mpSanitizeMine(o);if(!m)return;
+ const n=nodes[m.id];if(!n)return;
+ n.hp=Math.min(m.hp,n.maxHp);
+ if(n.hp<=0&&n.respawn<=0)n.respawn=180;}
+function mpApplyLoot(o){const l=mpSanitizeLoot(o);if(!l)return;
+ const arr=l.kind==="crystal"?crystals:shells;
+ if(arr[l.i])arr[l.i].got=true;}
+function mpWorldStateMsg(){return{t:"worldState",
+ edits:editsEncode(),
+ nodes:nodes.filter(n=>n.hp<n.maxHp).map(n=>[n.id,n.hp]),
+ crystals:crystals.map(c=>c.got?1:0),
+ shells:shells.map(sh=>sh.got?1:0)};}
+function mpApplyWorldState(msg){if(!msg||typeof msg!=="object")return;
+ /* anfitrião manda no mundo mexido: troca as edições pelas dele */
+ const flat=mpSanitizeFlatEdits(msg.edits);
+ const antigas=Array.from(EDITS.keys()).map(k=>k.split(",").map(Number));
+ editsLoad(flat);
+ const novas=[];for(let i=0;i+2<flat.length;i+=3)novas.push([flat[i],flat[i+1]]);
+ rebuildChunksForCells(antigas.concat(novas));saveEdits();
+ if(Array.isArray(msg.nodes))for(const par of msg.nodes.slice(0,200))
+  if(Array.isArray(par))mpApplyMine({id:par[0],hp:par[1]});
+ if(Array.isArray(msg.crystals))
+  crystals.forEach((c,i)=>{if(msg.crystals[i])c.got=true;});
+ if(Array.isArray(msg.shells))
+  shells.forEach((sh,i)=>{if(msg.shells[i])sh.got=true;});}
 function mpSendEmote(i){const text=MP_EMOTES[i];if(!text||!MP.connected)return;
  toast("Você: "+text);
  if(MP.isHost)mpBroadcast({t:"emote",id:MP.myId,nick:mpNick(),e:i});
@@ -2308,7 +3083,8 @@ function mpHostConn(conn){
     z:SPAWN.z,heading:Math.PI,moving:false,actionKind:"",actionAnim:0,
     naCanoa:false,fishState:0});
    mpUpsertRemote(conn.peer,mpDecodeState(conn._state));
-   try{conn.send({t:"welcome",code:MP.code,dayT:G.dayT,weather:G.weather});}catch(e){}
+   try{conn.send({t:"welcome",code:MP.code,dayT:G.dayT,weather:G.weather});
+    conn.send(mpWorldStateMsg());}catch(e){}
    toast("🧍 "+conn._nick+" entrou na sala! 🎉");beep(880,0.18,"triangle",0.12);
    mpBroadcast({t:"sys",msg:"🧍 "+conn._nick+" entrou na sala! 🎉"});}
   else if(msg.t==="s"){const d=mpDecodeState(msg.s);
@@ -2316,7 +3092,13 @@ function mpHostConn(conn){
   else if(msg.t==="emote"&&MP_EMOTES[msg.e|0]){
    const text=MP_EMOTES[msg.e|0];
    mpShowBubble(conn.peer,text);toast(conn._nick+": "+text);
-   mpBroadcast({t:"emote",id:conn.peer,nick:conn._nick,e:msg.e|0});}});
+   mpBroadcast({t:"emote",id:conn.peer,nick:conn._nick,e:msg.e|0});}
+  else if(msg.t==="edit"){const cells=mpSanitizeEditCells(msg.cells);
+   if(cells.length){mpApplyEdits(cells);mpBroadcast({t:"edit",cells});}}
+  else if(msg.t==="mine"){const m=mpSanitizeMine(msg);
+   if(m){mpApplyMine(m);mpBroadcast({t:"mine",id:m.id,hp:m.hp});}}
+  else if(msg.t==="loot"){const l=mpSanitizeLoot(msg);
+   if(l){mpApplyLoot(l);mpBroadcast({t:"loot",kind:l.kind,i:l.i});}}});
  const sair=()=>{if(!MP.conns.has(conn.peer))return;
   MP.conns.delete(conn.peer);mpRemoveRemote(conn.peer);
   toast("👋 "+conn._nick+" saiu da sala");
@@ -2378,7 +3160,11 @@ async function mpJoinRoom(codeRaw){
     if(msg.id&&msg.id!==MP.myId){mpShowBubble(msg.id,text);
      toast(mpSanitizeNick(msg.nick)+": "+text);}}
    else if(msg.t==="sys"&&typeof msg.msg==="string")
-    toast(msg.msg.slice(0,90));});
+    toast(msg.msg.slice(0,90));
+   else if(msg.t==="edit")mpApplyEdits(msg.cells);
+   else if(msg.t==="mine")mpApplyMine(msg);
+   else if(msg.t==="loot")mpApplyLoot(msg);
+   else if(msg.t==="worldState")mpApplyWorldState(msg);});
   const caiu=()=>{clearTimeout(to);
    if(MP.connected){mpCleanup("👋 O anfitrião saiu — a sessão acabou, mas teu jogo continua!");
     mpStatus("O anfitrião saiu da sala.");}
@@ -2505,17 +3291,32 @@ $("btnVirar").addEventListener("click",()=>{tryLandscape();
 addEventListener("resize",()=>{if(innerWidth>=innerHeight)
  $("rotateHint").style.display="none";});
 /* ganchos pra teste automatizado (harness em node) */
-globalThis.__NAUFRAGA__={ISLANDS,POIS,SPAWN,groundH,clampSavePos,clampCanoePos,
- mpGenCode,mpValidCode,mpSanitizeNick,mpEncodeState,mpDecodeState,mpInterp,MP_EMOTES,
- G,P,MP,setQuality,meshStats:()=>({
+globalThis.__NAUFRAGA__={ISLANDS,POIS,SPAWN,WORLD,groundH,baseGroundH,
+ clampSavePos,clampCanoePos,remapSavePos,
+ EDITS,applyEdit,editsEncode,editsDecode,editsLoad,editDeltaAt,
+ CAVES,caveLocal,cavePoint,caveFloorAt,caveCeilAt,caveInside,caveClamp,
+ caveEnterCheck,caveExitCheck,camCollideDist,TOOLS,RECIPES,
+ mpGenCode,mpValidCode,mpSanitizeNick,mpEncodeState,mpDecodeState,mpInterp,
+ mpSanitizeEditCells,mpSanitizeFlatEdits,mpSanitizeMine,mpSanitizeLoot,MP_EMOTES,
+ G,P,MP,CAMSET,setQuality,saveGame,loadGame,newGame,resetWorld,
+ performAction,cycleTool,digTerrain,fillTerrain,mineNode,nearestNode,
+ updateCamera,snapCamera,rebuildChunksForCells,mpApplyEdits,mpApplyMine,
+ mpApplyLoot,mpWorldStateMsg,mpApplyWorldState,
+ get nodes(){return nodes;},get shells(){return shells;},
+ get crystals(){return crystals;},get digSpots(){return digSpots;},
+ meshStats:()=>({
   terrain:terrainMeshes.map(m=>m.nv),decor:decorMeshes.map(m=>m.nv),
-  palmChunks:palmMeshes.map(m=>m.nv),
+  palmChunks:palmMeshes.map(m=>m.nv),caves:caveMeshes.map(m=>m.nv),
   palmsPorIlha:[0,1,2].map(i=>palms.filter(q=>q.island===i).length),
   dig:digSpots.length,crabs:crabs.length,shells:shells.length,
-  crystals:crystals.length})};
+  crystals:crystals.length,nodes:nodes.length,
+  nodesPorKind:{pedra:nodes.filter(n=>n.kind==="pedra").length,
+   ferro:nodes.filter(n=>n.kind==="ferro").length,
+   cristal:nodes.filter(n=>n.kind==="cristal").length}})};
 requestAnimationFrame(frame);
-addEventListener("beforeunload",saveGame);
-document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame();});
+addEventListener("beforeunload",()=>{saveGame();flushEdits();});
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden){saveGame();flushEdits();}});
 </script>
 </body>
 </html>

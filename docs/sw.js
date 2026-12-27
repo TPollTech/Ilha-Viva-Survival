@@ -5,7 +5,7 @@
    primeira visita, mas pegar versão nova sozinho. O multiplayer (PeerJS)
    NÃO passa por aqui: só GET da própria origem é interceptado. */
 "use strict";
-const CACHE = "naufraga-v1.8";
+const CACHE = "naufraga-v1.9";
 const SHELL = [
   "./",
   "./index.html",

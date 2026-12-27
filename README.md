@@ -144,6 +144,29 @@ partículas pra manter o jogo liso; o HUD fica sempre nítido. Quem tinha
 escolhido "gráficos no baixo" na versão anterior continua no baixo. O padrão
 completo está em [MELHORIAS.md](MELHORIAS.md).
 
+## v1.9 — ilhas maiores, câmera nova, escavar, minerar e caverna
+
+- **Ilhas ainda maiores** (~1,5× de novo): mais morros, vales, coqueiros,
+  recursos e animais espalhados, canoa mais rápida e minimapa no tamanho
+  novo. Progresso antigo é remapeado pra mesma ilha, sem perder nada.
+- **Câmera em terceira pessoa refeita**: segue suave, não atravessa o
+  chão nem os coqueiros, zoom com pinça/rodinha, aproxima sozinha na
+  caverna, ombro centro/direita e sensibilidade/inverter Y nas
+  Configurações.
+- **Escavar e aterrar** (botão de ferramenta ✋/⛏/🧱, tecla T na web):
+  cave buracos de verdade no chão em qualquer lugar da ilha, junte
+  **terra** e aterre de volta. As mudanças ficam salvas — e no
+  multiplayer os amigos veem o buraco que tu cavou.
+- **Minerar**: veios de **pedra**, **ferro** e **cristal** nas encostas e
+  na caverna. Faz uma **picareta** no Construir (2 madeiras + 3 pedras) e
+  depois a de ferro, mais rápida.
+- **Caverna Cristal** na encosta norte da ilha 1 (marcador roxo no
+  minimapa): túnel e câmara com cristais brilhando, estalactites e veios
+  de ferro. Lá dentro é escuro — leva a tocha! Na web a gruta da ilha 2
+  também dá pra entrar.
+- Otimizado: terreno em pedaços (só remonta onde tu cavou), qualidade
+  automática e tetos de edição pra continuar liso no celular.
+
 ## v1.8 — PWA horizontal, multiplayer e ilhas maiores
 
 - **Ilhas bem maiores** (mundo aberto): as três ilhas cresceram, com mais

@@ -114,6 +114,16 @@ sem quebrar a estabilidade.
 - [x] **Multiplayer aberto** (v1.8, web/PWA): sala por código/link, até 8
       jogadores no mesmo mundo (WebRTC direto, sem conta/servidor nosso),
       personagem/nome/emotes de cada um; Android solo por enquanto
+- [x] **Ilhas ainda maiores + câmera 3ª pessoa nova** (v1.9): mundo
+      ~1,5× maior, câmera suave com colisão/zoom/ombro/sensibilidade
+- [x] **Escavar/aterrar** (v1.9): buraco de verdade no chão, terra como
+      recurso, edições salvas e sincronizadas no multiplayer web
+- [x] **Minerar + picaretas** (v1.9): veios de pedra/ferro/cristal,
+      picareta de pedra e de ferro no Construir
+- [x] **Caverna Cristal** (v1.9): túnel e câmara exploráveis na ilha 1,
+      escuro com tocha, cristais e ferro (gruta da ilha 2 também na web)
+- [ ] Construir blocos/paredes com pedra e terra (tipo Minecraft)
+- [ ] Fornalha pra fundir ferro e fazer ferramentas melhores
 - [ ] Multiplayer também no Android
 - [ ] Teste automático de fumaça antes de publicar
 - [ ] Publicar na Play Store (precisa conta de desenvolvedor)

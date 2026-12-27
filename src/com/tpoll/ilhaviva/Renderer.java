@@ -49,7 +49,9 @@ public class Renderer implements GLSurfaceView.Renderer {
             baseM = new float[16], localM = new float[16];
     private final float[] tgtReuse = new float[2];
     private Mesh cube, sphere, sphereLow, cone, starMesh, disc, skyDome;
-    private Mesh[] terrainMeshes; // 1 por qualidade (passo da grade muda)
+    private Mesh[][] terrainChunks; // [qualidade][chunk] — escavar remonta só o chunk afetado
+    private int lastTerrainVersion = -1;
+    private static final float[] TERRAIN_STEPS = {5.5f, 4.2f, 3.2f};
     private Mesh[] detailChunks;      // grama/flores/pedrinhas, 1 chunk por ilha
     private Mesh[] waterMeshes;       // grade da água por nível de qualidade
     private java.util.List<Mesh> palmMeshes, rocksMeshes; // 1 mesh por palmeira (pra poder cair)
@@ -300,8 +302,8 @@ public class Renderer implements GLSurfaceView.Renderer {
         " vec2 w2 = vec2(vWorld.x * 0.71 + vWorld.z * 0.71, -vWorld.x * 0.71 + vWorld.z * 0.71);\n" +
         " float l1 = texture2D(uTex, atlasUV(w1 * 0.042 + vec2(uTime * 0.016, uTime * 0.011))).r;\n" +
         " float l2 = texture2D(uTex, atlasUV(w2 * 0.098 + vec2(-uTime * 0.023, uTime * 0.017))).r;\n" +
-        " float d = min(min(length(vWorld.xz) - 39.7, length(vWorld.xz - vec2(10.0, -175.0)) - 27.8),\n" +
-        "               length(vWorld.xz - vec2(135.0, -125.0)) - 27.3);\n" +
+        " float d = min(min(length(vWorld.xz) - 62.3, length(vWorld.xz - vec2(15.0, -260.0)) - 43.3),\n" +
+        "               length(vWorld.xz - vec2(200.0, -185.0)) - 41.3);\n" +
         " float shore = 1.0 - smoothstep(0.0, 26.0, d);\n" +
         " vec3 deep = vec3(0.015, 0.34, 0.55); vec3 shallow = vec3(0.10, 0.78, 0.76);\n" +
         " vec3 col = mix(deep, shallow, clamp(shore * 0.85 + (l1 - 0.96) * 0.9, 0.0, 1.0)) * uTint;\n" +
@@ -607,11 +609,20 @@ public class Renderer implements GLSurfaceView.Renderer {
         game.qualidadeEfetiva = eff;
         lastScale = -1f; // força pedir a escala de resolução de novo
         buildAtlas(eff == 0 ? 256 : 512);
-        terrainMeshes = new Mesh[]{buildTerrain(4.6f), buildTerrain(3.6f), buildTerrain(3.0f)};
+        terrainChunks = new Mesh[3][];
+        for (int q = 0; q < 3; q++) {
+            terrainChunks[q] = new Mesh[Game.CHUNK_COLS * Game.CHUNK_ROWS];
+            for (int row = 0; row < Game.CHUNK_ROWS; row++)
+                for (int col = 0; col < Game.CHUNK_COLS; col++)
+                    terrainChunks[q][row * Game.CHUNK_COLS + col] =
+                            buildTerrainChunk(TERRAIN_STEPS[q], col, row);
+        }
+        lastTerrainVersion = game.terrainVersion;
+        game.dirtyChunks.clear();
         palmMeshes = buildPalmMeshes();
         rocksMeshes = buildRocks();
         detailChunks = buildDetail();
-        waterMeshes = new Mesh[]{buildWater(16f), buildWater(11f), buildWater(8f)};
+        waterMeshes = new Mesh[]{buildWater(20f), buildWater(14f), buildWater(10f)};
         cube = buildCube();
         sphere = buildSphere(16, 12); // esfera mais lisa (personagem ganha muito)
         sphereLow = buildSphere(10, 8); // nuvens/animais/sol: longe, não precisa
@@ -630,45 +641,77 @@ public class Renderer implements GLSurfaceView.Renderer {
     }
 
     // ---------- geometria estática ----------
-    private Mesh buildTerrain(float step) {
+    /** Um chunk do terreno (30x30m). Escavar/aterrar remonta só os chunks
+        afetados (nos 3 níveis de qualidade), nunca o mapa inteiro. */
+    private Mesh buildTerrainChunk(float stepWanted, int col, int row) {
         Builder b = new Builder();
-        // Mapa v1.8 maior: x[-72,198] z[-242,68]. Passo por qualidade
-        // (baixa 4,6m / média 3,6m / alta 3,0m): na alta são ~37 mil
-        // vértices, dentro do limite de índices de 16 bits (65.535).
-        float x0 = -72, x1 = 198, z0 = -242, z1 = 68;
-        int nx = (int) ((x1 - x0) / step), nz = (int) ((z1 - z0) / step);
-        Random r = new Random(3);
-        float[][] noise = new float[nx + 1][nz + 1];
-        for (int i = 0; i <= nx; i++) for (int j = 0; j <= nz; j++) noise[i][j] = r.nextFloat() * 0.08f;
-        for (int i = 0; i < nx; i++) for (int j = 0; j < nz; j++) {
+        float x0 = Game.WORLD_X0 + col * Game.CHUNK;
+        float z0 = Game.WORLD_Z0 + row * Game.CHUNK;
+        int n = Math.max(2, Math.round(Game.CHUNK / stepWanted));
+        // chunk de mar fundo (longe das ilhas): grade mínima, startup rápido
+        float hMax = Math.max(Math.max(Game.terrainBaseHeight(x0, z0),
+                Game.terrainBaseHeight(x0 + Game.CHUNK, z0)),
+                Math.max(Game.terrainBaseHeight(x0, z0 + Game.CHUNK),
+                Game.terrainBaseHeight(x0 + Game.CHUNK, z0 + Game.CHUNK)));
+        if (hMax < -2.0f) n = 2;
+        float step = Game.CHUNK / n;
+        for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) {
             float xa = x0 + i * step, xb = xa + step, za = z0 + j * step, zb = za + step;
             float[] p1 = {xa, Game.terrainHeight(xa, za), za};
             float[] p2 = {xb, Game.terrainHeight(xb, za), za};
             float[] p3 = {xb, Game.terrainHeight(xb, zb), zb};
             float[] p4 = {xa, Game.terrainHeight(xa, zb), zb};
             float hAvg = (p1[1] + p2[1] + p3[1] + p4[1]) / 4f;
-            boolean ilha3 = Game.dist((xa + xb) / 2f, (za + zb) / 2f, Game.ISLE3_X, Game.ISLE3_Z) < 34f;
+            boolean ilha3 = Game.dist((xa + xb) / 2f, (za + zb) / 2f, Game.ISLE3_X, Game.ISLE3_Z) < 46f;
+            // terra mexida pelo jogador ganha cor de terra (dá pra ver o buraco/morro)
+            float edit = Game.editHeight((xa + xb) / 2f, (za + zb) / 2f);
             int tile;
-            if (hAvg < -0.15f) tile = TILE_DIRT;
+            if (Math.abs(edit) > 0.12f && hAvg > -0.15f) tile = TILE_DIRT;
+            else if (hAvg < -0.15f) tile = TILE_DIRT;
             else if (hAvg < 0.5f) tile = TILE_SAND;
-            else if (ilha3 && hAvg >= 3.2f) tile = TILE_STONE;
-            else if (hAvg >= 2.8f) tile = TILE_ROCK;
-            else if (hAvg < 1.15f && noise[i][j] > 0.055f) tile = TILE_DIRT; // manchas de terra
+            else if (ilha3 && hAvg >= 3.6f) tile = TILE_STONE;
+            else if (hAvg >= 3.2f) tile = TILE_ROCK;
             else tile = TILE_GRASS;
             b.setTile(tile, 0.22f);
-            // Normal suave por vértice (gradiente da altura), não a faceta do
-            // quad: encosta lisa, sem faixa escura alternando entre quads.
-            // (A ordem p1,p4,p3,p2 já tinha normal pra cima; o problema era
-            // faceta + wrap estreito, não orientação.)
+            float na = hash01((int) (xa * 2), (int) (za * 2), 7, 3) * 0.08f;
+            float nb = hash01((int) (xa * 2), (int) (zb * 2), 7, 3) * 0.08f;
+            float nc = hash01((int) (xb * 2), (int) (zb * 2), 7, 3) * 0.08f;
+            float nd = hash01((int) (xb * 2), (int) (za * 2), 7, 3) * 0.08f;
             b.quadColsN(p1, p4, p3, p2,
-                    terrainColor(p1[1], noise[i][j], xa, za),
-                    terrainColor(p4[1], noise[i][j + 1], xa, zb),
-                    terrainColor(p3[1], noise[i + 1][j + 1], xb, zb),
-                    terrainColor(p2[1], noise[i + 1][j], xb, za),
+                    terrainColor(p1[1], na, xa, za),
+                    terrainColor(p4[1], nb, xa, zb),
+                    terrainColor(p3[1], nc, xb, zb),
+                    terrainColor(p2[1], nd, xb, za),
                     terrainNormal(xa, za), terrainNormal(xa, zb),
                     terrainNormal(xb, zb), terrainNormal(xb, za));
         }
         return b.build();
+    }
+    /** Remonta só os chunks que a escavação mexeu. Chamado sob o lock do frame. */
+    private void rebuildDirtyChunks() {
+        if (terrainChunks == null || game.terrainVersion == lastTerrainVersion) return;
+        for (Integer key : game.dirtyChunks) {
+            int idx = key.intValue();
+            if (idx < 0 || idx >= Game.CHUNK_COLS * Game.CHUNK_ROWS) continue;
+            int col = idx % Game.CHUNK_COLS, row = idx / Game.CHUNK_COLS;
+            for (int q = 0; q < 3; q++)
+                terrainChunks[q][idx] = buildTerrainChunk(TERRAIN_STEPS[q], col, row);
+        }
+        game.dirtyChunks.clear();
+        lastTerrainVersion = game.terrainVersion;
+    }
+    private void drawTerrain() {
+        float cull = eff == 0 ? 205f : eff == 1 ? 255f : 315f;
+        for (int idx = 0; idx < terrainChunks[eff].length; idx++) {
+            Mesh m = terrainChunks[eff][idx];
+            float ddx = m.cx - camX, ddz = m.cz - camZ;
+            float d2 = ddx * ddx + ddz * ddz;
+            float lim = cull + m.rad;
+            if (d2 > lim * lim) continue;
+            // LOD por distância: chunk longe usa grade grossa mesmo no alto
+            int lod = d2 > 170f * 170f ? 0 : d2 > 110f * 110f ? Math.min(eff, 1) : eff;
+            drawMesh(terrainChunks[lod][idx], identity());
+        }
     }
     /** Normal do terreno pelo gradiente da altura (diferença finita). */
     private float[] terrainNormal(float x, float z) {
@@ -683,7 +726,7 @@ public class Renderer implements GLSurfaceView.Renderer {
         escura e mais quente (antes: -16% e stops baixos acinzentados, que
         com o wrap estreito viravam encosta preta na beira). */
     private float[] terrainColor(float h, float n, float x, float z) {
-        boolean ilha3 = Game.dist(x, z, Game.ISLE3_X, Game.ISLE3_Z) < 34f;
+        boolean ilha3 = Game.dist(x, z, Game.ISLE3_X, Game.ISLE3_Z) < 46f;
         float[] c;
         if (ilha3) {
             c = blendStops(h,
@@ -698,8 +741,8 @@ public class Renderer implements GLSurfaceView.Renderer {
         }
         // margem da lagoa: areia clara ao redor da água doce
         float dl = Game.dist(x, z, game.lagoaX, game.lagoaZ);
-        if (dl < 8f) {
-            float k = 1f - smooth(4.5f, 8f, dl);
+        if (dl < 12f) {
+            float k = 1f - smooth(7f, 12f, dl);
             c[0] = c[0] + (0.97f - c[0]) * k * 0.8f;
             c[1] = c[1] + (0.87f - c[1]) * k * 0.8f;
             c[2] = c[2] + (0.62f - c[2]) * k * 0.8f;
@@ -924,7 +967,7 @@ public class Renderer implements GLSurfaceView.Renderer {
 
     private void drawPalms() {
         if (palmMeshes == null) return;
-        float palmCull = eff == 0 ? 130f : eff == 1 ? 170f : 215f;
+        float palmCull = eff == 0 ? 150f : eff == 1 ? 200f : 255f;
         for (int i = 0; i < game.palms.size() && i < palmMeshes.size(); i++) {
             Game.Palm p = game.palms.get(i);
             float pdx = p.x - camX, pdz = p.z - camZ;
@@ -973,6 +1016,9 @@ public class Renderer implements GLSurfaceView.Renderer {
                 float fx = (float) Math.sin(d.fase), fz = (float) Math.cos(d.fase);
                 drawPrimT(sphere, d.x + fx * 0.62f, y + 0.24f + bob, d.z + fz * 0.62f, 0.4f * pop, 0.4f * pop, 0.18f, d.fase, 0, 0.85f, 0.68f, 0.45f, TILE_WOOD, 0.04f);
                 drawPrimT(sphere, d.x - fx * 0.62f, y + 0.24f + bob, d.z - fz * 0.62f, 0.4f * pop, 0.4f * pop, 0.18f, d.fase, 0, 0.85f, 0.68f, 0.45f, TILE_WOOD, 0.04f);
+            } else if (d.tipo == 2) { // folha de palmeira
+                drawPrimT(sphere, d.x, y + 0.22f + bob, d.z, 1.15f * pop, 0.16f, 0.7f * pop, d.fase, 0.25f,
+                        0.30f, 0.72f, 0.30f, TILE_LEAF, 0.05f);
             } else { // coco
                 drawPrim(sphere, d.x, y + 0.3f + bob, d.z, 0.58f * pop, 0.58f * pop, 0.58f * pop, d.fase, 0, 0.4f, 0.62f, 0.25f);
                 drawPrim(sphere, d.x, y + 0.54f + bob, d.z, 0.2f, 0.18f, 0.2f, 0, 0, 0.25f, 0.4f, 0.18f);
@@ -1050,8 +1096,8 @@ public class Renderer implements GLSurfaceView.Renderer {
         e chunk longe da câmera nem é desenhado. */
     private Mesh[] buildDetail() {
         Mesh[] out = new Mesh[3];
-        float[][] centers = {{0f, 0f, 38f}, {Game.ISLE2_X, Game.ISLE2_Z, 27f}, {Game.ISLE3_X, Game.ISLE3_Z, 26f}};
-        int[] attempts = {1500, 900, 900};
+        float[][] centers = {{0f, 0f, 56f}, {Game.ISLE2_X, Game.ISLE2_Z, 40f}, {Game.ISLE3_X, Game.ISLE3_Z, 38f}};
+        int[] attempts = {2300, 1400, 1400};
         for (int isl = 0; isl < 3; isl++) {
             Builder b = new Builder();
             Random r = new Random(23 + isl * 101);
@@ -1061,7 +1107,8 @@ public class Renderer implements GLSurfaceView.Renderer {
                 float x = centers[isl][0] + (float) Math.cos(a) * d;
                 float z = centers[isl][1] + (float) Math.sin(a) * d;
                 float h = Game.terrainHeight(x, z);
-                if (isl == 0 && Game.dist(x, z, game.lagoaX, game.lagoaZ) < 6.5f) continue; // nada dentro da lagoa
+                if (isl == 0 && Game.dist(x, z, game.lagoaX, game.lagoaZ) < 9f) continue; // nada dentro da lagoa
+                if (isl == 0 && Game.dist(x, z, Game.CAV_X, Game.CAV_Z) < 5f) continue; // nem na boca da caverna
                 float pick = r.nextFloat();
                 if (pick < 0.70f) { // tufo de grama
                     if (h < 0.45f) continue;
@@ -1128,7 +1175,7 @@ public class Renderer implements GLSurfaceView.Renderer {
     private Mesh buildWater(float step) {
         Builder b = new Builder();
         b.setTile(TILE_WATER, 0.05f);
-        float x0 = -210, x1 = 230, z0 = -360, z1 = 150;
+        float x0 = -260, x1 = 380, z0 = -500, z1 = 220;
         for (float x = x0; x < x1; x += step) for (float z = z0; z < z1; z += step) {
             b.quad(new float[]{x, 0, z}, new float[]{x, 0, z + step},
                     new float[]{x + step, 0, z + step}, new float[]{x + step, 0, z}, 1, 1, 1);
@@ -1304,6 +1351,31 @@ public class Renderer implements GLSurfaceView.Renderer {
 
     private float camX, camY, camZ;
     private float smTx = 0f, smTy = 3f, smTz = 0f, smYaw = 0f; private boolean camInit = false;
+    private float smPitch = 0.42f, smDist = 11.5f, smFov = 62f;
+    private final float[] camTmp = new float[2];
+
+    /** Colisão da câmera: testa o ponto da câmera em frações da distância e
+        usa a maior que não enfia no terreno nem num tronco de palmeira. */
+    private float camCollisionDist(float tx, float ty, float tz,
+                                   float fx, float fz, float pitch, float dist) {
+        if (game.naCaverna) return dist; // na caverna o clamp resolve
+        float cp = (float) Math.cos(pitch), sp = (float) Math.sin(pitch);
+        float[] fracs = {1f, 0.82f, 0.66f, 0.5f, 0.36f};
+        for (float fr : fracs) {
+            float d = dist * fr;
+            float cx = tx - fx * d * cp, cz = tz - fz * d * cp, cy = ty + d * sp;
+            if (cy < Game.terrainHeight(cx, cz) + 0.85f) continue;
+            boolean tronco = false;
+            for (Game.Palm p : game.palms) {
+                if (p.estado != 0) continue;
+                float dx = p.x - cx, dz = p.z - cz;
+                if (dx * dx + dz * dz < 1.1f * 1.1f
+                        && cy < Game.terrainHeight(p.x, p.z) + p.h) { tronco = true; break; }
+            }
+            if (!tronco) return d;
+        }
+        return dist * 0.3f;
+    }
 
     @Override public void onDrawFrame(GL10 gl) {
         long now = System.nanoTime();
@@ -1319,39 +1391,78 @@ public class Renderer implements GLSurfaceView.Renderer {
         updateQuality(rawDt); // nível efetivo antes do update (tetos de partículas)
         game.update(dt);
         computeDay();
+        if (game.cavernaF > 0.01f) { // dentro da caverna o sol não entra
+            float dim = 1f - game.cavernaF * 0.86f;
+            for (int i = 0; i < 3; i++) {
+                sunCol[i] *= dim; skyAmb[i] *= dim; gndAmb[i] *= dim;
+                tint[i] *= 1f - game.cavernaF * 0.55f;
+                fog[i] = fog[i] * dim + game.cavernaF * 0.015f;
+                sky[i] *= dim; zenith[i] *= dim;
+            }
+        }
 
-        // Câmera atrás do jogador (ou órbita lenta no menu)
+        // Câmera atrás do jogador (ou órbita lenta no menu) — v1.9: segue
+        // suave, zoom por pinça, ombro configurável, colisão com terreno e
+        // palmeira (puxa pra perto), zoom automático na caverna e FOV de corrida.
         float tx, ty, tz, yaw, pitch, dist;
-        if (game.state == Game.MENU && game.menuScreen == 2) {
+        boolean menu = game.state == Game.MENU;
+        if (menu && game.menuScreen == 2) {
             // Prévia da personagem: câmera perto, girando de leve na praia
-            tx = -6f; ty = Game.terrainHeight(-6f, 33f) + 1.35f; tz = 33f;
+            tx = -8f; ty = Game.terrainHeight(-8f, 47f) + 1.35f; tz = 47f;
             yaw = (float) Math.PI + (float) Math.sin(time * 0.45f) * 0.55f; pitch = 0.16f; dist = 5.6f;
-        } else if (game.state == Game.MENU) {
-            tx = 0; ty = 6f; tz = 0; yaw = time * 0.07f; pitch = 0.5f; dist = 56f;
+        } else if (menu) {
+            tx = 0; ty = 8f; tz = 0; yaw = time * 0.07f; pitch = 0.5f; dist = 82f;
         } else {
             tx = game.px; ty = game.py + 1.7f; tz = game.pz;
-            yaw = game.camYaw; pitch = game.camPitch; dist = game.inBoat ? 15f : 11.5f;
+            yaw = game.camYaw; pitch = game.camPitch;
+            dist = game.inBoat ? Math.max(13f, game.camDist + 3f) : game.camDist;
+            if (game.naCaverna) dist = Math.min(dist, 5.4f); // zoom automático na caverna
         }
-        if (!camInit || game.state == Game.MENU) { smTx = tx; smTy = ty; smTz = tz; smYaw = yaw; camInit = true; }
+        if (!camInit || menu) {
+            smTx = tx; smTy = ty; smTz = tz; smYaw = yaw; smPitch = pitch; smDist = dist;
+            camInit = true;
+        }
         float k = Math.min(1f, dt * 5.5f);
         smTx += (tx - smTx) * k; smTy += (ty - smTy) * k; smTz += (tz - smTz) * k;
         float dyaw = yaw - smYaw;
         while (dyaw > Math.PI) dyaw -= 6.283f;
         while (dyaw < -Math.PI) dyaw += 6.283f;
         smYaw += dyaw * Math.min(1f, dt * 9f);
-        tx = smTx; ty = smTy; tz = smTz; yaw = smYaw;
+        smPitch += (pitch - smPitch) * Math.min(1f, dt * 9f);
+        // distância: puxa rápido quando colide, volta devagar (sem tranco)
+        smDist += (dist - smDist) * Math.min(1f, dt * (dist < smDist ? 7f : 2.6f));
+        tx = smTx; ty = smTy; tz = smTz; yaw = smYaw; pitch = smPitch;
         float fx = (float) Math.sin(yaw), fz = (float) -Math.cos(yaw);
-        camX = tx - fx * dist * (float) Math.cos(pitch);
-        camZ = tz - fz * dist * (float) Math.cos(pitch);
-        camY = ty + dist * (float) Math.sin(pitch);
+        float rx = -fz, rz = fx; // direita da câmera
+        if (!menu && game.ombro != 0 && !game.inBoat) { // câmera no ombro
+            float off = (game.ombro == 1 ? 1.55f : -1.55f);
+            tx += rx * off; tz += rz * off;
+        }
+        float useDist = smDist;
+        if (!menu) useDist = camCollisionDist(tx, ty, tz, fx, fz, pitch, smDist);
+        camX = tx - fx * useDist * (float) Math.cos(pitch);
+        camZ = tz - fz * useDist * (float) Math.cos(pitch);
+        camY = ty + useDist * (float) Math.sin(pitch);
         if (game.shakeT > 0) {
             float sh = game.shakeT * 0.55f;
             camX += (float) Math.sin(time * 71f) * sh;
             camY += (float) Math.cos(time * 83f) * sh * 0.7f;
         }
-        float minY = Game.terrainHeight(camX, camZ) + 1.2f;
-        if (camY < minY) camY = minY;
-        if (camY < 1.4f) camY = 1.4f;
+        if (!menu && game.naCaverna) {
+            Game.clampCavePoint(camX, camZ, camTmp);
+            camX = camTmp[0]; camZ = camTmp[1];
+            float teto = Game.caveCeilY(camX, camZ) - 0.45f;
+            float piso = Game.caveFloorY(camX, camZ) + 0.75f;
+            camY = Math.max(piso, Math.min(teto, camY));
+        } else {
+            float minY = Game.terrainHeight(camX, camZ) + 1.2f;
+            if (camY < minY) camY = minY;
+            if (camY < 1.4f) camY = 1.4f;
+        }
+        // FOV: abre um pouquinho correndo (sensação de velocidade, sutil)
+        float fovAlvo = (!menu && game.correndo && game.speedNow > 8f) ? 67.5f : 62f;
+        smFov += (fovAlvo - smFov) * Math.min(1f, dt * 4f);
+        Matrix.perspectiveM(proj, 0, smFov, (float) width / Math.max(1, height), 0.1f, 620f);
         Matrix.setLookAtM(view, 0, camX, camY, camZ, tx, ty, tz, 0, 1, 0);
         Matrix.multiplyMM(vp, 0, proj, 0, view, 0);
 
@@ -1380,7 +1491,7 @@ public class Renderer implements GLSurfaceView.Renderer {
         GLES20.glUniform1f(uTileOv, -1f);
         GLES20.glUniform1f(uUnlit, 0f);
         GLES20.glUniform3f(uFogColor, fog[0], fog[1], fog[2]);
-        GLES20.glUniform1f(uFogDensity, 0.0042f + game.chuva * 0.006f);
+        GLES20.glUniform1f(uFogDensity, 0.0034f + game.chuva * 0.006f + game.cavernaF * 0.010f);
         GLES20.glUniform3f(uCamPos, camX, camY, camZ);
         GLES20.glUniform3f(uTint, tint[0], tint[1], tint[2]);
         GLES20.glUniform1f(uAlpha, 1f);
@@ -1388,13 +1499,16 @@ public class Renderer implements GLSurfaceView.Renderer {
         float fireI = 0f; float fxp = game.fireX, fyp = Game.terrainHeight(game.fireX, game.fireZ) + 1f, fzp = game.fireZ;
         float night = 1f - clamp01(sunY * 1.6f + 0.25f);
         if (game.fogueiraPronta) fireI = 0.55f + night * 1.5f + (float) Math.sin(time * 11f) * 0.12f;
-        if (game.sinalAceso && game.pz < -80) {
+        if (game.sinalAceso && game.pz < -150) {
             fxp = game.signalX; fzp = game.signalZ; fyp = Game.terrainHeight(fxp, fzp) + 1.4f;
             fireI = 0.8f + night * 1.8f;
         }
-        if (game.tochaAcesa && night > 0.25f) { // tocha na mão ilumina ao redor
+        if (game.tochaAcesa && (night > 0.25f || game.cavernaF > 0.1f)) { // tocha ilumina (e na caverna salva)
             fxp = game.px; fyp = game.py + 1.8f; fzp = game.pz;
-            fireI = Math.max(fireI, 1.5f + (float) Math.sin(time * 12f) * 0.2f);
+            fireI = Math.max(fireI, (game.naCaverna ? 2.3f : 1.5f) + (float) Math.sin(time * 12f) * 0.2f);
+        } else if (game.naCaverna) { // sem tocha: só o brilho fraco dos cristais
+            fxp = Game.CAV_CX; fyp = Game.CAV_FLOOR_C + 1.6f; fzp = Game.CAV_CZ;
+            fireI = 0.55f + (float) Math.sin(time * 2.4f) * 0.08f;
         }
         GLES20.glUniform3f(uFirePos, fxp, fyp, fzp);
         GLES20.glUniform1f(uFireI, fireI);
@@ -1411,19 +1525,20 @@ public class Renderer implements GLSurfaceView.Renderer {
         GLES20.glUniform3f(uTint, tint[0], tint[1], tint[2]);
 
         GLES20.glUniform1f(uSpec, 0.30f); // areia molhada ganha brilho (máscara no shader)
-        drawMesh(terrainMeshes[eff], identity());
+        rebuildDirtyChunks();
+        drawTerrain();
         GLES20.glUniform1f(uSpec, 0.06f);
         drawPalms();
         for (Mesh m : rocksMeshes) {
             float ddx = m.cx - camX, ddz = m.cz - camZ;
-            float lim = 215f + m.rad;
+            float lim = 270f + m.rad;
             if (ddx * ddx + ddz * ddz < lim * lim) drawMesh(m, identity());
         }
         GLES20.glDisable(GLES20.GL_CULL_FACE);
         drawBlobShadows();
         if (detailChunks != null) {
             float frac = eff == 0 ? 0.35f : eff == 1 ? 0.65f : 1f;
-            float cull = eff == 0 ? 80f : eff == 1 ? 125f : 175f;
+            float cull = eff == 0 ? 95f : eff == 1 ? 150f : 210f;
             for (Mesh m : detailChunks) {
                 float ddx = m.cx - camX, ddz = m.cz - camZ;
                 float lim = cull + m.rad;
@@ -1437,6 +1552,8 @@ public class Renderer implements GLSurfaceView.Renderer {
         drawDrops();
         drawShelter();
         drawPois();
+        drawCave();
+        drawMineNodes();
         drawAnimals();
         drawFootprints();
         drawCanoe();
@@ -1456,7 +1573,7 @@ public class Renderer implements GLSurfaceView.Renderer {
         GLES20.glUniform1f(wTime, time);
         GLES20.glUniform3f(wCamPos, camX, camY, camZ);
         GLES20.glUniform3f(wFogColor, fog[0], fog[1], fog[2]);
-        GLES20.glUniform1f(wFogDensity, 0.0042f + game.chuva * 0.006f);
+        GLES20.glUniform1f(wFogDensity, 0.0034f + game.chuva * 0.006f);
         GLES20.glUniform3f(wSunDir, lerp(sunX, -sunX, moonMix),
                 Math.max(0.10f, lerp(sunY, Math.max(-sunY, 0.45f), moonMix)),
                 lerp(sunZ, -0.55f, moonMix));
@@ -1736,8 +1853,8 @@ public class Renderer implements GLSurfaceView.Renderer {
         GLES20.glUniform1f(uUnlit, 2f);
         GLES20.glUniform1f(uAlpha, 0.58f - storm * 0.06f); // macia; sobreposição soma no miolo
         for (int i = 0; i < nClouds; i++) {
-            float cx = ((i * 67f + time * (1.1f + game.vento * 2.2f)) % 340f) - 170f;
-            float cz = -40f - i * 22f;
+            float cx = ((i * 83f + time * (1.1f + game.vento * 2.2f)) % 460f) - 190f;
+            float cz = -60f - i * 34f;
             float cy = 42f + (i % 3) * 7f;
             float sz2 = 9f + (i % 4) * 3f;
             for (int k = 0; k < puffs; k++) {
@@ -1806,20 +1923,20 @@ public class Renderer implements GLSurfaceView.Renderer {
                 for (Game.Item it : game.coconutItems) if (it.ativo) { tgtReuse[0]=it.x; tgtReuse[1]=it.z; return tgtReuse; }
                 return null;
             case 1: tgtReuse[0]=game.fireX; tgtReuse[1]=game.fireZ; return tgtReuse;
-            case 2: tgtReuse[0]=game.peixeCru>0?game.fireX:0f; tgtReuse[1]=game.peixeCru>0?game.fireZ:38f; return tgtReuse;
+            case 2: tgtReuse[0]=game.peixeCru>0?game.fireX:0f; tgtReuse[1]=game.peixeCru>0?game.fireZ:56f; return tgtReuse;
             case 3: tgtReuse[0]=game.boatX; tgtReuse[1]=game.boatZ; return tgtReuse;
             case 4: // na canoa, o feixe marca a praia da ilha 2
                 tgtReuse[0]=game.inBoat?Game.ISLE2_X:game.boatX;
-                tgtReuse[1]=game.inBoat?Game.ISLE2_Z+29f:game.boatZ; return tgtReuse;
+                tgtReuse[1]=game.inBoat?Game.ISLE2_Z+43f:game.boatZ; return tgtReuse;
             case 5:
-                if (Game.dist(game.px, game.pz, Game.ISLE2_X, Game.ISLE2_Z) > 55f) {
-                    tgtReuse[0]=Game.ISLE2_X; tgtReuse[1]=Game.ISLE2_Z+29f; return tgtReuse;
+                if (Game.dist(game.px, game.pz, Game.ISLE2_X, Game.ISLE2_Z) > 80f) {
+                    tgtReuse[0]=Game.ISLE2_X; tgtReuse[1]=Game.ISLE2_Z+43f; return tgtReuse;
                 }
                 for (Game.Item it : game.shells) if (it.ativo) { tgtReuse[0]=it.x; tgtReuse[1]=it.z; return tgtReuse; }
                 return null;
             case 6: tgtReuse[0]=game.signalX; tgtReuse[1]=game.signalZ; return tgtReuse;
             case 7:
-                if (Game.dist(game.px, game.pz, Game.ISLE3_X, Game.ISLE3_Z) > 60f) {
+                if (Game.dist(game.px, game.pz, Game.ISLE3_X, Game.ISLE3_Z) > 85f) {
                     tgtReuse[0]=game.destrocosX; tgtReuse[1]=game.destrocosZ; return tgtReuse;
                 }
                 for (Game.Item it : game.crystals) if (it.ativo) { tgtReuse[0]=it.x; tgtReuse[1]=it.z; return tgtReuse; }
@@ -1898,7 +2015,7 @@ public class Renderer implements GLSurfaceView.Renderer {
             float gy = Game.terrainHeight(x, z);
             float bob = (float) Math.sin(time * 1.6f) * 0.02f;
             // água turquesa clarinha (esfera achatada encaixada na depressão)
-            drawPrimT(sphere, x, gy + 0.04f + bob, z, 9.4f, 0.5f, 9.4f, 0, 0,
+            drawPrimT(sphere, x, gy + 0.04f + bob, z, 13.5f, 0.55f, 13.5f, 0, 0,
                     0.25f, 0.78f, 0.82f, TILE_WATER, 0.85f);
             // vitórias-régias com florzinha
             float[][] pads = {{-2.2f, 1.4f}, {1.8f, -2.0f}, {2.6f, 1.8f}, {-1.2f, -2.8f}};
@@ -1913,7 +2030,7 @@ public class Renderer implements GLSurfaceView.Renderer {
             // pedrinhas e juncos na margem
             for (int i = 0; i < 9; i++) {
                 float a = i * 0.698f + 0.4f;
-                float rx = x + (float) Math.cos(a) * 5.4f, rz = z + (float) Math.sin(a) * 5.4f;
+                float rx = x + (float) Math.cos(a) * 7.6f, rz = z + (float) Math.sin(a) * 7.6f;
                 float ry = Game.terrainHeight(rx, rz);
                 if (i % 3 == 0)
                     drawPrimT(sphereLow, rx, ry + 0.22f, rz, 0.85f, 0.6f, 0.75f, a, 0,
@@ -2015,6 +2132,138 @@ public class Renderer implements GLSurfaceView.Renderer {
         }
     }
 
+    /** Caverna Cristal: portal de pedra na encosta, túnel e câmara por baixo
+        do terreno (piso/parede/teto próprios), estalactites e cristais. */
+    private static final float[][] STALACTITES = {{-3.2f,-1.8f,1.5f},{2.6f,-3.4f,1.9f},
+            {0.4f,3.8f,1.3f},{-4.4f,2.2f,1.1f},{4.6f,1.4f,1.6f},{-0.8f,-4.8f,1.2f}};
+    private void drawCave() {
+        if (!pertoDaCamera(Game.CAV_CX, Game.CAV_CZ, 150f) && !game.naCaverna) return;
+        float dx = Game.CAV_DX, dz = Game.CAV_DZ;
+        float lx = -dz, lz = dx; // lateral
+        float ex = Game.CAV_X, ez = Game.CAV_Z;
+        float ey = Game.CAV_FLOOR_E;
+        // --- portal: pedras em volta da boca + fundo escuro ---
+        float yaw = (float) Math.atan2(dx, dz);
+        drawPrimT(sphere, ex + lx * 2.5f, ey + 1.5f, ez + lz * 2.5f, 3.0f, 4.2f, 3.2f, 0.4f, 0,
+                0.46f, 0.44f, 0.48f, TILE_ROCK, 0.05f);
+        drawPrimT(sphere, ex - lx * 2.5f, ey + 1.4f, ez - lz * 2.5f, 3.2f, 4.0f, 3.0f, 1.1f, 0,
+                0.42f, 0.41f, 0.46f, TILE_ROCK, 0.05f);
+        drawPrimT(sphere, ex + dx * 0.8f, ey + 4.1f, ez + dz * 0.8f, 3.4f, 2.2f, 6.6f, yaw, 0,
+                0.50f, 0.48f, 0.52f, TILE_ROCK, 0.05f);
+        drawPrimT(sphereLow, ex + lx * 3.6f + dx * 1.4f, ey + 3.2f, ez + lz * 3.6f + dz * 1.4f,
+                2.0f, 1.6f, 2.2f, 0.2f, 0, 0.48f, 0.46f, 0.50f, TILE_ROCK, 0.05f);
+        drawPrimT(sphereLow, ex - lx * 3.4f - dx * 0.6f, ey + 0.7f, ez - lz * 3.4f - dz * 0.6f,
+                1.7f, 1.3f, 1.8f, 0.9f, 0, 0.44f, 0.43f, 0.47f, TILE_ROCK, 0.05f);
+        // cristais de enfeite na boca (dá pra reconhecer de longe)
+        for (int i = -1; i <= 1; i += 2) {
+            float cxp = ex + lx * i * 2.1f - dx * 0.8f, czp = ez + lz * i * 2.1f - dz * 0.8f;
+            float gy = Game.terrainHeight(cxp, czp);
+            float glow = 1.05f + (float) Math.sin(time * 3f + i) * 0.25f;
+            drawPrimT(cone, cxp, gy + 0.55f, czp, 0.5f, 1.25f, 0.5f, i * 0.6f, i * 0.22f,
+                    0.50f * glow, 0.85f * glow, 1.20f * glow, TILE_CRYSTAL, 0.9f);
+        }
+        if (!game.naCaverna && game.cavernaF < 0.02f
+                && Game.dist(game.px, game.pz, ex, ez) > 26f) return; // interior só perto/dentro
+        // --- interior: túnel (piso, paredes, teto) em segmentos ---
+        int segs = 7;
+        for (int i = 0; i < segs; i++) {
+            float t0 = Game.CAV_LEN * i / segs, t1 = Game.CAV_LEN * (i + 1) / segs;
+            float mx = ex + dx * (t0 + t1) / 2f, mz = ez + dz * (t0 + t1) / 2f;
+            float fy = Game.caveFloorY(mx, mz);
+            float segLen = (t1 - t0) + 0.35f;
+            // piso
+            drawPrimT(cube, mx, fy - 0.14f, mz, 4.6f, 0.3f, segLen, yaw, 0,
+                    0.34f, 0.30f, 0.30f, TILE_ROCK, 0.03f);
+            // paredes laterais
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+                drawPrimT(cube, mx + lx * sgn * 2.45f, fy + 1.7f, mz + lz * sgn * 2.45f,
+                        1.3f, 4.4f, segLen, yaw, sgn * 0.10f,
+                        0.30f, 0.28f, 0.32f, TILE_ROCK, 0.03f);
+            // teto (só onde já está embaixo da encosta)
+            if (i >= 1)
+                drawPrimT(cube, mx, fy + 3.55f, mz, 5.6f, 0.9f, segLen, yaw, 0,
+                        0.26f, 0.25f, 0.29f, TILE_ROCK, 0.03f);
+        }
+        // --- câmara: piso, parede redonda, cúpula ---
+        float cx = Game.CAV_CX, cz = Game.CAV_CZ, cy = Game.CAV_FLOOR_C;
+        drawPrimT(sphere, cx, cy - 0.32f, cz, 14.6f, 0.9f, 14.6f, 0, 0,
+                0.34f, 0.30f, 0.31f, TILE_ROCK, 0.03f);
+        int wallSegs = eff == 0 ? 12 : 16;
+        for (int i = 0; i < wallSegs; i++) {
+            float a = i * 6.283f / wallSegs;
+            float wx = cx + (float) Math.cos(a) * 7.1f, wz = cz + (float) Math.sin(a) * 7.1f;
+            // deixa a abertura onde o túnel chega (direção -dir)
+            float dot = (float) Math.cos(a) * -dx + (float) Math.sin(a) * -dz;
+            if (dot > 0.86f) continue;
+            drawPrimT(cube, wx, cy + 2.0f, wz, 3.1f, 5.4f, 1.6f, -a + 1.5708f, 0,
+                    0.30f, 0.28f, 0.33f, TILE_ROCK, 0.03f);
+        }
+        drawPrimT(sphere, cx, cy + 4.35f, cz, 15.4f, 2.6f, 15.4f, 0, 0,
+                0.25f, 0.24f, 0.28f, TILE_ROCK, 0.03f); // cúpula (vista de dentro)
+        // estalactites no teto da câmara e do túnel
+        float[][] stal = STALACTITES;
+        for (float[] st : stal)
+            drawPrimT(cone, cx + st[0], cy + 3.9f - st[2] / 2f, cz + st[1],
+                    0.55f, st[2], 0.55f, st[0], 3.14159f,
+                    0.38f, 0.36f, 0.42f, TILE_ROCK, 0.06f);
+        for (int i = 0; i < 4; i++) {
+            float t = 5f + i * 3.4f;
+            float sx = ex + dx * t + lx * (i % 2 == 0 ? 0.9f : -0.9f);
+            float sz = ez + dz * t + lz * (i % 2 == 0 ? 0.9f : -0.9f);
+            float fy = Game.caveFloorY(sx, sz);
+            drawPrimT(cone, sx, fy + 2.75f, sz, 0.45f, 1.05f, 0.45f, i, 3.14159f,
+                    0.38f, 0.36f, 0.42f, TILE_ROCK, 0.06f);
+        }
+        // aglomerado de cristais brilhantes no meio da câmara
+        float glow = 1.15f + (float) Math.sin(time * 2.6f) * 0.3f;
+        drawPrimT(cone, cx, cy + 0.85f, cz, 0.95f, 1.9f, 0.95f, time * 0.4f, 0.10f,
+                0.50f * glow, 0.88f * glow, 1.25f * glow, TILE_CRYSTAL, 0.95f);
+        drawPrimT(cone, cx + 0.65f, cy + 0.55f, cz + 0.3f, 0.6f, 1.2f, 0.6f, -time * 0.5f, -0.3f,
+                0.65f * glow, 0.55f * glow, 1.20f * glow, TILE_CRYSTAL, 0.95f);
+        drawPrimT(cone, cx - 0.6f, cy + 0.45f, cz - 0.35f, 0.5f, 1.0f, 0.5f, time * 0.6f, 0.35f,
+                0.45f * glow, 0.95f * glow, 1.10f * glow, TILE_CRYSTAL, 0.95f);
+    }
+
+    /** Veios mineráveis: pedra cinza, ferro com manchas laranja, cristal azul. */
+    private void drawMineNodes() {
+        float cull = eff == 0 ? 80f : eff == 1 ? 115f : 160f;
+        for (Game.MineNode n : game.mineNodes) {
+            if (n.hp <= 0) continue;
+            if (n.caverna != game.naCaverna && Game.dist(game.px, game.pz, n.x, n.z) > 30f) continue;
+            float ddx = n.x - camX, ddz = n.z - camZ;
+            if (ddx * ddx + ddz * ddz > cull * cull) continue;
+            float frac = 0.55f + 0.45f * n.hp / Math.max(1, n.maxHp); // encolhe minerando
+            float sc = n.scale * frac;
+            float gy = n.caverna ? Game.caveFloorY(n.x, n.z) : Game.terrainHeight(n.x, n.z);
+            if (n.tipo == 2) {
+                float glow = 1.1f + (float) Math.sin(time * 3.4f + n.rot) * 0.3f;
+                drawPrimT(sphereLow, n.x, gy + 0.28f * sc, n.z, 1.5f * sc, 0.7f * sc, 1.5f * sc, n.rot, 0,
+                        0.36f, 0.34f, 0.40f, TILE_ROCK, 0.05f);
+                drawPrimT(cone, n.x, gy + 0.95f * sc, n.z, 0.72f * sc, 1.7f * sc, 0.72f * sc, n.rot, 0.14f,
+                        0.50f * glow, 0.88f * glow, 1.25f * glow, TILE_CRYSTAL, 0.95f);
+                drawPrimT(cone, n.x + 0.45f * sc, gy + 0.62f * sc, n.z + 0.2f, 0.45f * sc, 1.1f * sc, 0.45f * sc, -n.rot, -0.3f,
+                        0.65f * glow, 0.55f * glow, 1.20f * glow, TILE_CRYSTAL, 0.95f);
+            } else {
+                float g = n.tipo == 1 ? 0.42f : 0.54f;
+                drawPrimT(sphere, n.x, gy + 0.52f * sc, n.z, 1.65f * sc, 1.25f * sc, 1.5f * sc, n.rot, 0,
+                        g, g, g * 1.06f, TILE_ROCK, 0.07f);
+                drawPrimT(sphereLow, n.x + 0.55f * sc, gy + 0.34f * sc, n.z + 0.3f * sc,
+                        0.95f * sc, 0.75f * sc, 0.9f * sc, -n.rot, 0,
+                        g * 0.92f, g * 0.92f, g * 0.98f, TILE_ROCK, 0.07f);
+                if (n.tipo == 1) { // manchas de ferro laranja
+                    for (int i = 0; i < 4; i++) {
+                        float a = n.rot + i * 1.7f;
+                        drawPrim(sphereLow, n.x + (float) Math.cos(a) * 0.62f * sc,
+                                gy + (0.55f + (i % 2) * 0.4f) * sc,
+                                n.z + (float) Math.sin(a) * 0.58f * sc,
+                                0.34f * sc, 0.28f * sc, 0.34f * sc, a, 0,
+                                0.92f, 0.50f, 0.22f);
+                    }
+                }
+            }
+        }
+    }
+
     private void drawAnimals() {
         // Caranguejos
         for (Game.Crab cb : game.crabs) {
@@ -2046,7 +2295,7 @@ public class Renderer implements GLSurfaceView.Renderer {
         // Tartaruga nadando perto da praia
         {
             float a = time * 0.11f;
-            float x = (float) Math.cos(a) * 46f, z = (float) Math.sin(a) * 46f;
+            float x = (float) Math.cos(a) * 68f, z = (float) Math.sin(a) * 68f;
             float dir = a + 1.57f;
             float bob = (float) Math.sin(time * 1.8f) * 0.07f;
             drawPrimT(sphereLow, x, 0.02f + bob, z, 1.5f, 0.55f, 1.9f, -dir, 0, 0.30f, 0.55f, 0.35f, TILE_STONE, 0.35f);
@@ -2075,7 +2324,7 @@ public class Renderer implements GLSurfaceView.Renderer {
             float cycle = (time % 9f);
             if (cycle < 1.1f) {
                 float t = cycle / 1.1f;
-                float x = 16f + (float) Math.sin(time * 0.13f) * 8f, z = 46f;
+                float x = 20f + (float) Math.sin(time * 0.13f) * 10f, z = 66f;
                 float y = (float) Math.sin(t * Math.PI) * 1.7f;
                 drawPrim(sphereLow, x, y, z, 0.42f, 0.5f, 1.15f, 0.6f, (t - 0.5f) * 1.6f, 0.55f, 0.8f, 0.95f);
                 drawPrim(cone, x, y, z - 0.75f, 0.55f, 0.6f, 0.3f, 0, -1.57f, 0.4f, 0.7f, 0.9f);
@@ -2211,8 +2460,8 @@ public class Renderer implements GLSurfaceView.Renderer {
     private void drawPlayer() {
         boolean preview = game.state == Game.MENU && game.menuScreen == 2;
         boolean menuIdle = game.state == Game.MENU && !preview;
-        float x = preview ? -6f : (menuIdle ? Game.SPAWN_X : game.px);
-        float z = preview ? 33f : (menuIdle ? Game.SPAWN_Z : game.pz);
+        float x = preview ? -8f : (menuIdle ? Game.SPAWN_X : game.px);
+        float z = preview ? 47f : (menuIdle ? Game.SPAWN_Z : game.pz);
         float[] peleC = Game.PELES[game.pele];
         // pele um tiquinho mais clara (x1.06): lê melhor à noite/na sombra
         float SKIN_R = Math.min(1f, peleC[0] * 1.06f),
@@ -2231,7 +2480,7 @@ public class Renderer implements GLSurfaceView.Renderer {
         float speedF = preview || menuIdle ? 0f : Math.min(1f, game.speedNow / 6f);
         float animP = (preview || menuIdle) ? 0f : game.animTipo != 0 ? Math.min(1f, game.animT / Math.max(0.01f, game.animDur)) : 0f;
         float animSin = (float) Math.sin(animP * Math.PI);
-        float crouch = game.animTipo == 2 ? 0.30f * animSin
+        float crouch = game.animTipo == 2 || game.animTipo == 6 ? 0.30f * animSin
                 : game.animTipo == 3 ? 0.24f * animSin : 0f;
         boolean airborne = !preview && !menuIdle && !inBoat && !game.grounded;
         float bob = inBoat ? 0f
@@ -2270,8 +2519,8 @@ public class Renderer implements GLSurfaceView.Renderer {
         float swingT = inBoat || airborne ? 0f
                 : (float) Math.sin(game.walkCycle) * (0.55f + 0.45f * speedF) * Math.min(1f, game.speedNow / 4f);
         float leanT = inBoat ? 0.08f : (game.correndo ? 0.24f : 0.10f * speedF)
-                + (game.animTipo == 2 || game.animTipo == 3 ? 0.38f * animSin : 0f)
-                + (game.animTipo == 1 ? 0.22f * animSin : 0f);
+                + (game.animTipo == 2 || game.animTipo == 3 || game.animTipo == 6 ? 0.38f * animSin : 0f)
+                + (game.animTipo == 1 || game.animTipo == 5 ? 0.22f * animSin : 0f);
         smSwing += (swingT - smSwing) * 0.45f;
         smLean += (leanT - smLean) * 0.18f;
         smArmSwing += ((inBoat ? 0f : -smSwing * 0.8f) - smArmSwing) * 0.45f;
@@ -2351,12 +2600,12 @@ public class Renderer implements GLSurfaceView.Renderer {
             float shoulder, elbow;
             boolean tool = false;
             boolean torchHand = game.tochaAcesa && sgn > 0 && game.animTipo == 0;
-            if (game.animTipo == 1) {           // cortar: sobe e desce com força
+            if (game.animTipo == 1 || game.animTipo == 5) { // cortar / picareta: sobe e desce
                 float golpe = (float) Math.sin(animP * Math.PI * 1.15f);
                 shoulder = -2.0f * golpe + 0.85f * animSin;
                 elbow = 0.55f * (1f - animSin) + 0.15f;
                 tool = sgn > 0;
-            } else if (game.animTipo == 2) {    // cavar: alterna pra baixo
+            } else if (game.animTipo == 2 || game.animTipo == 6) { // cavar/aterrar
                 float esc = (float) Math.sin(animP * Math.PI * 2f) * sgn;
                 shoulder = 0.95f + esc * 0.4f; elbow = 0.35f - esc * 0.2f;
                 tool = sgn > 0;
@@ -2389,7 +2638,22 @@ public class Renderer implements GLSurfaceView.Renderer {
                 part(cone, jnt2[0], jnt2[1] + 0.72f, jnt2[2] + 0.05f, 0.34f * fl, 0.62f * fl, 0.34f * fl, 1.3f, 0.55f, 0.16f);
                 part(cone, jnt2[0], jnt2[1] + 0.78f, jnt2[2] + 0.05f, 0.19f * fl, 0.42f * fl, 0.19f * fl, 1.4f, 0.95f, 0.45f);
             }
-            if (tool) { // machadinha/pá de pedra (cabo e lâmina arredondados)
+            if (tool && game.animTipo == 5) { // picareta: cabo + cabeça curva com pontas
+                float hr = game.picaretaFerro ? 0.72f : 0.52f;
+                float hg = game.picaretaFerro ? 0.55f : 0.53f;
+                float hb = game.picaretaFerro ? 0.38f : 0.57f;
+                partT(sphere, jnt2[0], jnt2[1] + 0.18f, jnt2[2] + 0.10f, -shoulder * 0.6f, 0,
+                        0, 0, 0, 0.09f, 0.92f, 0.09f, 0.50f, 0.36f, 0.20f, TILE_WOOD, 0.04f);
+                partT(sphere, jnt2[0], jnt2[1] + 0.58f, jnt2[2] + 0.14f, -shoulder * 0.6f, 0,
+                        0, 0, 0, 0.16f, 0.16f, 0.78f, hr, hg, hb,
+                        game.picaretaFerro ? TILE_STONE : TILE_ROCK, 0.30f);
+                partT(cone, jnt2[0], jnt2[1] + 0.50f, jnt2[2] + 0.58f, -shoulder * 0.6f + 1.9f, 0,
+                        0, 0, 0, 0.15f, 0.42f, 0.15f, hr, hg, hb,
+                        game.picaretaFerro ? TILE_STONE : TILE_ROCK, 0.30f);
+                partT(cone, jnt2[0], jnt2[1] + 0.50f, jnt2[2] - 0.30f, -shoulder * 0.6f - 1.9f, 0,
+                        0, 0, 0, 0.15f, 0.42f, 0.15f, hr, hg, hb,
+                        game.picaretaFerro ? TILE_STONE : TILE_ROCK, 0.30f);
+            } else if (tool) { // machadinha/pá de pedra (cabo e lâmina arredondados)
                 partT(sphere, jnt2[0], jnt2[1] + 0.16f, jnt2[2] + 0.10f, -shoulder * 0.6f, 0,
                         0, 0, 0, 0.09f, 0.84f, 0.09f, 0.50f, 0.36f, 0.20f, TILE_WOOD, 0.04f);
                 partT(sphere, jnt2[0], jnt2[1] + 0.46f, jnt2[2] + 0.30f, -shoulder * 0.6f, 0,
