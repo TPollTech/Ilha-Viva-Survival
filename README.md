@@ -14,11 +14,23 @@ Você é uma exploradora em ilhas desertas. Colete recursos, cuide da fome e da 
 
 **https://tpolltech.github.io/Ilha-Viva-Survival/**
 
-Versão web em arquivo único (`docs/index.html`, WebGL puro, sem bibliotecas):
-explorar as ilhas, derrubar coqueiros, cavar, fogueira, pesca, canoa,
-conchas e sinal — direto no navegador do celular ou do computador, com
-joystick na tela ou WASD + mouse. A tela inicial tem o botão pra baixar o
-jogo completo pra Android.
+Versão web (`docs/index.html`, WebGL puro): explorar as ilhas, derrubar
+coqueiros, cavar, fogueira, pesca, canoa, conchas e sinal — direto no
+navegador do celular ou do computador, com joystick na tela ou WASD + mouse.
+
+**Instalar como aplicativo (PWA):** abra o link no celular e toque em
+"📲 Instalar o jogo" no menu (no iPhone: Compartilhar → Adicionar à Tela
+de Início). Instalado, abre em tela cheia na **horizontal**, com ícone
+próprio, e funciona **offline** depois da primeira visita.
+
+**Multiplayer (web/PWA):** no menu, toque em **Multiplayer** → **Criar
+sala** e mande o código (ou o link de convite) pros amigos; eles tocam em
+**Entrar com código**. Até 8 pessoas no mesmo mundo aberto, cada uma com
+sua personagem e nome, com emotes e frases rápidas. Sem conta e sem
+senha. Cada um coleta os próprios itens; o dia e o clima seguem quem
+criou a sala — se essa pessoa sair, a sessão termina. No Android o jogo
+continua solo por enquanto (a tela Multiplayer de lá explica e aponta
+pra versão web).
 
 ## Como jogar
 
@@ -108,7 +120,7 @@ Build manual, sem Gradle: `aapt2` + `javac` + `d8` + `zipalign` + `apksigner`.
 ## Limitações conhecidas / próximos passos
 
 - Gráficos **estilizados**, não realistas: o refinamento é feito dentro do OpenGL ES 2.0 próprio (texturas procedurais, luz e sombras leves); realismo de verdade pediria Unity/Godot
-- Sem multiplayer, uma única exploradora
+- Multiplayer só na versão web/PWA por enquanto (Android solo); recursos e objetivos são locais por jogador
 - Próximas ideias no [MELHORIAS.md](MELHORIAS.md)
 
 > Nota: o ícone `res/drawable/ic_launcher.png` é um arquivo binário e não está neste repositório (o push usado aceita só texto UTF-8). Para compilar a partir daqui, gere um PNG simples nesse caminho ou troque o `android:icon` do manifest.
@@ -131,6 +143,37 @@ aparelho e ajusta sozinha resolução da cena 3D, quantidade de detalhe e
 partículas pra manter o jogo liso; o HUD fica sempre nítido. Quem tinha
 escolhido "gráficos no baixo" na versão anterior continua no baixo. O padrão
 completo está em [MELHORIAS.md](MELHORIAS.md).
+
+## v1.8 — PWA horizontal, multiplayer e ilhas maiores
+
+- **Ilhas bem maiores** (mundo aberto): as três ilhas cresceram, com mais
+  coqueiros, recursos e animais, canoa mais rápida pras travessias e
+  lugares novos pra descobrir — **lagoa** de água doce pra beber,
+  **mirante** com bandeira no alto, **gruta** com tesouro e **destroços
+  de barco** com loot. Progresso antigo é remapeado pro mapa novo.
+- **PWA**: a versão web instala como aplicativo (ícone, tela cheia na
+  horizontal, offline depois da primeira visita) e avisa quando tem
+  versão nova.
+- **Multiplayer aberto na web/PWA**: sala por código/link, até 8 amigos
+  no mesmo mundo, personagem e nome de cada um, emotes e frases rápidas.
+  Conexão direta entre os celulares (WebRTC), sem conta. Android solo
+  por enquanto, com a explicação na tela Multiplayer do menu.
+- Inclui a personagem fofinha e as folhas de coqueiro da v1.7.
+
+## v1.7 — personagem fofinha e folhas de coqueiro de verdade
+
+- **Personagem nova, sem cara estranha**: olho escuro oval com brilhinho
+  (nada de olho branco arregalado), cílios, sobrancelha suave, bochecha
+  rosada, sorriso leve, cabelo esculpido em camadas com franja ondulada
+  e corpo todo arredondado. Pele/cabelo/roupa/flor da criação continuam
+  valendo, e o rosto aparece bem até à noite.
+- **Folhas de coqueiro de verdade**: cada folha tem nervura curva com
+  folíolos dos dois lados, em dois andares de copa (cima mais em pé,
+  baixo caindo), verde vivo com ponta ensolarada e balanço no vento.
+  A quantidade de folíolos acompanha a qualidade gráfica.
+- **Areia clara e nuvem branca**: encosta nunca mais fica preta no sol
+  (piso de luz, areia molhada quente, normais suaves) e nuvem é branca
+  e macia, sem virar pedra marrom.
 
 ## v1.6.2 — lua, coqueiro e noite
 

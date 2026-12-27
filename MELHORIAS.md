@@ -12,6 +12,10 @@ sem quebrar a estabilidade.
       flores vermelhas, cristais colecionáveis e farol no topo (v1.4)
 - [x] Minimapa com ilhas, canoa, fogueira, cabana e jogador (v1.4)
 - [x] Pegadas temporárias na areia (v1.4)
+- [x] **Ilhas maiores / mundo aberto** (v1.8): três ilhas bem maiores, mais
+      coqueiros/recursos/animais, canoa mais rápida, save antigo remapeado
+- [x] **Lugares pra descobrir** (v1.8): lagoa de água doce, mirante com
+      bandeira, gruta com tesouro, destroços de barco com loot
 - [ ] Quarta ilha menor com caverna e tesouro
 - [ ] Mergulhar/nadar em água rasa com fôlego
 - [ ] Mapa do tesouro com X gigante e recompensa rara
@@ -63,6 +67,14 @@ sem quebrar a estabilidade.
 - [x] Feixe de luz do farol girando depois de aceso (v1.4)
 - [x] **Texturas nas superfícies** (v1.6): atlas procedural gerado por código — areia, grama, casca, folha, pedra, madeira, palha, tecido, vela, terra, cristal e pedra do farol, sem nenhum arquivo de imagem
 - [x] **Sombras suaves das palmeiras** (v1.6): sombra "blob" que estica conforme o sol baixa (personagem, palmeiras, canoa, cabana, caranguejos) — leve, sem shadow map
+- [x] **Personagem fofinha + folhas de coqueiro de verdade** (v1.7): rosto
+      novo sem olho branco arregalado (olho escuro oval com brilho, cílios,
+      bochecha rosada, sorriso suave), cabelo esculpido em camadas sem
+      placas, corpo arredondado; coqueiro com folhas pinadas de verdade —
+      nervura curva com folíolos dos dois lados, dois andares de copa,
+      verde vivo com ponta ensolarada e balanço no vento. Areia/encosta
+      nunca mais preta (piso de luz + areia molhada quente) e nuvem
+      branca macia, nunca marrom
 - [ ] Modelos 3D de verdade (Unity/Godot) — salto grande, fica pra depois
 
 ## 🎒 Interface / Qualidade de vida
@@ -97,6 +109,12 @@ sem quebrar a estabilidade.
       WebGL sem dependências): jogar sem instalar, com botão pra baixar o
       APK completo — porta de entrada enquanto a Play Store não libera
 - [x] **Refinamento gráfico completo** (v1.6): luz hemisférica + sol quente, brilho especular, céu em gradiente com halo do sol/lua, nuvens macias, água com espuma na beira e brilho do sol, terreno com transição suave e areia molhada, mais detalhe no chão (flores, pedrinhas, conchinhas)
+- [x] **PWA horizontal** (v1.8, web): instala como app, tela cheia na
+      horizontal, offline depois da primeira visita, aviso de versão nova
+- [x] **Multiplayer aberto** (v1.8, web/PWA): sala por código/link, até 8
+      jogadores no mesmo mundo (WebRTC direto, sem conta/servidor nosso),
+      personagem/nome/emotes de cada um; Android solo por enquanto
+- [ ] Multiplayer também no Android
 - [ ] Teste automático de fumaça antes de publicar
 - [ ] Publicar na Play Store (precisa conta de desenvolvedor)
 

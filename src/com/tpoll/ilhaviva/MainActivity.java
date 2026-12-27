@@ -21,6 +21,7 @@ public class MainActivity extends Activity implements Renderer.ScaleListener {
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        aplicarImersivo(); // tela cheia de verdade (sem barra de status/navegação)
         game = new Game(this);
         glView = new GLSurfaceView(this);
         glView.setEGLContextClientVersion(2);
@@ -66,6 +67,21 @@ public class MainActivity extends Activity implements Renderer.ScaleListener {
         if (w == appliedW && h == appliedH) return; // já está nesse tamanho
         appliedW = w; appliedH = h;
         glView.getHolder().setFixedSize(w, h);
+    }
+
+    /** Imersivo fixo: esconde as barras do sistema; arrastar da borda mostra por um instante. */
+    private void aplicarImersivo() {
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+    }
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) aplicarImersivo();
     }
 
     @Override protected void onPause() {

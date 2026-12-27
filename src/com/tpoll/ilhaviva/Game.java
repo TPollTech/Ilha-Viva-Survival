@@ -13,17 +13,22 @@ public class Game {
     public static final int MENU = 0, PLAY = 1, PAUSED = 2, OVER = 3, WIN = 4, CRAFT = 5;
     public int state = MENU;
 
-    // Mundo
-    public static final float ISLE2_Z = -130f;
-    public static final float ISLE3_X = 58f, ISLE3_Z = -198f;
-    public float px = 0f, pz = 14f, py = 0f;      // jogador
+    // Mundo v1.8 (mesmo mapa da versão web/PWA): ilhas maiores e mais longe.
+    // Ilha 1 centro (0,0) sigma30 amp7.2; ilha 2 (10,-175) sigma22 amp6.2;
+    // ilha 3 (135,-125) sigma19 amp9.8 com craterinha no pico.
+    public static final float ISLE1_X = 0f, ISLE1_Z = 0f;
+    public static final float ISLE2_X = 10f, ISLE2_Z = -175f;
+    public static final float ISLE3_X = 135f, ISLE3_Z = -125f;
+    public static final float SPAWN_X = 0f, SPAWN_Z = 35f;   // praia sul da ilha 1
+    public static final float BOAT_HOME_X = 4f, BOAT_HOME_Z = -46f; // praia norte
+    public float px = SPAWN_X, pz = SPAWN_Z, py = 0f;      // jogador
     public float vy = 0f;
     public boolean grounded = true;
     public float facing = (float) Math.PI;        // olhando para -Z (mar/ilhas)
     public float camYaw = 0f, camPitch = 0.42f;
     public float walkCycle = 0f, speedNow = 0f;
     public boolean inBoat = false;
-    public float boatX = 3f, boatZ = -23f, boatYaw = (float) Math.PI, boatSpeed = 0f;
+    public float boatX = BOAT_HOME_X, boatZ = BOAT_HOME_Z, boatYaw = (float) Math.PI, boatSpeed = 0f;
 
     // Sobrevivência
     public float vida = 100f, fome = 82f, sede = 78f;
@@ -33,8 +38,15 @@ public class Game {
     public boolean temTocha = false, tochaAcesa = false, temLanca = false;
     public boolean cabanaPronta = false, redePronta = false;
     public float tochaTempo = 0f;
-    public final float cabanaX = -3.5f, cabanaZ = 5f, redeX = -6f, redeZ = 8.5f;
+    public final float cabanaX = -5f, cabanaZ = 26f, redeX = -8.5f, redeZ = 29.5f;
     public final float farolX = ISLE3_X, farolZ = ISLE3_Z + 3f;
+    // Pontos de interesse (v1.8, iguais aos da web)
+    public final float lagoaX = 15f, lagoaZ = 10f;          // água doce, ilha 1
+    public final float miranteX = 0f, miranteZ = 0f;        // topo da ilha 1
+    public final float grutaX = -6f, grutaZ = -169f;        // arco de pedra, ilha 2
+    public final float destrocosX = 111f, destrocosZ = -135f; // barco encalhado, ilha 3
+    public boolean grutaLoot = false, destrocosLoot = false;
+    private int poiPerto = 0; // toast de chegada uma vez por visita
     // Clima: 0 sol, 1 nublado, 2 chuva, 3 tempestade
     public int clima = 0; public float climaT = 55f, chuva = 0f, vento = 0f;
     public float relampagoT = 0f, trovaoT = 0f;
@@ -56,7 +68,7 @@ public class Game {
     }
     // Perfil local + personagem (v1.5): tudo salvo só neste aparelho,
     // sem servidor, sem e-mail e sem senha.
-    public int menuScreen = 0; // 0 menu 1 perfil 2 personagem 3 como jogar 4 configurações
+    public int menuScreen = 0; // 0 menu 1 perfil 2 personagem 3 como jogar 4 configurações 5 multiplayer
     public String perfilNome = ""; public boolean perfilCriado = false, perfilPerguntado = false;
     public String charNome = "Náufraga";
     public int pele = 1, cabeloCor = 0, cabeloEstilo = 0, roupa = 0, flor = 0;
@@ -123,7 +135,7 @@ public class Game {
     // Animação de ação: 0 nenhuma 1 cortar 2 cavar 3 pegar 4 pescar
     public int animTipo = 0; public float animT = 0f, animDur = 0.45f;
     public boolean correndo = false;
-    public int contexto = 0; // 0 nenhum 1 coco 2 palmeira 3 fogueira 4 canoa 5 pescar 6 sinal 7 desembarcar 8 cavar
+    public int contexto = 0; // 0 nenhum 1 coco 2 palmeira 3 fogueira 4 canoa 5 pescar 6 sinal 7 desembarcar 8 cavar 9 lagoa 10 loot POI 11 mirante
     public float shakeT = 0f;
     // Cooldown amigável das ações: tempinho entre uma ação e outra, casando
     // com a animação. Toque um pouquinho adiantado fica guardado (buffer) e
@@ -147,7 +159,7 @@ public class Game {
     public static class Item { public float x, z; public boolean ativo = true; public float respawn = 0f; public float fase; }
     public static class Drop { public float x, z; public int tipo; public float fase, pop = 0f; } // 0 coco 1 tronco
     public static class DigSpot { public float x, z; public boolean ativo = true; public float respawn = 0f; public int progresso = 0; public float fase; }
-    public static class Crab { public float x,z,dir,t; }
+    public static class Crab { public float x,z,dir,t; public float hx,hz,hr; } // hx/hz/hr: praia de casa
     public static class Shark { public float cx,cz,r,ang,vel,cool; public float x,z; }
     public static class Foot { public float x,z,rot,life; }
     public static class Particle { public float x,y,z,vx,vy,vz,life,maxLife,r,g,b,size,grav; }
@@ -164,8 +176,8 @@ public class Game {
     public final List<Shark> sharks = new ArrayList<Shark>();
     public final List<Foot> footprints = new ArrayList<Foot>();
 
-    public final float fireX = 2.5f, fireZ = 8f;          // fogueira ilha 1
-    public final float signalX = 0f, signalZ = ISLE2_Z + 4f; // sinal ilha 2
+    public final float fireX = 3.5f, fireZ = 30f;         // fogueira ilha 1
+    public final float signalX = ISLE2_X, signalZ = ISLE2_Z + 7f; // sinal ilha 2
 
     private ToneGenerator tone;
     private volatile boolean toneReleased = false;
@@ -183,130 +195,130 @@ public class Game {
 
     public static float terrainHeight(float x, float z) {
         float d1 = (float) Math.sqrt(x * x + z * z);
-        float h1 = 5.6f * (float) Math.exp(-Math.pow(d1 / 20.0, 2)) - 1.25f;
-        float dx = x, dz = z - ISLE2_Z;
+        float h1 = 7.2f * (float) Math.exp(-Math.pow(d1 / 30.0, 2)) - 1.25f;
+        // depressão da lagoa de água doce (ilha 1, em 15,10)
+        float dl = (float) Math.sqrt((x - 15f) * (x - 15f) + (z - 10f) * (z - 10f));
+        h1 -= 2.6f * (float) Math.exp(-Math.pow(dl / 6.5, 2));
+        float dx = x - ISLE2_X, dz = z - ISLE2_Z;
         float d2 = (float) Math.sqrt(dx * dx + dz * dz);
-        float h2 = 4.6f * (float) Math.exp(-Math.pow(d2 / 14.0, 2)) - 1.25f;
+        float h2 = 6.2f * (float) Math.exp(-Math.pow(d2 / 22.0, 2)) - 1.25f;
         float ex = x - ISLE3_X, ez = z - ISLE3_Z;
         float d3 = (float) Math.sqrt(ex * ex + ez * ez);
-        float h3 = 8.2f * (float) Math.exp(-Math.pow(d3 / 15.0, 2)) - 1.3f
+        float h3 = 9.8f * (float) Math.exp(-Math.pow(d3 / 19.0, 2)) - 1.3f
                 - 1.1f * (float) Math.exp(-Math.pow(d3 / 4.5, 2)); // pico com craterinha
         return Math.max(-2.4f, Math.max(h1, Math.max(h2, h3)));
     }
 
+    /** Longe dos pontos importantes (pra palmeira/pedra não nascer em cima). */
+    private boolean livreDePoi(float x, float z, float raio) {
+        return dist(x, z, fireX, fireZ) > raio && dist(x, z, cabanaX, cabanaZ) > raio
+                && dist(x, z, redeX, redeZ) > raio && dist(x, z, SPAWN_X, SPAWN_Z) > raio
+                && dist(x, z, lagoaX, lagoaZ) > raio + 3.5f && dist(x, z, miranteX, miranteZ) > raio
+                && dist(x, z, signalX, signalZ) > raio && dist(x, z, grutaX, grutaZ) > raio + 2f
+                && dist(x, z, farolX, farolZ) > raio + 1f && dist(x, z, destrocosX, destrocosZ) > raio + 2f
+                && dist(x, z, BOAT_HOME_X, BOAT_HOME_Z) > raio;
+    }
+    private void addPalms(Random r, float cx, float cz, int tentativas,
+                          float dMin, float dMax, float hMax) {
+        for (int i = 0; i < tentativas; i++) {
+            float a = r.nextFloat() * 6.283f, d = dMin + r.nextFloat() * (dMax - dMin);
+            float x = cx + (float) Math.cos(a) * d, z = cz + (float) Math.sin(a) * d;
+            float h = terrainHeight(x, z);
+            if (h < 0.25f || h > hMax) continue;
+            if (!livreDePoi(x, z, 4f)) continue;
+            boolean perto = false; // espaçamento: nada de palmeira colada
+            for (Palm p : palms) if (dist(x, z, p.x, p.z) < 4.2f) { perto = true; break; }
+            if (perto) continue;
+            Palm p = new Palm(); p.x = x; p.z = z; p.h = 4.6f + r.nextFloat() * 1.9f;
+            p.lean = (r.nextFloat() - 0.5f) * 0.5f; p.rot = r.nextFloat() * 6.283f;
+            palms.add(p);
+        }
+    }
+    private void addRocks(Random r, float cx, float cz, int n,
+                          float dMin, float dMax, float sMax) {
+        for (int i = 0; i < n; i++) {
+            float a = r.nextFloat() * 6.283f, d = dMin + r.nextFloat() * (dMax - dMin);
+            float x = cx + (float) Math.cos(a) * d, z = cz + (float) Math.sin(a) * d;
+            if (!livreDePoi(x, z, 3.2f)) continue;
+            Rock rk = new Rock(); rk.x = x; rk.z = z;
+            rk.s = 0.5f + r.nextFloat() * sMax; rk.rot = r.nextFloat() * 6.283f; rocks.add(rk);
+        }
+    }
+    private void addDigSpots(Random r, float cx, float cz, int quer, float dMin, float dMax) {
+        int colocados = 0, tentativas = 0;
+        while (colocados < quer && tentativas < 400) {
+            tentativas++;
+            float a = r.nextFloat() * 6.283f, d = dMin + r.nextFloat() * (dMax - dMin);
+            float x = cx + (float) Math.cos(a) * d, z = cz + (float) Math.sin(a) * d;
+            float h = terrainHeight(x, z);
+            if (h < 0.05f || h > 0.8f) continue;
+            if (!livreDePoi(x, z, 4f)) continue;
+            DigSpot ds = new DigSpot(); ds.x = x; ds.z = z; ds.fase = r.nextFloat() * 6.283f;
+            digSpots.add(ds); colocados++;
+        }
+    }
+    private void addItems(Random r, List<Item> lista, float cx, float cz, int quer,
+                          float dMin, float dMax, float hMin) {
+        int colocados = 0, tentativas = 0;
+        while (colocados < quer && tentativas < 400) {
+            tentativas++;
+            float a = r.nextFloat() * 6.283f, d = dMin + r.nextFloat() * (dMax - dMin);
+            float x = cx + (float) Math.cos(a) * d, z = cz + (float) Math.sin(a) * d;
+            if (terrainHeight(x, z) < hMin) continue;
+            if (!livreDePoi(x, z, 3f)) continue;
+            Item it = new Item(); it.x = x; it.z = z; it.fase = r.nextFloat() * 6.283f;
+            lista.add(it); colocados++;
+        }
+    }
+
     private void buildWorld() {
         Random r = new Random(7);
-        // Palmeiras ilha 1
-        for (int i = 0; i < 30; i++) {
-            float a = r.nextFloat() * 6.283f, d = 6f + r.nextFloat() * 17f;
-            float x = (float) Math.cos(a) * d, z = (float) Math.sin(a) * d;
-            if (dist(x, z, fireX, fireZ) < 4 || dist(x, z, 0, 14) < 4) continue;
-            if (terrainHeight(x, z) < 0.25f) continue;
-            Palm p = new Palm(); p.x = x; p.z = z; p.h = 4.6f + r.nextFloat() * 1.8f;
-            p.lean = (r.nextFloat() - 0.5f) * 0.5f; p.rot = r.nextFloat() * 6.283f;
-            palms.add(p);
-        }
-        // Palmeiras ilha 2
-        for (int i = 0; i < 18; i++) {
-            float a = r.nextFloat() * 6.283f, d = 4f + r.nextFloat() * 12f;
-            float x = (float) Math.cos(a) * d, z = ISLE2_Z + (float) Math.sin(a) * d;
-            if (dist(x, z, signalX, signalZ) < 4) continue;
-            if (terrainHeight(x, z) < 0.25f) continue;
-            Palm p = new Palm(); p.x = x; p.z = z; p.h = 4.2f + r.nextFloat() * 1.8f;
-            p.lean = (r.nextFloat() - 0.5f) * 0.5f; p.rot = r.nextFloat() * 6.283f;
-            palms.add(p);
-        }
-        for (int i = 0; i < 26; i++) {
-            float a = r.nextFloat() * 6.283f, d = 8f + r.nextFloat() * 20f;
-            Rock rk = new Rock(); rk.x = (float) Math.cos(a) * d; rk.z = (float) Math.sin(a) * d;
-            rk.s = 0.5f + r.nextFloat() * 1.3f; rk.rot = r.nextFloat() * 6.283f; rocks.add(rk);
-        }
-        for (int i = 0; i < 20; i++) {
-            float a = r.nextFloat() * 6.283f, d = 5f + r.nextFloat() * 14f;
-            Rock rk = new Rock(); rk.x = (float) Math.cos(a) * d; rk.z = ISLE2_Z + (float) Math.sin(a) * d;
-            rk.s = 0.5f + r.nextFloat() * 1.5f; rk.rot = r.nextFloat() * 6.283f; rocks.add(rk);
-        }
-        // Cocos no chão perto de palmeiras da ilha 1 (e alguns na 2)
+        // Palmeiras: 44/28/20 tentativas com espaçamento (ilhas maiores)
+        addPalms(r, ISLE1_X, ISLE1_Z, 44, 8f, 38f, 99f);
+        addPalms(r, ISLE2_X, ISLE2_Z, 28, 5f, 27f, 99f);
+        addPalms(r, ISLE3_X, ISLE3_Z, 20, 8f, 26f, 4.2f);
+        // Pedras espalhadas pelas três ilhas (e no raso)
+        addRocks(r, ISLE1_X, ISLE1_Z, 42, 10f, 48f, 1.3f);
+        addRocks(r, ISLE2_X, ISLE2_Z, 30, 6f, 34f, 1.5f);
+        addRocks(r, ISLE3_X, ISLE3_Z, 34, 5f, 32f, 1.7f);
+        // Cocos no chão perto de palmeiras
         int n = 0;
         for (Palm p : palms) {
-            if (n >= 12) break;
-            if (r.nextFloat() < 0.45f) continue;
+            if (n >= 18) break;
+            if (r.nextFloat() < 0.4f) continue;
             Item it = new Item();
             it.x = p.x + (r.nextFloat() - 0.5f) * 3f; it.z = p.z + (r.nextFloat() - 0.5f) * 3f;
             it.fase = r.nextFloat() * 6.283f;
-            if (terrainHeight(it.x, it.z) > 0.05f) { coconutItems.add(it); n++; }
+            if (terrainHeight(it.x, it.z) > 0.05f && livreDePoi(it.x, it.z, 2f)) {
+                coconutItems.add(it); n++;
+            }
         }
-        // Conchas brilhantes ilha 2
-        for (int i = 0; i < 5; i++) {
-            float a = i * 1.256f + 0.5f, d = 7f + (i % 3) * 3.5f;
-            Item it = new Item();
-            it.x = (float) Math.cos(a) * d; it.z = ISLE2_Z + (float) Math.sin(a) * d;
-            it.fase = i * 1.3f; shells.add(it);
+        // Conchas brilhantes ilha 2 (8, precisa de 3) e cristais ilha 3 (9/3)
+        addItems(r, shells, ISLE2_X, ISLE2_Z, 8, 9f, 25f, 0.0f);
+        addItems(r, crystals, ISLE3_X, ISLE3_Z, 9, 9f, 24f, 0.1f);
+        // Pontos de cavar na areia (X na praia), nas três ilhas
+        addDigSpots(r, ISLE1_X, ISLE1_Z, 14, 27f, 44f);
+        addDigSpots(r, ISLE2_X, ISLE2_Z, 6, 17f, 30f);
+        addDigSpots(r, ISLE3_X, ISLE3_Z, 6, 17f, 30f);
+        // Caranguejos nas praias das três ilhas (anel na linha d'água)
+        float[][] praias = {{ISLE1_X, ISLE1_Z, 39f, 6}, {ISLE2_X, ISLE2_Z, 27f, 2},
+                            {ISLE3_X, ISLE3_Z, 26f, 2}};
+        for (float[] praia : praias) {
+            for (int i = 0; i < (int) praia[3]; i++) {
+                Crab cb = new Crab();
+                float a = r.nextFloat() * 6.283f;
+                cb.hx = praia[0]; cb.hz = praia[1]; cb.hr = praia[2];
+                cb.x = praia[0] + (float) Math.cos(a) * praia[2];
+                cb.z = praia[1] + (float) Math.sin(a) * praia[2];
+                cb.dir = r.nextFloat() * 6.283f; cb.t = r.nextFloat() * 4f; crabs.add(cb);
+            }
         }
-        // Pontos de cavar na areia (X na praia)
-        int colocados = 0, tentativas = 0;
-        while (colocados < 10 && tentativas < 300) {
-            tentativas++;
-            float a = r.nextFloat() * 6.283f, d = 14f + r.nextFloat() * 11f;
-            float x = (float) Math.cos(a) * d, z = (float) Math.sin(a) * d;
-            float h = terrainHeight(x, z);
-            if (h < 0.05f || h > 0.75f) continue;
-            if (dist(x, z, boatX, boatZ) < 5 || dist(x, z, 0, 14) < 4) continue;
-            DigSpot ds = new DigSpot(); ds.x = x; ds.z = z; ds.fase = r.nextFloat() * 6.283f;
-            digSpots.add(ds); colocados++;
-        }
-        colocados = 0; tentativas = 0;
-        while (colocados < 4 && tentativas < 200) {
-            tentativas++;
-            float a = r.nextFloat() * 6.283f, d = 8f + r.nextFloat() * 9f;
-            float x = (float) Math.cos(a) * d, z = ISLE2_Z + (float) Math.sin(a) * d;
-            float h = terrainHeight(x, z);
-            if (h < 0.05f || h > 0.75f) continue;
-            DigSpot ds = new DigSpot(); ds.x = x; ds.z = z; ds.fase = r.nextFloat() * 6.283f;
-            digSpots.add(ds); colocados++;
-        }
-        // Ilha 3 (farol/vulcão): palmeiras, pedras escuras, cristais, cavar
-        for (int i = 0; i < 14; i++) {
-            float a = r.nextFloat() * 6.283f, d = 7f + r.nextFloat() * 13f;
-            float x = ISLE3_X + (float) Math.cos(a) * d, z = ISLE3_Z + (float) Math.sin(a) * d;
-            if (terrainHeight(x, z) < 0.25f || terrainHeight(x, z) > 3.2f) continue;
-            Palm p = new Palm(); p.x = x; p.z = z; p.h = 4.4f + r.nextFloat() * 1.8f;
-            p.lean = (r.nextFloat() - 0.5f) * 0.5f; p.rot = r.nextFloat() * 6.283f;
-            palms.add(p);
-        }
-        for (int i = 0; i < 24; i++) {
-            float a = r.nextFloat() * 6.283f, d = 4f + r.nextFloat() * 18f;
-            Rock rk = new Rock(); rk.x = ISLE3_X + (float) Math.cos(a) * d;
-            rk.z = ISLE3_Z + (float) Math.sin(a) * d;
-            rk.s = 0.6f + r.nextFloat() * 1.7f; rk.rot = r.nextFloat() * 6.283f; rocks.add(rk);
-        }
-        for (int i = 0; i < 6; i++) {
-            float a = i * 1.047f + 0.4f, d = 8f + (i % 3) * 4f;
-            Item it = new Item();
-            it.x = ISLE3_X + (float) Math.cos(a) * d; it.z = ISLE3_Z + (float) Math.sin(a) * d;
-            it.fase = i * 1.1f; crystals.add(it);
-        }
-        colocados = 0; tentativas = 0;
-        while (colocados < 4 && tentativas < 200) {
-            tentativas++;
-            float a = r.nextFloat() * 6.283f, d = 11f + r.nextFloat() * 9f;
-            float x = ISLE3_X + (float) Math.cos(a) * d, z = ISLE3_Z + (float) Math.sin(a) * d;
-            float h = terrainHeight(x, z);
-            if (h < 0.05f || h > 0.8f) continue;
-            DigSpot ds = new DigSpot(); ds.x = x; ds.z = z; ds.fase = r.nextFloat() * 6.283f;
-            digSpots.add(ds); colocados++;
-        }
-        // Caranguejos na praia + tubarões no mar fundo
-        for (int i = 0; i < 7; i++) {
-            Crab cb = new Crab();
-            float a = r.nextFloat() * 6.283f;
-            cb.x = (float) Math.cos(a) * 21f; cb.z = (float) Math.sin(a) * 21f;
-            cb.dir = r.nextFloat() * 6.283f; cb.t = r.nextFloat() * 4f; crabs.add(cb);
-        }
-        float[][] sharkSpots = {{-14,-62},{16,-92},{30,-158}};
+        // Tubarões no mar fundo, entre as ilhas
+        float[][] sharkSpots = {{5,-92},{-20,-82},{30,-108},{72,-150},{55,-130},{96,-168}};
         for (int i = 0; i < sharkSpots.length; i++) {
             Shark sh = new Shark(); sh.cx = sharkSpots[i][0]; sh.cz = sharkSpots[i][1];
-            sh.r = 13f + i * 3f; sh.ang = i * 2.1f; sh.vel = 0.16f + i * 0.03f;
+            sh.r = 13f + (i % 3) * 3f; sh.ang = i * 2.1f; sh.vel = 0.16f + (i % 3) * 0.03f;
+            sh.x = sh.cx + sh.r; sh.z = sh.cz;
             sharks.add(sh);
         }
     }
@@ -333,8 +345,9 @@ public class Game {
     private void startAnim(int tipo, float dur) { animTipo = tipo; animT = 0f; animDur = dur; }
 
     public void newGame() {
-        px = 0; pz = 14; py = terrainHeight(px, pz); vy = 0; facing = (float) Math.PI;
-        camYaw = 0; inBoat = false; boatX = 3; boatZ = -23; boatYaw = (float) Math.PI;
+        px = SPAWN_X; pz = SPAWN_Z; py = terrainHeight(px, pz); vy = 0; facing = (float) Math.PI;
+        camYaw = 0; inBoat = false; boatX = BOAT_HOME_X; boatZ = BOAT_HOME_Z; boatYaw = (float) Math.PI;
+        grutaLoot = destrocosLoot = false; poiPerto = 0;
         vida = 100; fome = 82; sede = 78;
         cocos = madeira = peixeCru = peixeCozido = conchas = totalCocosPegos = 0;
         caranguejos = garrafas = 0; folhas = cristais = 0;
@@ -364,6 +377,7 @@ public class Game {
       try {
         SharedPreferences.Editor e = ctx.getSharedPreferences("ilha", Context.MODE_PRIVATE).edit();
         e.putBoolean("tem", true);
+        e.putInt("mundoV", 2); // 2 = mapa v1.8 (ilhas maiores)
         e.putFloat("px", px); e.putFloat("pz", pz); e.putFloat("vida", vida);
         e.putFloat("fome", fome); e.putFloat("sede", sede); e.putFloat("dia", dayTime);
         e.putInt("cocos", cocos); e.putInt("madeira", madeira);
@@ -377,6 +391,7 @@ public class Game {
         e.putBoolean("tocha", temTocha); e.putBoolean("lanca", temLanca);
         e.putBoolean("cabana", cabanaPronta); e.putBoolean("rede", redePronta);
         e.putBoolean("sinal", sinalAceso);
+        e.putBoolean("grutaLoot", grutaLoot); e.putBoolean("destrocosLoot", destrocosLoot);
         e.putBoolean("somOn", somOn); e.putInt("qualidadeV2", qualidade); e.putInt("qualidade", qualidade == 0 ? 0 : 1);
         e.putString("perfilNome", perfilNome); e.putBoolean("perfilCriado", perfilCriado);
         e.putBoolean("perfilPerguntado", perfilPerguntado); e.putString("charNome", charNome);
@@ -406,7 +421,7 @@ public class Game {
     public void load() {
         SharedPreferences s = ctx.getSharedPreferences("ilha", Context.MODE_PRIVATE);
         if (!s.getBoolean("tem", false)) { newGame(); return; }
-        px = s.getFloat("px", 0); pz = s.getFloat("pz", 14);
+        px = s.getFloat("px", SPAWN_X); pz = s.getFloat("pz", SPAWN_Z);
         vida = s.getFloat("vida", 100); fome = s.getFloat("fome", 82); sede = s.getFloat("sede", 78);
         dayTime = s.getFloat("dia", 0.32f);
         cocos = s.getInt("cocos", 0); madeira = s.getInt("madeira", 0);
@@ -416,18 +431,21 @@ public class Game {
         fogueiraPronta = s.getBoolean("fogueira", false);
         canoaPronta = s.getBoolean("canoa", false);
         inBoat = s.getBoolean("barco", false);
-        boatX = s.getFloat("bx", 3); boatZ = s.getFloat("bz", -23);
+        boatX = s.getFloat("bx", BOAT_HOME_X); boatZ = s.getFloat("bz", BOAT_HOME_Z);
         caranguejos = s.getInt("caranguejos", 0); garrafas = s.getInt("garrafas", 0);
         folhas = s.getInt("folhas", 0); cristais = s.getInt("cristais", 0);
         temTocha = s.getBoolean("tocha", false); temLanca = s.getBoolean("lanca", false);
         cabanaPronta = s.getBoolean("cabana", false); redePronta = s.getBoolean("rede", false);
         sinalAceso = s.getBoolean("sinal", false);
+        grutaLoot = s.getBoolean("grutaLoot", false);
+        destrocosLoot = s.getBoolean("destrocosLoot", false);
+        boolean mundoAntigo = s.getInt("mundoV", 1) < 2; // save da v1.7 ou anterior
         somOn = s.getBoolean("somOn", true); qualidade = lerQualidade(s);
         som.setMuted(!somOn);
         // Palmeiras caídas / brotando (save antigo sem isso = tudo em pé)
         for (Palm p : palms) { p.estado = 0; p.hp = 3; p.fallAngle = 0; p.sprout = 1f; }
         try {
-            String pc = s.getString("palmeirasCaidas", "");
+            String pc = mundoAntigo ? "" : s.getString("palmeirasCaidas", "");
             if (pc != null && pc.length() > 0) for (String parte : pc.split(";")) {
                 String[] f = parte.split(",");
                 int idx = Integer.parseInt(f[0]);
@@ -454,8 +472,26 @@ public class Game {
             }
         } catch (Exception ex) { }
         // Sanear save antigo/corrompido: NaN aqui = tela preta / crash.
-        px = sane(px, 0, -70, 95); pz = sane(pz, 14, -235, 45);
-        boatX = sane(boatX, 3, -80, 105); boatZ = sane(boatZ, -23, -245, 55);
+        px = sane(px, SPAWN_X, -90, 205); pz = sane(pz, SPAWN_Z, -260, 80);
+        boatX = sane(boatX, BOAT_HOME_X, -90, 205); boatZ = sane(boatZ, BOAT_HOME_Z, -260, 80);
+        if (mundoAntigo) {
+            // Mapa mudou (ilhas maiores/mais longe): leva jogador e canoa pra
+            // posição equivalente na mesma ilha, sem perder o progresso.
+            float[] np = remapearPonto(px, pz); px = np[0]; pz = np[1];
+            float[] nb = remapearPonto(boatX, boatZ); boatX = nb[0]; boatZ = nb[1];
+            // drops do mapa antigo caem em lugar errado: limpa
+            drops.clear();
+        }
+        // Drops em água funda são inalcançáveis: fora.
+        for (int i = drops.size() - 1; i >= 0; i--)
+            if (terrainHeight(drops.get(i).x, drops.get(i).z) < -0.3f) drops.remove(i);
+        corrigirCanoa();
+        if (!inBoat) corrigirJogador();
+        else { px = boatX; pz = boatZ; }
+        // Objetivos sempre completáveis depois da troca de mapa
+        if (objetivo >= 4 && !canoaPronta) canoaPronta = true;
+        if (objetivo == 6 && sinalAceso) objetivo = 7;
+        if (objetivo == 5 && conchas >= 3) objetivo = 6;
         vida = sane(vida, 100, 1, 100); fome = sane(fome, 82, 0, 100); sede = sane(sede, 78, 0, 100);
         dayTime = sane(dayTime, 0.32f, 0, 0.999f);
         objetivo = Math.max(0, Math.min(9, objetivo));
@@ -469,6 +505,52 @@ public class Game {
         py = inBoat ? 0.25f : terrainHeight(px, pz);
         state = PLAY;
         showToast("Progresso carregado. Bom jogo!");
+    }
+
+    /** Posição do mapa antigo (v1.7) -> equivalente no mapa v1.8, mesma ilha. */
+    private float[] remapearPonto(float x, float z) {
+        float d1 = dist(x, z, 0, 0), d2 = dist(x, z, 0, -130), d3 = dist(x, z, 58, -198);
+        if (d2 <= d1 && d2 <= d3)
+            return new float[]{ISLE2_X + x * 1.15f, ISLE2_Z + (z + 130f) * 1.15f};
+        if (d3 <= d1)
+            return new float[]{ISLE3_X + (x - 58f) * 1.1f, ISLE3_Z + (z + 198f) * 1.1f};
+        return new float[]{x * 1.55f, z * 1.55f};
+    }
+    /** Canoa em terra firme ou longe demais de tudo: empurra pro mar / volta pra praia norte. */
+    private void corrigirCanoa() {
+        float[][] centros = {{ISLE1_X, ISLE1_Z}, {ISLE2_X, ISLE2_Z}, {ISLE3_X, ISLE3_Z}};
+        float[] perto = centros[0]; float bd = 1e9f;
+        for (float[] c : centros) {
+            float d = dist(boatX, boatZ, c[0], c[1]);
+            if (d < bd) { bd = d; perto = c; }
+        }
+        if (bd > 130f) { boatX = BOAT_HOME_X; boatZ = BOAT_HOME_Z; return; }
+        int guard = 0;
+        while (terrainHeight(boatX, boatZ) > -0.55f && guard++ < 40) {
+            float dx = boatX - perto[0], dz = boatZ - perto[1];
+            float l = Math.max(0.1f, (float) Math.sqrt(dx * dx + dz * dz));
+            boatX += dx / l * 1.5f; boatZ += dz / l * 1.5f;
+        }
+        if (terrainHeight(boatX, boatZ) > -0.55f) { boatX = BOAT_HOME_X; boatZ = BOAT_HOME_Z; }
+    }
+    /** Jogador em água funda/inválido (save antigo): puxa pra praia mais perto
+        ou, se não der, acorda na praia da ilha 1. */
+    private void corrigirJogador() {
+        if (terrainHeight(px, pz) >= -0.6f) return;
+        float[][] centros = {{ISLE1_X, ISLE1_Z}, {ISLE2_X, ISLE2_Z}, {ISLE3_X, ISLE3_Z}};
+        float[] perto = centros[0]; float bd = 1e9f;
+        for (float[] c : centros) {
+            float d = dist(px, pz, c[0], c[1]);
+            if (d < bd) { bd = d; perto = c; }
+        }
+        int guard = 0;
+        while (terrainHeight(px, pz) < -0.4f && guard++ < 70) {
+            float dx = perto[0] - px, dz = perto[1] - pz;
+            float l = Math.max(0.1f, (float) Math.sqrt(dx * dx + dz * dz));
+            if (l < 2f) break;
+            px += dx / l * 2f; pz += dz / l * 2f;
+        }
+        if (terrainHeight(px, pz) < -0.6f) { px = SPAWN_X; pz = SPAWN_Z; }
     }
 
     public String objetivoTexto() {
@@ -521,7 +603,10 @@ public class Game {
         if (state != PLAY || beberCd > 0) return;
         beberCd = 0.4f; // idem: um gole por vez
         float h = terrainHeight(px, pz);
-        if (garrafas > 0) { garrafas--; sede = Math.min(100, sede + 55); showToast("Garrafa de água fresca! +sede"); }
+        if (!inBoat && dist(px, pz, lagoaX, lagoaZ) < 6.5f) {
+            sede = 100; showToast("Água doce da lagoa! Sede cheia 💧");
+        }
+        else if (garrafas > 0) { garrafas--; sede = Math.min(100, sede + 55); showToast("Garrafa de água fresca! +sede"); }
         else if (cocos > 0) { cocos--; sede = Math.min(100, sede + 38); fome = Math.min(100, fome + 6); showToast("Água de coco! +sede"); }
         else if (!inBoat && h < 0.45f) { sede = Math.min(100, sede + 16); showToast("Bebeu água da beira. +sede"); }
         else { showToast("Sem água. Pegue um coco ou cave na areia."); return; }
@@ -623,6 +708,9 @@ public class Game {
             case 3: return (redePronta && dist(px, pz, redeX, redeZ) < 3.2f) ? 0.80f : 0.70f; // dormir / fogueira+cozinhar
             case 4: return canoaPronta ? 0.60f : 0.80f;  // entrar / consertar a canoa
             case 6: return 0.80f;                        // acender sinal/farol
+            case 9: return 0.50f;                        // beber na lagoa
+            case 10: return 0.70f;                       // pegar loot da gruta/destroços
+            case 11: return 0.40f;                       // mirante
             case 7: return 0.60f;                        // desembarcar
             default:
                 if (cabanaPronta && dist(px, pz, cabanaX, cabanaZ) < 3.6f && clima >= 2) return 0.80f; // descansar
@@ -663,12 +751,24 @@ public class Game {
             // Desembarcar perto de uma ilha
             if (terrainHeight(boatX, boatZ) > -1.1f) {
                 inBoat = false;
-                px = boatX; pz = boatZ + (boatZ < -60 ? -2.5f : 2.5f);
-                if (terrainHeight(px, pz) < -0.4f) pz = boatZ;
+                // desce um passo em direção ao centro da ilha mais perto
+                float[][] centros = {{ISLE1_X, ISLE1_Z}, {ISLE2_X, ISLE2_Z}, {ISLE3_X, ISLE3_Z}};
+                float[] perto = centros[0]; float bd = 1e9f;
+                for (int i = 0; i < 3; i++) {
+                    float d = dist(boatX, boatZ, centros[i][0], centros[i][1]);
+                    if (d < bd) { bd = d; perto = centros[i]; }
+                }
+                float dx = perto[0] - boatX, dz = perto[1] - boatZ;
+                float l = Math.max(0.1f, (float) Math.sqrt(dx * dx + dz * dz));
+                px = boatX; pz = boatZ;
+                for (float passo = 2.5f; passo <= 7f; passo += 1.5f) {
+                    float tx2 = boatX + dx / l * passo, tz2 = boatZ + dz / l * passo;
+                    if (terrainHeight(tx2, tz2) > -0.4f) { px = tx2; pz = tz2; break; }
+                }
                 py = Math.max(terrainHeight(px, pz), 0f);
                 showToast("Desembarcou.");
-                if (objetivo == 4 && pz < -90 && pz > -165) { objetivo = 5; showBanner("✔ Segunda ilha! Pegue as conchas brilhantes 🐚"); }
-                if (pz < -165) showToast("Ilha do farol! Cuidado com o pico 🗼");
+                if (objetivo == 4 && perto[0] == ISLE2_X) { objetivo = 5; showBanner("✔ Segunda ilha! Pegue as conchas brilhantes 🐚"); }
+                else if (perto[0] == ISLE3_X) showToast("Ilha do farol! Cuidado com o pico 🗼");
                 beep(110);
             } else showToast("Chegue perto da praia para desembarcar.");
             return;
@@ -689,7 +789,7 @@ public class Game {
             if (dist(px, pz, cb.x, cb.z) < 2.2f) {
                 caranguejos++; pulseT = 0.45f; startAnim(3, 0.4f); faceToward(cb.x, cb.z);
                 float a = rnd.nextFloat() * 6.283f;
-                cb.x = (float) Math.cos(a) * 21f; cb.z = (float) Math.sin(a) * 21f;
+                cb.x = cb.hx + (float) Math.cos(a) * cb.hr; cb.z = cb.hz + (float) Math.sin(a) * cb.hr;
                 showToast("Pegou o caranguejo! 🦀");
                 beep(170); burst(px, py + 0.8f, pz, 1f, 0.55f, 0.3f, 16, 2.6f);
                 return;
@@ -699,6 +799,36 @@ public class Game {
         if (redePronta && dist(px, pz, redeX, redeZ) < 3.2f) { dormir(); return; }
         if (cabanaPronta && dist(px, pz, cabanaX, cabanaZ) < 3.6f && clima >= 2) {
             vida = Math.min(100, vida + 18); showToast("Descansando na cabana, longe da chuva 🏠 +vida"); beep(140); return;
+        }
+        // Lagoa de água doce (ilha 1): AÇÃO bebe e enche a sede
+        if (dist(px, pz, lagoaX, lagoaZ) < 6.5f) {
+            startAnim(3, 0.4f); faceToward(lagoaX, lagoaZ);
+            sede = 100;
+            showToast("Água doce da lagoa! Sede cheia 💧");
+            beep(120); burst(px, py + 1.2f, pz, 0.35f, 0.75f, 1f, 16, 2.4f);
+            return;
+        }
+        // Gruta da ilha 2: baú escondido no arco de pedra
+        if (!grutaLoot && dist(px, pz, grutaX, grutaZ) < 4.2f) {
+            grutaLoot = true; garrafas += 2; madeira += 3; folhas += 2;
+            startAnim(3, 0.45f); pulseT = 0.45f; faceToward(grutaX, grutaZ);
+            showBanner("✔ Baú da gruta! +2 garrafas 💧 +3 madeiras 🪵 +2 folhas 🍃");
+            beep(240); burst(grutaX, terrainHeight(grutaX, grutaZ) + 1.2f, grutaZ, 1f, 0.85f, 0.4f, 34, 3.6f);
+            save(); return;
+        }
+        // Destroços do barco (ilha 3): o que sobrou do naufrágio
+        if (!destrocosLoot && dist(px, pz, destrocosX, destrocosZ) < 4.6f) {
+            destrocosLoot = true; madeira += 4; garrafas += 1; folhas += 2; cocos += 1;
+            startAnim(3, 0.45f); pulseT = 0.45f; faceToward(destrocosX, destrocosZ);
+            showBanner("✔ Destroços! +4 madeiras 🪵 +1 garrafa 💧 +2 folhas 🍃 +1 coco 🥥");
+            beep(240); burst(destrocosX, terrainHeight(destrocosX, destrocosZ) + 1.2f, destrocosZ, 1f, 0.85f, 0.4f, 34, 3.6f);
+            save(); return;
+        }
+        // Mirante (topo da ilha 1)
+        if (dist(px, pz, miranteX, miranteZ) < 4.5f) {
+            vida = Math.min(100, vida + 6);
+            showToast("Mirante 🏝 Dá pra ver as três ilhas daqui! +vida");
+            beep(150); return;
         }
         // Farol ilha 3 (final)
         if (dist(px, pz, farolX, farolZ) < 4.2f && objetivo >= 8) {
@@ -833,7 +963,7 @@ public class Game {
         if (Float.isNaN(dt) || Float.isInfinite(dt) || dt <= 0f) dt = 0.016f;
         if (dt > 0.05f) dt = 0.05f;
         joyX = sane(joyX, 0, -1, 1); joyY = sane(joyY, 0, -1, 1);
-        if (Float.isNaN(px) || Float.isNaN(pz)) { px = 0; pz = 14; py = terrainHeight(px, pz); }
+        if (Float.isNaN(px) || Float.isNaN(pz)) { px = SPAWN_X; pz = SPAWN_Z; py = terrainHeight(px, pz); }
         if (toastT > 0) toastT -= dt;
         if (bannerT > 0) bannerT -= dt;
         if (pulseT > 0) pulseT -= dt;
@@ -999,7 +1129,7 @@ public class Game {
 
         if (inBoat) {
             correndo = false;
-            float target = len * 7.5f;
+            float target = len * 11f; // canoa mais rápida: travessias maiores
             boatSpeed += (target - boatSpeed) * Math.min(1f, dt * 1.6f);
             if (len > 0.12f) {
                 float wantYaw = (float) Math.atan2(mx, mz);
@@ -1010,13 +1140,13 @@ public class Game {
             if (terrainHeight(nx, nz) < -0.55f) { boatX = nx; boatZ = nz; }
             else boatSpeed *= 0.4f;
             if (clima >= 2) { boatX += vento * dt * 1.6f; boatZ += vento * dt * 0.7f; }
-            boatX = clamp(boatX, -80, 105); boatZ = clamp(boatZ, -245, 55);
+            boatX = clamp(boatX, -90, 205); boatZ = clamp(boatZ, -260, 80);
             px = boatX; pz = boatZ; py = 0.25f; facing = boatYaw;
             speedNow = boatSpeed;
-            if (objetivo == 4 && boatZ < -105) showToast("Quase lá! Encoste na praia e aperte AÇÃO.");
+            if (objetivo == 4 && dist(boatX, boatZ, ISLE2_X, ISLE2_Z) < 42f) showToast("Quase lá! Encoste na praia e aperte AÇÃO.");
         } else {
             correndo = len > 0.92f;
-            float speed = (correndo ? 8.8f : 6.2f) * len;
+            float speed = (correndo ? 9.4f : 6.4f) * len; // ilhas maiores, passo um pouco maior
             speedNow = speed;
             if (len > 0.08f) {
                 float nx = px + mx * speed * dt;
@@ -1043,13 +1173,29 @@ public class Game {
             // Colisão simples com palmeiras e pedras grandes
             for (Palm p : palms) if (p.estado == 0) pushOut(p.x, p.z, 0.55f);
             for (Rock rk : rocks) if (rk.s > 0.9f) pushOut(rk.x, rk.z, rk.s * 0.75f);
-            px = clamp(px, -70, 95); pz = clamp(pz, -235, 45);
+            px = clamp(px, -80, 195); pz = clamp(pz, -250, 70);
             float ground = Math.max(terrainHeight(px, pz), -0.35f);
             if (!grounded || py > ground + 0.01f) {
                 vy -= 15f * dt; py += vy * dt;
                 if (py <= ground) { py = ground; vy = 0; grounded = true; burst(px, py + 0.15f, pz, 0.9f, 0.85f, 0.65f, 6, 1.6f); }
             } else { py = ground; grounded = true; }
         }
+
+        // Toast de chegada nos pontos de interesse (uma vez por visita)
+        int poi = 0;
+        if (!inBoat) {
+            if (dist(px, pz, lagoaX, lagoaZ) < 9f) poi = 1;
+            else if (dist(px, pz, miranteX, miranteZ) < 7f) poi = 2;
+            else if (dist(px, pz, grutaX, grutaZ) < 9f) poi = 3;
+            else if (dist(px, pz, destrocosX, destrocosZ) < 10f) poi = 4;
+        }
+        if (poi != 0 && poi != poiPerto) {
+            if (poi == 1) showToast("💧 Lagoa de água doce! AÇÃO aqui bebe e enche a sede.");
+            else if (poi == 2) showToast("🏝 Mirante: o topo da ilha. Vista das três ilhas!");
+            else if (poi == 3) showToast(grutaLoot ? "🪨 A gruta do arco de pedra." : "🪨 Uma gruta! Tem um baú aí dentro...");
+            else showToast(destrocosLoot ? "⛵ Os destroços do barco." : "⛵ Destroços de um barco! Revire com AÇÃO.");
+        }
+        poiPerto = poi;
 
         updatePrompt();
 
@@ -1110,9 +1256,10 @@ public class Game {
                 cb.z += (float) Math.cos(cb.dir) * dt * 0.9f;
             }
             float h = terrainHeight(cb.x, cb.z);
-            if (h < -0.2f || h > 1.4f) { // volta pra faixa da praia
-                float a = (float) Math.atan2(cb.x, cb.z);
-                cb.x = (float) Math.sin(a) * 21f; cb.z = (float) Math.cos(a) * 21f;
+            if (h < -0.2f || h > 1.4f) { // volta pra faixa da praia dele
+                float a = (float) Math.atan2(cb.x - cb.hx, cb.z - cb.hz);
+                cb.x = cb.hx + (float) Math.sin(a) * cb.hr;
+                cb.z = cb.hz + (float) Math.cos(a) * cb.hr;
             }
         }
         // Tubarões circulando no mar fundo
@@ -1120,7 +1267,7 @@ public class Game {
             if (sh.cool > 0) sh.cool -= dt;
             float alvoX = sh.cx, alvoZ = sh.cz, vel = sh.vel;
             if (inBoat && terrainHeight(boatX, boatZ) < -1.2f
-                    && dist(boatX, boatZ, sh.cx, sh.cz) < 42f) {
+                    && dist(boatX, boatZ, sh.cx, sh.cz) < 55f) {
                 alvoX = boatX; alvoZ = boatZ; vel = 0.55f; // farejou a canoa
             }
             sh.ang += dt * vel;
@@ -1190,6 +1337,10 @@ public class Game {
         for (Item it : crystals) if (it.ativo && dist(px, pz, it.x, it.z) < 2.8f) { prompt = "AÇÃO: pegar cristal 💎"; contexto = 1; return; }
         for (Crab cb : crabs) if (dist(px, pz, cb.x, cb.z) < 2.2f) { prompt = "AÇÃO: pegar o caranguejo 🦀"; contexto = 1; return; }
         if (redePronta && dist(px, pz, redeX, redeZ) < 3.2f) { prompt = "AÇÃO: dormir na rede 🌙"; contexto = 3; return; }
+        if (dist(px, pz, lagoaX, lagoaZ) < 6.5f) { prompt = "AÇÃO: beber água doce da lagoa 💧"; contexto = 9; return; }
+        if (!grutaLoot && dist(px, pz, grutaX, grutaZ) < 4.2f) { prompt = "AÇÃO: abrir o baú da gruta 🪨"; contexto = 10; return; }
+        if (!destrocosLoot && dist(px, pz, destrocosX, destrocosZ) < 4.6f) { prompt = "AÇÃO: revirar os destroços ⛵"; contexto = 10; return; }
+        if (dist(px, pz, miranteX, miranteZ) < 4.5f) { prompt = "AÇÃO: descansar no mirante 🏝"; contexto = 11; return; }
         if (dist(px, pz, farolX, farolZ) < 4.2f && objetivo >= 8) { prompt = "AÇÃO: acender o farol! 🗼"; contexto = 6; return; }
         for (Item it : coconutItems) if (it.ativo && dist(px, pz, it.x, it.z) < 2.6f) { prompt = "AÇÃO: pegar coco"; contexto = 1; return; }
         for (Item it : shells) if (it.ativo && dist(px, pz, it.x, it.z) < 2.6f) { prompt = "AÇÃO: pegar concha brilhante"; contexto = 1; return; }

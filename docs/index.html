@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Náufraga — jogue no navegador</title>
+<meta name="theme-color" content="#07303a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Náufraga">
 <meta name="description" content="Jogo survival 3D de explorar ilhas. Jogue grátis no navegador, sem instalar nada. Versão completa para Android com atualizações dentro do jogo.">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -62,7 +70,43 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 .arrowBtn{width:46px;height:46px;border:0;border-radius:12px;background:linear-gradient(180deg,#2ea8ff,#1478c8);color:#fff;font-size:19px;font-weight:900;cursor:pointer;flex:none}
 #preview{width:min(210px,52vw);height:auto;display:block;margin:4px auto}
 .cred{opacity:.85;font-size:14px;margin:12px 0 0}
+/* ---- v1.8: multiplayer, PWA, paisagem ---- */
+#nameTags{position:fixed;inset:0;z-index:8;pointer-events:none;overflow:hidden}
+.nameTag{position:absolute;transform:translate(-50%,-100%);background:rgba(4,32,48,.72);border:1.5px solid rgba(255,255,255,.65);color:#fff;font-size:13px;font-weight:800;padding:2px 10px;border-radius:999px;white-space:nowrap;text-shadow:0 1px 2px #000}
+.nameTag .bubble{display:block;text-align:center;font-size:15px;background:#fff;color:#123;border-radius:12px;padding:3px 9px;margin:-26px -4px 4px;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+#mpList{top:calc(150px + env(safe-area-inset-top));left:10px;background:rgba(4,32,48,.62);border-radius:12px;padding:6px 10px;font-size:13px;font-weight:700;line-height:1.5;display:none;max-width:44vw}
+#emoteBar{position:fixed;z-index:9;right:12px;bottom:calc(270px + env(safe-area-inset-bottom));display:none;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:78vw}
+#emoteBar button{pointer-events:auto;border:2px solid rgba(255,255,255,.65);background:rgba(4,32,48,.82);color:#fff;font-weight:800;font-size:15px;border-radius:999px;padding:8px 13px;cursor:pointer}
+#rotateHint{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(3,24,38,.88);padding:20px;text-align:center}
+#rotateHint .card{max-width:420px}
+#updateBtn{position:fixed;z-index:25;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;border:0;border-radius:999px;padding:12px 22px;font-size:16px;font-weight:900;color:#fff;background:linear-gradient(180deg,#35c476,#1d9e62);box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:pointer}
+#mpCodigo{font-size:clamp(30px,8vw,44px);font-weight:900;letter-spacing:6px;color:#ffd166;margin:6px 0;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+#mpStatus{min-height:24px;font-weight:700}
 @media (max-width:640px){#minimap{width:76px;height:76px}#clock{top:calc(90px + env(safe-area-inset-top))}.keys{grid-template-columns:1fr}#objective{max-width:52vw}}
+/* celular deitado (paisagem): HUD nos cantos, menu cabe na altura curta */
+@media (orientation:landscape) and (max-height:540px){
+ #topLeft{width:min(190px,30vw)}#inv{font-size:12px;padding:4px 8px}
+ .bar{height:10px}.barRow{font-size:11px;margin:2px 0}
+ #objective{max-width:44vw;font-size:14px;padding:5px 10px}
+ #minimap{width:72px;height:72px}#clock{top:calc(86px + env(safe-area-inset-top));font-size:16px}
+ #mpList{top:calc(118px + env(safe-area-inset-top));font-size:12px}
+ #joyBase{width:104px;height:104px;left:16px;bottom:calc(14px + env(safe-area-inset-bottom))}
+ #joyKnob{width:46px;height:46px}
+ .btns{grid-template-columns:60px 60px;gap:8px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom))}
+ .btns button{width:60px;height:60px;font-size:12px}#btnAcao{width:68px;height:68px;font-size:14px}
+ #topBtns{bottom:calc(152px + env(safe-area-inset-bottom));right:10px}
+ .smallBtn{width:40px;height:40px;font-size:16px}
+ #emoteBar{bottom:calc(200px + env(safe-area-inset-bottom))}
+ #prompt{bottom:16vh}
+ .overlay{padding:8px}.card{max-height:97vh;padding:14px 20px;border-radius:20px}
+ .card h1{font-size:clamp(26px,6vh,40px)}.card p{font-size:14px;margin:6px 0}
+ .bigBtn{padding:10px 14px;margin:7px 0;font-size:16px}
+ .menuGrid{grid-template-columns:1fr 1fr 1fr}
+ #preview{width:min(150px,34vh)}
+ .optRow{padding:4px 8px;margin:4px 0}.arrowBtn{width:38px;height:38px}
+ .txtIn{padding:10px 12px;margin:6px 0;font-size:16px}
+ .keys{font-size:13px;padding:8px 12px;margin:8px 0}
+}
 </style>
 </head>
 <body>
@@ -84,8 +128,18 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
   <button id="btnComer">COMER</button><button id="btnAcao">AÇÃO</button>
   <button id="btnBeber">BEBER</button><button id="btnPular">PULAR</button>
 </div>
-<div id="topBtns"><button class="smallBtn" id="btnSom" title="Som">🔊</button><button class="smallBtn" id="btnPausa" title="Pausa">⏸</button></div>
+<div id="topBtns"><button class="smallBtn hidden" id="btnEmote" title="Frases e emojis">💬</button><button class="smallBtn" id="btnSom" title="Som">🔊</button><button class="smallBtn" id="btnPausa" title="Pausa">⏸</button></div>
+<div class="hud" id="mpList"></div>
+<div id="nameTags"></div>
+<div id="emoteBar"></div>
 <div id="toast"></div>
+<button id="updateBtn">🔄 Nova versão — atualizar</button>
+<div id="rotateHint"><div class="card">
+  <h1 style="font-size:34px">📱 Vira o celular pra jogar melhor</h1>
+  <p>A Náufraga foi feita pra tela deitada: você enxerga mais ilha e os botões ficam nos cantos.</p>
+  <button class="bigBtn green" id="btnVirar">🔄 Virar pra horizontal</button>
+  <button class="bigBtn blue" id="btnContinuarRetrato">Continuar assim mesmo</button>
+</div></div>
 
 <div class="overlay" id="startScreen">
   <button class="chip" id="chipPerfil"><canvas id="chipAvatar" width="76" height="76"></canvas><span id="chipNome">Sem perfil</span></button>
@@ -98,11 +152,14 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
       <button class="bigBtn green wide" id="btnJogar">▶ Jogar agora</button>
       <button class="bigBtn" id="btnPersonagem">🧍 Personagem</button>
       <button class="bigBtn blue" id="btnAjuda">❓ Como jogar</button>
+      <button class="bigBtn green wide" id="btnMulti">🌐 Jogar junto com amigos</button>
       <button class="bigBtn blue" id="btnConfig">⚙ Configurações</button>
+      <button class="bigBtn hidden" id="btnInstalar">📲 Instalar o jogo</button>
       <a class="bigBtn" href="https://github.com/TPollTech/Ilha-Viva-Survival/releases/latest/download/Ilha-Viva-Survival.apk">📱 Baixar pra Android</a>
     </div>
     <p style="margin:4px 0 0;opacity:.92">Na versão Android tem cabana, rede, tocha e sons — e as <b>atualizações chegam dentro do jogo</b>.</p>
-    <p class="cred">v1.6.2 • Um jogo de TPoll • <a href="https://github.com/TPollTech/Ilha-Viva-Survival" target="_blank" rel="noopener" style="color:#9adcff">projeto no GitHub</a></p>
+    <p class="cred hidden" id="iosHint">📲 No iPhone/iPad: toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b> pra instalar.</p>
+    <p class="cred">v1.8 • Um jogo de TPoll • <a href="https://github.com/TPollTech/Ilha-Viva-Survival" target="_blank" rel="noopener" style="color:#9adcff">projeto no GitHub</a></p>
   </div>
 </div>
 
@@ -139,6 +196,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
       <div>🐟 Pesque na beira do mar e cozinhe o peixe na fogueira</div>
       <div>🛶 Conserte a canoa e navegue: ilha das conchas e ilha do farol</div>
       <div>🦈 Cuidado com tubarão e tempestade. Cuide de vida, fome e sede!</div>
+      <div>💧 A <b>lagoa</b> da primeira ilha tem água doce: aperte BEBER perto dela</div>
+      <div>🗺️ Explore: mirante, gruta com cristal e destroços de barco nas ilhas</div>
+      <div>🌐 <b>Jogar junto:</b> crie uma sala, passe o código pros amigos e explorem o mesmo mundo (até 8 pessoas)</div>
+      <div>📲 Dá pra instalar: botão <b>Instalar o jogo</b> no menu (no iPhone: Compartilhar &gt; Adicionar à Tela de Início)</div>
     </div>
     <button class="bigBtn blue" id="btnAjudaVoltar">← Voltar</button>
   </div>
@@ -152,7 +213,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     <p class="cred" style="margin-top:0">Automática ajusta sozinha pro celular rodar liso.</p>
     <button class="bigBtn blue" id="btnCfgPerfil">👤 Perfil</button>
     <button class="bigBtn" id="btnCfgVoltar">← Voltar</button>
-    <p class="cred">v1.6.2 • Um jogo de TPoll</p>
+    <p class="cred">v1.8 • Um jogo de TPoll</p>
   </div>
 </div>
 
@@ -162,6 +223,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     <p id="pauseInv"></p>
     <button class="bigBtn green" id="btnVoltar">▶ Voltar ao jogo</button>
     <a class="bigBtn" href="https://github.com/TPollTech/Ilha-Viva-Survival/releases/latest/download/Ilha-Viva-Survival.apk">📱 Baixar o jogo completo pra Android</a>
+    <button class="bigBtn green" id="btnMultiPausa">🌐 Jogar junto</button>
     <button class="bigBtn" id="btnPersonagemPausa">🧍 Personagem</button>
     <button class="bigBtn blue" id="btnNovo">🔄 Começar do zero</button>
     <button class="bigBtn blue" id="btnMenuPausa">🏠 Menu inicial</button>
@@ -175,6 +237,29 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     <button class="bigBtn green" id="btnExplorar">🌴 Continuar explorando</button>
     <a class="bigBtn" href="https://github.com/TPollTech/Ilha-Viva-Survival/releases/latest/download/Ilha-Viva-Survival.apk">📱 Baixar o jogo completo pra Android</a>
     <button class="bigBtn blue" id="btnNovo2">🔄 Jogar de novo</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="mpScreen">
+  <div class="card">
+    <h1 style="font-size:38px">🌐 Jogar junto</h1>
+    <p>Explore o <b>mesmo mundo</b> com até 8 amigos, sem conta e sem servidor nosso: a conexão é direta entre os celulares/computadores.<br>
+    Cada um coleta o seu (cocos, madeira…), mas o dia e o tempo são os mesmos pra todos.</p>
+    <div id="mpCriarBox">
+      <button class="bigBtn green" id="btnCriarSala">🏝️ Criar uma sala</button>
+      <p style="margin:2px 0">— ou entre na sala de um amigo —</p>
+      <input class="txtIn" id="inSalaCodigo" maxlength="6" placeholder="CÓDIGO DA SALA" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:4px">
+      <button class="bigBtn blue" id="btnEntrarSala">🚪 Entrar na sala</button>
+    </div>
+    <div id="mpSalaBox" class="hidden">
+      <p style="margin:2px 0">Código da sala (passa pros amigos):</p>
+      <div id="mpCodigo">------</div>
+      <button class="bigBtn" id="btnCopiarConvite">🔗 Copiar link de convite</button>
+      <p id="mpJogadores" style="margin:4px 0"></p>
+      <button class="bigBtn blue" id="btnSairSala">👋 Sair da sala</button>
+    </div>
+    <p id="mpStatus"></p>
+    <button class="bigBtn" id="btnMpVoltar">← Voltar</button>
   </div>
 </div>
 
@@ -224,7 +309,14 @@ uniform mat4 uMVP;uniform mat4 uModel;uniform vec3 uCam;
 varying vec3 vCol;varying vec3 vNor;varying float vDist;varying vec2 vUv;
 varying float vTile;varying float vSpec;varying float vEmi;varying vec3 vWorld;
 varying vec3 vLocal;varying vec2 vClip;
-void main(){vec4 wp=uModel*vec4(aPos,1.0);gl_Position=uMVP*vec4(aPos,1.0);
+uniform float uTime;
+void main(){vec3 pos=aPos;vec4 wp=uModel*vec4(pos,1.0);
+if(aTile>3.5&&aTile<4.5){ /* vento só nas folhas, mais forte no alto da copa */
+ float sway=smoothstep(2.0,6.5,wp.y);
+ float ph=uTime*1.6+wp.x*0.35+wp.z*0.27;
+ pos.x+=sin(ph)*0.07*sway;pos.z+=cos(ph*0.83)*0.05*sway;
+ pos.y+=sin(ph*1.27)*0.025*sway;wp=uModel*vec4(pos,1.0);}
+gl_Position=uMVP*vec4(pos,1.0);
 vCol=aCol;vNor=mat3(uModel)*aNor;vDist=length(wp.xyz-uCam);vUv=aUv;vTile=aTile;
 vSpec=aSpec;vEmi=aEmi;vWorld=wp.xyz;vLocal=aPos;
 vClip=gl_Position.xy/max(gl_Position.w,0.0001);}`;
@@ -257,7 +349,7 @@ vec3 grade(vec3 c){float l=dot(c,vec3(0.299,0.587,0.114));
  c=mix(vec3(l),c,1.05);c=(c-0.5)*1.02+0.5;
  float vig=1.0-0.035*dot(vClip,vClip);return clamp(c*vig,0.0,1.0);}
 vec3 applyFog(vec3 c){if(uNoFog>0.5)return c;
- float f=smoothstep(55.0,190.0,vDist);return mix(c,uFog,f*f*0.88);}
+ float f=smoothstep(70.0,250.0,vDist);return mix(c,uFog,f*f*0.88);}
 void main(){
  if(uSky>0.5){ /* cúpula do céu: gradiente + disco/brilho do sol */
   vec3 dir=normalize(vLocal);
@@ -284,9 +376,9 @@ void main(){
   vec3 hv=normalize(sunDir+viewDir);
   c+=uSunCol*pow(max(dot(n,hv),0.0),70.0)*(0.15+0.7*spark)*uSunI;
   /* espuma na beira: distância até a linha da praia de cada ilha */
-  float sd=min(length(vWorld.xz-vec2(0.0,0.0))-28.9,
-    min(length(vWorld.xz-vec2(6.0,-118.0))-19.5,
-        length(vWorld.xz-vec2(96.0,-84.0))-18.6));
+  float sd=min(length(vWorld.xz-vec2(0.0,0.0))-43.8,
+    min(length(vWorld.xz-vec2(10.0,-175.0))-30.0,
+        length(vWorld.xz-vec2(135.0,-125.0))-30.2));
   float foam=1.0-smoothstep(0.15,1.5,abs(sd-0.55+sin(uTime*1.5+sd*1.7)*0.4));
   foam*=0.5+0.4*sin(uTime*2.2+sd*3.1+vWorld.x*0.35+vWorld.z*0.3);
   if(uRain>0.5){vec2 cell=fract(vWorld.xz*0.55)-0.5;
@@ -305,8 +397,11 @@ void main(){
   gl_FragColor=vec4(grade(applyFog(c)),uAlpha*fall*clamp(vEmi,0.0,1.0));return;}
  vec3 n=normalize(vNor);
  vec3 hemi=mix(uHemiGround,uHemiSky,n.y*0.5+0.5);
- float wrap=clamp((dot(n,sunDir)+0.35)/1.35,0.0,1.0);
- vec3 c=base*(hemi*uAmb+uSunCol*wrap*wrap*0.68);
+ float wrap=clamp((dot(n,sunDir)+0.6)/1.6,0.0,1.0);
+ vec3 light=hemi*uAmb+uSunCol*wrap*(0.35+0.65*wrap)*0.62;
+ /* piso de luz: encosta de costas pro sol nunca vira silhueta preta */
+ light=max(light,vec3(mix(0.58,0.22,uNight)));
+ vec3 c=base*light;
  vec3 hv=normalize(sunDir+viewDir);
  float specPow=mix(16.0,90.0,vSpec);
  c+=uSunCol*pow(max(dot(n,hv),0.0),specPow)*vSpec*uSpec*0.55;
@@ -477,13 +572,34 @@ class Builder{
     const a=this.vert(...P(p0,t0),c,...N(p0,t0)),b=this.vert(...P(p0,t1),c,...N(p0,t1)),
           d=this.vert(...P(p1,t1),c,...N(p1,t1)),e=this.vert(...P(p1,t0),c,...N(p1,t0));
     this.tri(a,b,d);this.tri(a,d,e);}}}
+ quadCols(pts,cols,n){const ids=pts.map((q,k)=>this.vert(q[0],q[1],q[2],cols[k],n[0],n[1],n[2]));
+  if(this.uvLocal){const sc=this.uvScale,uvs=[[0,0],[1,0],[1,1],[0,1]];
+   ids.forEach((id,k)=>{this.uv[id*2]=uvs[k][0]*sc;this.uv[id*2+1]=uvs[k][1]*sc;});}
+  this.tri(ids[0],ids[1],ids[2]);this.tri(ids[0],ids[2],ids[3]);}
+ /* tira com vértices compartilhados (nervura da folha, tronco) */
+ strip(centers,side,halfW,cols,nors){let prev=null;
+  centers.forEach((c,k)=>{const hw=halfW[k],n=nors[k];
+   const a=this.vert(c[0]-side[0]*hw,c[1]-side[1]*hw,c[2]-side[2]*hw,cols[k],n[0],n[1],n[2]);
+   const b=this.vert(c[0]+side[0]*hw,c[1]+side[1]*hw,c[2]+side[2]*hw,cols[k],n[0],n[1],n[2]);
+   if(this.uvLocal){const t=k/(centers.length-1)*this.uvScale;
+    this.uv[a*2]=0;this.uv[a*2+1]=t;this.uv[b*2]=this.uvScale;this.uv[b*2+1]=t;}
+   if(prev){this.tri(prev[0],prev[1],b);this.tri(prev[0],b,a);}
+   prev=[a,b];});}
+ ellipsoid(cx,cy,cz,rx,ry,rz,c,la,lo){la=la||5;lo=lo||8;
+  for(let i=0;i<la;i++){const p0=i/la*Math.PI,p1=(i+1)/la*Math.PI;
+   for(let j=0;j<lo;j++){const t0=j/lo*TAU,t1=(j+1)/lo*TAU;
+    const P=(pp,t)=>[cx+rx*Math.sin(pp)*Math.cos(t),cy+ry*Math.cos(pp),cz+rz*Math.sin(pp)*Math.sin(t)];
+    const N=(pp,t)=>[Math.sin(pp)*Math.cos(t)/rx,Math.cos(pp)/ry,Math.sin(pp)*Math.sin(t)/rz];
+    const a=this.vert(...P(p0,t0),c,...N(p0,t0)),b=this.vert(...P(p0,t1),c,...N(p0,t1)),
+          d=this.vert(...P(p1,t1),c,...N(p1,t1)),e=this.vert(...P(p1,t0),c,...N(p1,t0));
+    this.tri(a,b,d);this.tri(a,d,e);}}}
  upload(dynamic){const mk=(arr,n)=>{const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
    gl.bufferData(gl.ARRAY_BUFFER,arr.subarray(0,n),dynamic?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);return buf;};
   const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,this.idx.subarray(0,this.ni),dynamic?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);
   return {pos:mk(this.pos,this.nv*3),col:mk(this.col,this.nv*3),nor:mk(this.nor,this.nv*3),
    uv:mk(this.uv,this.nv*2),tile:mk(this.tile,this.nv),spec:mk(this.spec,this.nv),
-   emi:mk(this.emi,this.nv),idx:ib,count:this.ni};}
+   emi:mk(this.emi,this.nv),idx:ib,count:this.ni,nv:this.nv};}
 }
 const dyn=new Builder();
 const dynMesh={pos:gl.createBuffer(),col:gl.createBuffer(),nor:gl.createBuffer(),
@@ -531,60 +647,113 @@ function drawMesh(mesh,model,emissive,alpha,opts){opts=opts||{};gl.useProgram(pr
  gl.drawElements(gl.TRIANGLES,opts.count==null?mesh.count:opts.count,gl.UNSIGNED_SHORT,0);}
 /* cúpula do céu (gradiente e sol são calculados no shader) */
 const skyMesh=(()=>{const b=new Builder();b.mat(TILE.plain,0,0,0.01);
- b.sphere(0,0,0,380,[1,1,1],1,14,20);return b.upload(false);})();
+ b.sphere(0,0,0,540,[1,1,1],1,14,20);return b.upload(false);})();
 
 /* ---------- mundo ---------- */
-const ISLANDS=[{x:0,z:0,r:40,h:5.2},{x:6,z:-118,r:29,h:4.2},{x:96,z:-84,r:24,h:6.5}];
+/*WORLD-PURE-START*/
+/* Mundo v1.8 (mesma spec do Android): ilhas maiores e mais longe uma da
+   outra. r é o raio nominal; a praia (h≈0) fica em ~0,75r pela gaussiana. */
+const ISLANDS=[{x:0,z:0,r:58,h:6.0},{x:10,z:-175,r:42,h:5.0},{x:135,z:-125,r:36,h:8.5}];
+const WORLD={x0:-110,x1:220,z0:-260,z1:90};
+const SPAWN={x:0,z:37};            /* praia sul da ilha 1 */
+const CANOE0={x:3,z:44};           /* canoa na água rasa, logo ao sul */
+const FIRE0={x:5,z:31};            /* fogueira perto do spawn */
+const SIGNAL0={x:14,z:-167};       /* sinal no alto da ilha 2 */
+const POIS={
+ lagoa:{x:-22,z:-18,r:8,nome:"💧 Lagoa de água doce"},
+ mirante:{x:9,z:-5,nome:"🔭 Mirante"},
+ gruta:{x:29,z:-183,nome:"🕳️ Gruta dos cristais"},
+ destrocos:{x:112,z:-107,nome:"🚢 Destroços de barco"}};
 function groundH(x,z){let h=-3.2;
  for(const I of ISLANDS){const dx=x-I.x,dz=z-I.z,d2=dx*dx+dz*dz;
   h+= (I.h+3.2)*Math.exp(-d2/(2*Math.pow(I.r*0.52,2)));}
+ /* cratera da ilha do farol: miolo afundado, borda alta em volta */
+ {const dx=x-ISLANDS[2].x,dz=z-ISLANDS[2].z;
+  h-=2.4*Math.exp(-(dx*dx+dz*dz)/(2*6*6));}
+ /* depressão da lagoa (água doce) no noroeste da ilha 1 */
+ {const dx=x-POIS.lagoa.x,dz=z-POIS.lagoa.z;
+  h-=1.95*Math.exp(-(dx*dx+dz*dz)/(2*6.5*6.5));}
  h+=Math.sin(x*0.35)*Math.cos(z*0.3)*0.12;return h;}
-const C={sand:[0.96,0.86,0.62],sand2:[0.9,0.78,0.54],grass:[0.34,0.72,0.34],grass2:[0.26,0.62,0.3],
- trunk:[0.58,0.41,0.26],leaf:[0.2,0.68,0.32],leaf2:[0.3,0.78,0.38],rock:[0.56,0.56,0.58],rockD:[0.4,0.39,0.42],
+/* Save antigo (mundo menor) no mundo novo: mantém a posição se ainda for
+   terra/raso; se caiu em água funda ou fora do mundo, volta pra praia do
+   spawn. Canoa enterrada no morro também volta pra água rasa. */
+function clampSavePos(x,z){
+ if(!isFinite(x)||!isFinite(z))return{x:SPAWN.x,z:SPAWN.z,moved:true};
+ const cx=Math.min(Math.max(x,WORLD.x0+4),WORLD.x1-4),
+       cz=Math.min(Math.max(z,WORLD.z0+4),WORLD.z1-4);
+ if(groundH(cx,cz)<-0.9)return{x:SPAWN.x,z:SPAWN.z,moved:true};
+ return{x:cx,z:cz,moved:cx!==x||cz!==z};}
+function clampCanoePos(x,z){
+ if(!isFinite(x)||!isFinite(z)||groundH(x,z)>0.6||
+    x<WORLD.x0||x>WORLD.x1||z<WORLD.z0||z>WORLD.z1)
+  return{x:CANOE0.x,z:CANOE0.z,moved:true};
+ return{x:x,z:z,moved:false};}
+/*WORLD-PURE-END*/
+const C={sand:[0.96,0.86,0.62],sand2:[0.9,0.78,0.54],grass:[0.30,0.75,0.32],grass2:[0.23,0.65,0.30],
+ trunk:[0.58,0.41,0.26],leaf:[0.18,0.66,0.30],leaf2:[0.30,0.80,0.36],rock:[0.56,0.56,0.58],rockD:[0.4,0.39,0.42],
  wood:[0.62,0.44,0.27],coco:[0.42,0.3,0.16],white:[0.97,0.97,0.95],skin:[0.78,0.52,0.36],hair:[0.16,0.1,0.07],
  top:[0.05,0.62,0.62],topBand:[0.85,0.25,0.22],skirt:[0.95,0.5,0.16],skirt2:[0.98,0.68,0.2],pink:[0.98,0.45,0.62],
  flower:[1,0.45,0.65],yellow:[1,0.8,0.25],red:[0.85,0.25,0.22],shell:[1,0.92,0.75],crystal:[0.55,0.9,1],crab:[0.92,0.35,0.2]};
-function terrainColor(x,h,z){ /* mistura suave: molhado→areia→grama→pedra */
+function terrainColor(x,h,z){ /* mistura suave: molhado→areia→grama→pedra.
+   Areia molhada só um pouquinho mais escura e quente — nunca quase preta. */
  const n=Math.sin(x*12.9898+z*78.233)*43758.5453,hash=n-Math.floor(n);
  const mix3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
  const sm=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};
- let c=mix3([0.68,0.6,0.44],C.sand,sm(-1.6,0.05,h));       /* fundo → areia molhada */
- c=mix3(c,[0.84,0.72,0.5],sm(0.02,0.22,h)*(1-sm(0.22,0.55,h))); /* faixa molhada */
+ let c=mix3([0.80,0.71,0.53],C.sand,sm(-1.6,0.05,h));       /* fundo → areia molhada */
+ c=mix3(c,[0.89,0.77,0.56],sm(0.02,0.22,h)*(1-sm(0.22,0.55,h))); /* faixa molhada */
  c=mix3(c,C.grass2,sm(0.75,1.7,h));
  c=mix3(c,C.grass,sm(1.6,2.8,h)*(0.55+hash*0.45));
- c=mix3(c,C.rock,sm(3.1,4.1,h));
+ c=mix3(c,C.rock,sm(3.6,4.8,h));
  const v=0.98+hash*0.04;return [c[0]*v,c[1]*v,c[2]*v];}
-function buildTerrain(){const b=new Builder(),N=110,S=300;
- for(let i=0;i<N;i++)for(let j=0;j<N;j++){
-  const x0=-S/2+i/N*S,x1=-S/2+(i+1)/N*S,z0=-190+j/N*S,z1=-190+(j+1)/N*S;
-  const pts=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]].map(([x,z])=>[x,groundH(x,z),z]);
-  const hc=pts.reduce((s,p)=>s+p[1],0)/4;
-  /* tile constante no quad (senão interpola entre tiles do atlas) */
-  b.mat(hc>3.3?TILE.rock:hc>1.15?TILE.grass:hc>0.75?TILE.dirt:TILE.sand,
-   hc<0.25?0.22:0.03,0,0.55);
-  const u=[pts[1][0]-pts[0][0],pts[1][1]-pts[0][1],pts[1][2]-pts[0][2]];
-  const v=[pts[3][0]-pts[0][0],pts[3][1]-pts[0][1],pts[3][2]-pts[0][2]];
-  let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
-  if(n[1]<0)n=n.map(q=>-q);
-  const ids=pts.map(p=>b.vert(p[0],p[1],p[2],terrainColor(p[0],p[1],p[2]),n[0],n[1],n[2]));
-  b.tri(ids[0],ids[2],ids[1]);b.tri(ids[0],ids[3],ids[2]);}
- return b.upload(false);}
-function buildDecor(){const b=new Builder(),items=[];
+function buildTerrain(){ /* 2x2 pedaços cobrindo o mundo novo; cada um
+   com ~21k vértices (seguro pro índice Uint16) e célula de ~2,3m */
+ const norAt=(x,z)=>{const e=0.7;
+  const gx=(groundH(x+e,z)-groundH(x-e,z))/(2*e);
+  const gz=(groundH(x,z+e)-groundH(x,z-e))/(2*e);
+  const l=Math.hypot(gx,1,gz);return [-gx/l,1/l,-gz/l];};
+ const meshes=[],CH=2,N=72;
+ for(let cx=0;cx<CH;cx++)for(let cz=0;cz<CH;cz++){
+  const b=new Builder();
+  const X0=WORLD.x0+(WORLD.x1-WORLD.x0)*cx/CH,X1=WORLD.x0+(WORLD.x1-WORLD.x0)*(cx+1)/CH;
+  const Z0=WORLD.z0+(WORLD.z1-WORLD.z0)*cz/CH,Z1=WORLD.z0+(WORLD.z1-WORLD.z0)*(cz+1)/CH;
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+   const x0=X0+i/N*(X1-X0),x1=X0+(i+1)/N*(X1-X0);
+   const z0=Z0+j/N*(Z1-Z0),z1=Z0+(j+1)/N*(Z1-Z0);
+   const pts=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]].map(([x,z])=>[x,groundH(x,z),z]);
+   const hc=pts.reduce((t,q)=>t+q[1],0)/4;
+   /* tile constante no quad (senão interpola entre tiles do atlas) */
+   b.mat(hc>3.9?TILE.rock:hc>1.15?TILE.grass:hc>0.75?TILE.dirt:TILE.sand,
+    hc<0.25?0.22:0.03,0.04,0.55);
+   const ids=pts.map(q=>{const n=norAt(q[0],q[2]);
+    return b.vert(q[0],q[1],q[2],terrainColor(q[0],q[1],q[2]),n[0],n[1],n[2]);});
+   b.tri(ids[0],ids[2],ids[1]);b.tri(ids[0],ids[3],ids[2]);}
+  const mesh=b.upload(false);
+  mesh.cx=(X0+X1)/2;mesh.cz=(Z0+Z1)/2;meshes.push(mesh);}
+ return meshes;}
+function buildDecor(){const items=[];
  const place=(kind,count,hMin,hMax,dMin,dMax)=>{let placed=0,tries=0;
-  while(placed<count&&tries++<count*8){const I=ISLANDS[Math.floor(rnd()*3)];
+  while(placed<count&&tries++<count*10){const ii=Math.floor(rnd()*3),I=ISLANDS[ii];
    const a=rr(0,TAU),d=rr(dMin,dMax)*I.r;
    const x=I.x+Math.cos(a)*d,z=I.z+Math.sin(a)*d,h=groundH(x,z);
    if(h<hMin||h>hMax)continue;
-   items.push({kind,x,z,h,rot:rr(0,TAU),s:rr(0.7,1.6),v:rnd(),island:I});placed++;}};
- place("grass",700,0.7,4.5,0.05,0.62);
- place("flower",90,0.8,3.6,0.08,0.55);
- place("pebble",70,0.15,3.8,0.1,0.8);
- place("shell",40,0.12,0.9,0.45,0.85);
- place("rock",46,-1.4,4.6,0.35,0.85);
+   /* não nasce dentro da lagoa nem em cima dos pontos de interesse */
+   if(Math.hypot(x-POIS.lagoa.x,z-POIS.lagoa.z)<POIS.lagoa.r+1)continue;
+   items.push({kind,x,z,h,rot:rr(0,TAU),s:rr(0.7,1.6),v:rnd(),island:I,ii});placed++;}};
+ place("grass",1150,0.7,5.2,0.05,0.62);
+ place("flower",140,0.8,4.2,0.08,0.55);
+ place("pebble",110,0.15,4.4,0.1,0.8);
+ place("shell",60,0.12,0.9,0.45,0.85);
+ place("rock",72,-1.4,5.4,0.35,0.85);
  /* embaralha: desenhar só uma fração (qualidade) corta de tudo um pouco */
  for(let i=items.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));
   const t=items[i];items[i]=items[j];items[j]=t;}
- for(const it of items){b.push();b.tr(it.x,it.h,it.z);b.rotY(it.rot);
+ /* uma malha por ilha: segura o índice Uint16 e permite cortar ilha longe */
+ const meshes=[];
+ for(let ii=0;ii<3;ii++){
+  const daIlha=items.filter(it=>it.ii===ii);
+  for(let metade=0;metade<2;metade++){const b=new Builder();
+  for(const it of daIlha.slice(metade*Math.ceil(daIlha.length/2),
+      (metade+1)*Math.ceil(daIlha.length/2))){b.push();b.tr(it.x,it.h,it.z);b.rotY(it.rot);
   if(it.kind==="grass"){b.mat(TILE.grass,0.04,0,1.4);
    b.cone(0,0,0,0.16,0.5+it.v*0.45,it.v<0.12?(it.island===ISLANDS[2]?C.red:C.pink):C.leaf2,5);}
   else if(it.kind==="flower"){b.mat(TILE.grass,0.04,0,1.4);
@@ -600,63 +769,148 @@ function buildDecor(){const b=new Builder(),items=[];
    b.scl(it.s*1.2,0.5+it.v*0.7,it.s*1.2);
    b.sphere(0,0,0,0.8,it.island===ISLANDS[2]?C.rockD:C.rock,0.72);}
   b.pop();}
- return b.upload(false);}
+  const mesh=b.upload(false);mesh.cx=ISLANDS[ii].x;mesh.cz=ISLANDS[ii].z;
+  meshes.push(mesh);}}
+ return meshes;}
 const palms=[];
 function scatterPalms(){palms.length=0;seed=987654;
- const counts=[26,16,12];
+ const counts=[44,28,20];
  ISLANDS.forEach((I,ii)=>{let placed=0,tries=0;
-  while(placed<counts[ii]&&tries++<400){const a=rr(0,TAU),d=rr(4,I.r*0.72);
+  while(placed<counts[ii]&&tries++<900){const a=rr(0,TAU),d=rr(4,I.r*0.72);
    const x=I.x+Math.cos(a)*d,z=I.z+Math.sin(a)*d,h=groundH(x,z);
-   if(h<0.55||h>3.6)continue;
+   if(h<0.55||h>4.2)continue;
+   if(Math.hypot(x-POIS.lagoa.x,z-POIS.lagoa.z)<POIS.lagoa.r+2)continue;
+   if(Math.hypot(x-POIS.mirante.x,z-POIS.mirante.z)<4)continue;
+   if(Math.hypot(x-POIS.gruta.x,z-POIS.gruta.z)<5)continue;
+   if(Math.hypot(x-SPAWN.x,z-SPAWN.z)<5)continue;
    if(palms.some(p=>Math.hypot(p.x-x,p.z-z)<4.2))continue;
    palms.push({x,z,h,lean:rr(-0.16,0.16),dir:rr(0,TAU),s:rr(0.85,1.25),hp:3,state:0,fallT:0,fallDir:0,regrow:0,island:ii});
    placed++;}});}
+const mixc=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
+/* hash determinístico: jitter igual a cada rebuild, sem Math.random piscando */
+function phash(a,b,c){let n=Math.imul(a|0,374761393)^Math.imul(b|0,668265263)^Math.imul(c|0,1274126177);
+ n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
+const LEAF_D=[0.10,0.42,0.18],LEAF_M=[0.16,0.62,0.26],LEAF_S=[0.38,0.82,0.34];
+/* uma folha pinada: nervura curva (bezier quadrática) + pares de folíolos
+   em V, apontando pra ponta e pra baixo, com gradiente de cor por vértice */
+function frond(b,ox,oy,oz,az,L,lift,endY,pairs,seedBase){
+ const dir=[Math.cos(az),0,Math.sin(az)],side=[-Math.sin(az),0,Math.cos(az)];
+ const P0=[ox,oy,oz],
+  P1=[ox+dir[0]*L*0.42,oy+lift,oz+dir[2]*L*0.42],
+  P2=[ox+dir[0]*L,oy+endY,oz+dir[2]*L];
+ const pt=t=>{const u=1-t;return [u*u*P0[0]+2*u*t*P1[0]+t*t*P2[0],
+   u*u*P0[1]+2*u*t*P1[1]+t*t*P2[1],u*u*P0[2]+2*u*t*P1[2]+t*t*P2[2]];};
+ const tg=t=>{const v=[2*(1-t)*(P1[0]-P0[0])+2*t*(P2[0]-P0[0]),
+   2*(1-t)*(P1[1]-P0[1])+2*t*(P2[1]-P0[1]),2*(1-t)*(P1[2]-P0[2])+2*t*(P2[2]-P0[2])];
+  const l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l];};
+ const tint=0.92+phash(seedBase,7,3)*0.14;
+ const shade=c=>c.map(v=>clamp(v*tint,0,1));
+ /* nervura central: tira fina afunilando, vértices compartilhados */
+ const seg=Math.max(5,Math.round(pairs*0.7)),centers=[],halfW=[],cols=[],nors=[];
+ for(let k=0;k<=seg;k++){const t=k/seg,T=tg(t);centers.push(pt(t));
+  halfW.push(0.04*(1-t)+0.008);
+  cols.push(shade(mixc([0.24,0.44,0.17],LEAF_M,t*0.8)));
+  nors.push([-T[1]*dir[0],1,-T[1]*dir[2]]);}
+ b.strip(centers,side,halfW,cols,nors);
+ const leaflet=(base,T,dv,len,hw,cB,cT,n)=>{
+  const tip=[base[0]+dv[0]*len,base[1]+dv[1]*len,base[2]+dv[2]*len];
+  b.quadCols(
+   [[base[0]-T[0]*hw,base[1]-T[1]*hw,base[2]-T[2]*hw],
+    [base[0]+T[0]*hw,base[1]+T[1]*hw,base[2]+T[2]*hw],
+    [tip[0]+T[0]*hw*0.15,tip[1]+T[1]*hw*0.15,tip[2]+T[2]*hw*0.15],
+    [tip[0]-T[0]*hw*0.15,tip[1]-T[1]*hw*0.15,tip[2]-T[2]*hw*0.15]],
+   [cB,cB,cT,cT],n);};
+ for(let k=0;k<pairs;k++){
+  const t=pairs>1?0.10+0.88*k/(pairs-1):0.5;
+  const base=pt(t),T=tg(t);
+  /* comprimento: curto na base, máximo no meio, curto na ponta */
+  const prof=0.30+0.70*Math.sin(Math.PI*Math.pow(t,0.85));
+  for(const sd of[-1,1]){
+   const j1=phash(seedBase,k*2+(sd>0?1:0),11),j2=phash(seedBase,k*3+(sd>0?5:2),23);
+   const fwd=0.48+j1*0.28,down=0.30+0.32*t+j2*0.14;
+   let dv=[side[0]*sd+T[0]*fwd,-down,side[2]*sd+T[2]*fwd];
+   const dl=Math.hypot(dv[0],dv[1],dv[2])||1;dv=dv.map(v=>v/dl);
+   const len=L*0.34*prof*(0.88+j2*0.24);
+   const cB=shade(mixc(LEAF_D,LEAF_M,clamp(0.12+0.55*t+j1*0.28,0,1)));
+   const cT=shade(mixc(LEAF_M,LEAF_S,clamp(0.22+0.62*t+j2*0.22,0,1)));
+   leaflet(base,T,dv,len,0.05*prof+0.018,cB,cT,
+    [side[0]*0.38*sd,1,side[2]*0.38*sd]);}}
+ /* folíolo da ponta, seguindo a nervura */
+ const bT=pt(1),TT=tg(1);
+ let dv=[TT[0],TT[1]-0.3,TT[2]];const dl=Math.hypot(dv[0],dv[1],dv[2])||1;
+ dv=dv.map(v=>v/dl);
+ leaflet(bT,side,dv,L*0.20,0.035,shade(mixc(LEAF_M,LEAF_S,0.5)),
+  shade(LEAF_S),[0,1,0]);}
 function palmGeometry(b,p,fallAngle){
  b.push();b.tr(p.x,p.h-0.1,p.z);b.rotY(p.fallDir||p.dir);
  if(fallAngle)b.rotZ(fallAngle);else b.rotZ(p.lean);
  b.scl(p.s,p.s,p.s);
- /* tronco contínuo e curvo (tubo único com anéis/normais suaves) —
-    antes eram 4 cilindros empilhados e deslocados, parecia madeira
-    empilhada uma na outra */
+ /* tronco curvo com anéis compartilhados (poucos vértices, normal suave) */
  b.mat(TILE.bark,0.05,0,1);
- const rings=11,sides=9,topX=0.95,topY=5.25;
- const ringPt=(t,a)=>{const cx=topX*t*t,cy=topY*t;
+ const rings=9,sides=8,topX=0.95,topY=5.25,grid=[];
+ for(let i=0;i<=rings;i++){const t=i/rings,row=[];
+  const cx=topX*t*t,cy=topY*t;
   const r=0.27-0.12*t+0.07*Math.exp(-t*9); /* afina pra cima, base mais grossa */
-  return [cx+Math.cos(a)*r,cy,Math.sin(a)*r];};
- for(let i=0;i<rings;i++){const t0=i/rings,t1=(i+1)/rings;
-  for(let j=0;j<sides;j++){const a0=j/sides*TAU,a1=(j+1)/sides*TAU;
-   const quad=[[t0,a0],[t0,a1],[t1,a1],[t1,a0]],ids=[];
-   for(const[t,a]of quad){const pt=ringPt(t,a);
-    const id=b.vert(pt[0],pt[1],pt[2],C.trunk,Math.cos(a),0.12,Math.sin(a));
-    b.uv[id*2]=(a/TAU)*2;b.uv[id*2+1]=t*3;ids.push(id);}
-   b.tri(ids[0],ids[1],ids[2]);b.tri(ids[0],ids[2],ids[3]);}}
+  const col=mixc([0.47,0.33,0.20],[0.66,0.48,0.30],t);
+  for(let j=0;j<=sides;j++){const a=j/sides*TAU;
+   const id=b.vert(cx+Math.cos(a)*r,cy,Math.sin(a)*r,col,Math.cos(a),0.12,Math.sin(a));
+   b.uv[id*2]=(a/TAU)*2;b.uv[id*2+1]=t*3;row.push(id);}
+  grid.push(row);}
+ for(let i=0;i<rings;i++)for(let j=0;j<sides;j++){
+  b.tri(grid[i][j],grid[i][j+1],grid[i+1][j+1]);
+  b.tri(grid[i][j],grid[i+1][j+1],grid[i+1][j]);}
  const tx=topX,ty=topY+0.12;
- b.mat(TILE.dirt,0.08,0,1.6);
- for(let i=0;i<3;i++)b.sphere(tx+Math.cos(i*2.1)*0.32,ty-0.28,Math.sin(i*2.1)*0.32,0.21,C.coco);
- b.mat(TILE.leaf,0.14,0,1,true);
- for(let i=0;i<9;i++){b.push();b.tr(tx,ty,0);b.rotY(i/9*TAU);b.rotZ(-0.72);
-  const c=i%2?C.leaf:C.leaf2;
-  b.quad([0,0,-0.34],[2.5,-0.55,-0.1],[2.9,-1.15,0],[0,0,0.34],c,[0,1,0]);
-  b.quad([0,0,0.34],[2.9,-1.15,0],[2.5,-0.55,0.1],[0,0,-0.34],c,[0,-1,0]);
-  b.pop();}
+ const seedBase=Math.round(p.x*13+p.z*7)*31+(p.island||0)*101;
+ /* coração da copa + cacho de cocos arrumadinho embaixo das folhas */
+ b.mat(TILE.leaf,0.10,0.02,1,true);
+ b.ellipsoid(tx,ty-0.04,0,0.31,0.27,0.31,[0.34,0.44,0.20],3,6);
+ b.mat(TILE.dirt,0.10,0,1.6);
+ for(let i=0;i<5;i++){const a=i/5*TAU+0.4+phash(seedBase,i,41)*0.3;
+  const r=0.17+phash(seedBase,i,43)*0.05;
+  b.ellipsoid(tx+Math.cos(a)*0.30,ty-0.30-(i%2)*0.11,Math.sin(a)*0.30,
+   r,r*1.12,r,mixc(C.coco,[0.55,0.42,0.24],phash(seedBase,i,47)),4,5);}
+ /* copa em 2 andares: cima mais ereta/curta, baixo mais longa e caída.
+    Contagem pela qualidade no rebuild (troca manual); automática não
+    reconstrói as palmeiras pra não travar — vale na próxima troca manual. */
+ b.mat(TILE.leaf,0.12,0.02,1,true);
+ const lvl=effLevel(),total=[9,11,13][lvl],pairs=[6,9,12][lvl];
+ const upper=Math.ceil(total*0.45),lower=total-upper;
+ const baseAz=phash(seedBase,3,53)*TAU;
+ for(let i=0;i<upper;i++){const az=baseAz+i/upper*TAU+(phash(seedBase,i,59)-0.5)*0.22;
+  frond(b,tx,ty+0.10,0,az,2.35*(0.9+phash(seedBase,i,61)*0.2),1.0,0.38,pairs,seedBase+i*17);}
+ for(let i=0;i<lower;i++){const az=baseAz+0.35+i/lower*TAU+(phash(seedBase,50+i,59)-0.5)*0.22;
+  frond(b,tx,ty-0.02,0,az,3.05*(0.9+phash(seedBase,50+i,61)*0.2),0.55,-1.05,pairs,seedBase+900+i*17);}
  b.mat();b.pop();}
-let palmMesh=null;
-function rebuildPalms(){const b=new Builder();
- for(const p of palms)if(p.state===0)palmGeometry(b,p,0);
- disposeMesh(palmMesh);palmMesh=b.upload(false);}
+/* malhas em lotes de 14 palmeiras: índice Uint16 pede <65536 vértices
+   por malha (na qualidade alta uma palmeira passa de 1700 vértices) e
+   lote longe da câmera nem é desenhado (culling simples por centro) */
+let palmMeshes=[];
+function rebuildPalms(){
+ for(const m of palmMeshes)disposeMesh(m);palmMeshes=[];
+ for(let ii=0;ii<3;ii++){
+  const list=palms.filter(p=>p.state===0&&p.island===ii);
+  for(let k=0;k<list.length;k+=14){const b=new Builder();
+   const lote=list.slice(k,k+14);
+   for(const p of lote)palmGeometry(b,p,0);
+   const mesh=b.upload(false);
+   mesh.cx=lote.reduce((t,p)=>t+p.x,0)/lote.length;
+   mesh.cz=lote.reduce((t,p)=>t+p.z,0)/lote.length;
+   palmMeshes.push(mesh);}}}
 scatterPalms();
-let terrainMesh=buildTerrain(),decorMesh=buildDecor();rebuildPalms();
-function rebuildStatic(){disposeMesh(terrainMesh);disposeMesh(decorMesh);
- terrainMesh=buildTerrain();decorMesh=buildDecor();rebuildPalms();}
+let terrainMeshes=buildTerrain(),decorMeshes=buildDecor();rebuildPalms();
+function rebuildStatic(){
+ for(const m of terrainMeshes)disposeMesh(m);
+ for(const m of decorMeshes)disposeMesh(m);
+ terrainMeshes=buildTerrain();decorMeshes=buildDecor();rebuildPalms();}
 /* água dinâmica: grade com onda na CPU, detalhe/espuma no shader.
    Posição/cor/raso são pré-computados; por quadro só a altura muda. */
-const WN=42,waterPos=new Float32Array(WN*WN*3),waterCol=new Float32Array(WN*WN*3),
+const WN=48,waterPos=new Float32Array(WN*WN*3),waterCol=new Float32Array(WN*WN*3),
  waterNor=new Float32Array(WN*WN*3),waterUv=new Float32Array(WN*WN*2),
  waterTile=new Float32Array(WN*WN),waterSpec=new Float32Array(WN*WN),
  waterEmi=new Float32Array(WN*WN),waterBase=new Float32Array(WN*WN*2);
 {let k=0,k2=0;
  for(let i=0;i<WN;i++)for(let j=0;j<WN;j++){
-  const x=-170+i/(WN-1)*340,z=-215+j/(WN-1)*340;
+  const x=-190+i/(WN-1)*490,z=-340+j/(WN-1)*510;
   waterBase[k2]=x;waterBase[k2+1]=z;
   waterPos[k]=x;waterPos[k+1]=0;waterPos[k+2]=z;
   const shallow=clamp((groundH(x,z)+2.6)/2.6,0,1);
@@ -720,53 +974,69 @@ function applyColors(){C.skin=PELES[P.pele];C.hair=CABELOS[P.cabeloCor];
  const r=ROUPAS[P.roupa];C.top=r.top;C.topBand=r.band;C.skirt=r.skirt;C.skirt2=r.skirt2;C.flower=FLORES[P.flor];}
 const css=c=>"rgb("+c.map(v=>Math.round(v*255)).join(",")+")";
 const G={playing:false,paused:false,over:false,time:0,dayT:0.32,weather:0,weatherT:70,flash:0,
- px:0,pz:14,py:0,vy:0,heading:Math.PI,camYaw:Math.PI,camPitch:0.42,camX:0,camY:8,camZ:26,
+ px:SPAWN.x,pz:SPAWN.z,py:0,vy:0,heading:Math.PI,camYaw:Math.PI,camPitch:0.42,camX:0,camY:8,camZ:48,
+ dayCount:0,wreckDay:-1,
  vida:100,fome:100,sede:100,cocos:0,madeira:0,peixeCru:0,peixeCozido:0,agua:0,caranguejo:0,conchas:0,cristais:0,
  objetivo:0,totalCocos:0,fogueira:false,sinal:false,farol:false,canoaOk:false,naCanoa:false,
- canoaX:3,canoaZ:30,canoaDir:Math.PI,animT:0,actionAnim:0,actionKind:"",fishState:0,fishT:0,biteT:0,
+ canoaX:CANOE0.x,canoaZ:CANOE0.z,canoaDir:Math.PI,animT:0,actionAnim:0,actionKind:"",fishState:0,fishT:0,biteT:0,
  sound:true,startedAt:0,playTime:0,cd:0,cdMax:0.55,cdBuffer:false,cdHeld:false,eatCd:0,drinkCd:0};
 const drops=[],digSpots=[],crabs=[],birds=[],particles=[],clouds=[];
-const fireSpot={x:4,z:8},signalSpot={x:ISLANDS[1].x+3,z:ISLANDS[1].z+6};
+const fireSpot={x:FIRE0.x,z:FIRE0.z},signalSpot={x:SIGNAL0.x,z:SIGNAL0.z};
 let shells=[],crystals=[];
 function resetWorld(){
  drops.length=0;digSpots.length=0;crabs.length=0;particles.length=0;
  seed=424242;
- for(let i=0;i<7;i++){const a=rr(0,TAU),d=rr(9,25),x=Math.cos(a)*d,z=Math.sin(a)*d;
-  if(groundH(x,z)>0.4)drops.push({type:"coco",x,z,t:0});}
- const mkDig=(I,n)=>{let placed=0,tries=0;while(placed<n&&tries++<200){const a=rr(0,TAU),d=rr(I.r*0.45,I.r*0.8);
+ for(let i=0;i<10;i++){const a=rr(0,TAU),d=rr(14,38),x=Math.cos(a)*d,z=Math.sin(a)*d;
+  if(groundH(x,z)>0.4&&Math.hypot(x-POIS.lagoa.x,z-POIS.lagoa.z)>POIS.lagoa.r)
+   drops.push({type:"coco",x,z,t:0});}
+ const mkDig=(I,n)=>{let placed=0,tries=0;while(placed<n&&tries++<700){
+   const a=rr(0,TAU),d=rr(I.r*0.5,I.r*0.8);
    const x=I.x+Math.cos(a)*d,z=I.z+Math.sin(a)*d,h=groundH(x,z);
-   if(h<0.15||h>1.4)continue;digSpots.push({x,z,hits:0,active:true,respawn:0});placed++;}};
- mkDig(ISLANDS[0],8);mkDig(ISLANDS[1],4);mkDig(ISLANDS[2],3);
- for(let i=0;i<7;i++){const I=ISLANDS[i%2],a=rr(0,TAU),d=I.r*rr(0.55,0.78);
-  crabs.push({x:I.x+Math.cos(a)*d,z:I.z+Math.sin(a)*d,dir:rr(0,TAU),t:rr(0,9),island:i%2});}
- shells=[];for(let i=0;i<6;i++){const a=i/6*TAU+0.5,d=rr(10,20);
+   if(h<0.1||h>1.6)continue;digSpots.push({x,z,hits:0,active:true,respawn:0});placed++;}};
+ mkDig(ISLANDS[0],12);mkDig(ISLANDS[1],7);mkDig(ISLANDS[2],5);
+ for(let i=0;i<11;i++){const ii=[0,1,0,2][i%4],I=ISLANDS[ii];
+  let x=I.x,z=I.z,ok=false;
+  for(let t=0;t<60&&!ok;t++){const a=rr(0,TAU),d=I.r*rr(0.58,0.8);
+   x=I.x+Math.cos(a)*d;z=I.z+Math.sin(a)*d;
+   const h=groundH(x,z);ok=h>0.1&&h<1.7;}
+  crabs.push({x,z,dir:rr(0,TAU),t:rr(0,9),island:ii});}
+ shells=[];for(let i=0;i<8;i++){const a=i/8*TAU+0.5,d=rr(17,27);
   const x=ISLANDS[1].x+Math.cos(a)*d,z=ISLANDS[1].z+Math.sin(a)*d;
-  if(groundH(x,z)>0.2)shells.push({x,z,got:false});}
- crystals=[];for(let i=0;i<6;i++){const a=i/6*TAU,d=rr(6,15);
+  if(groundH(x,z)>0.15)shells.push({x,z,got:false});}
+ crystals=[];for(let i=0;i<6;i++){const a=i/6*TAU,d=rr(9,21);
   const x=ISLANDS[2].x+Math.cos(a)*d,z=ISLANDS[2].z+Math.sin(a)*d;
   crystals.push({x,z,got:false});}
- birds.length=0;for(let i=0;i<6;i++)birds.push({a:rr(0,TAU),r:rr(24,55),h:rr(17,26),sp:rr(0.08,0.16),cx:ISLANDS[i%3].x,cz:ISLANDS[i%3].z});
- clouds.length=0;for(let i=0;i<14;i++)clouds.push({x:rr(-150,150),y:rr(30,44),z:rr(-210,60),s:rr(6,13),v:rr(0.4,1)});
+ /* cristal garantido dentro da gruta (ilha 2) */
+ crystals.push({x:POIS.gruta.x,z:POIS.gruta.z,got:false});
+ birds.length=0;for(let i=0;i<8;i++)birds.push({a:rr(0,TAU),r:rr(32,72),h:rr(20,32),sp:rr(0.06,0.13),cx:ISLANDS[i%3].x,cz:ISLANDS[i%3].z});
+ clouds.length=0;for(let i=0;i<16;i++)clouds.push({x:rr(-160,260),y:rr(34,50),z:rr(-300,110),s:rr(7,15),v:rr(0.4,1)});
 }
 function newGame(){try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem(OLD_SAVE_KEY);}catch(e){}Object.assign(G,{vida:100,fome:100,sede:100,cocos:0,madeira:0,peixeCru:0,peixeCozido:0,agua:0,
  caranguejo:0,conchas:0,cristais:0,objetivo:0,totalCocos:0,fogueira:false,sinal:false,farol:false,canoaOk:false,
- naCanoa:false,px:0,pz:14,py:groundH(0,14),vy:0,heading:Math.PI,camYaw:Math.PI,dayT:0.32,weather:0,over:false,playTime:0,
- canoaX:3,canoaZ:30,canoaDir:Math.PI,fishState:0,cd:0,cdBuffer:false,cdHeld:false,eatCd:0,drinkCd:0});
+ naCanoa:false,px:SPAWN.x,pz:SPAWN.z,py:groundH(SPAWN.x,SPAWN.z),vy:0,heading:Math.PI,camYaw:Math.PI,dayT:0.32,weather:0,over:false,playTime:0,
+ dayCount:0,wreckDay:-1,
+ canoaX:CANOE0.x,canoaZ:CANOE0.z,canoaDir:Math.PI,fishState:0,cd:0,cdBuffer:false,cdHeld:false,eatCd:0,drinkCd:0});
  scatterPalms();rebuildPalms();resetWorld();saveGame();updateHUD();}
 function saveGame(){if(!G.playing&&G.objetivo===0&&G.totalCocos===0)return;
  try{const s={vida:G.vida,fome:G.fome,sede:G.sede,cocos:G.cocos,madeira:G.madeira,peixeCru:G.peixeCru,
   peixeCozido:G.peixeCozido,agua:G.agua,caranguejo:G.caranguejo,conchas:G.conchas,cristais:G.cristais,
   objetivo:G.objetivo,totalCocos:G.totalCocos,fogueira:G.fogueira,sinal:G.sinal,farol:G.farol,canoaOk:G.canoaOk,
   px:G.px,pz:G.pz,dayT:G.dayT,canoaX:G.canoaX,canoaZ:G.canoaZ,playTime:G.playTime,sound:G.sound,
+  dayCount:G.dayCount,wreckDay:G.wreckDay,
   shells:shells.map(s=>s.got?1:0),crystals:crystals.map(s=>s.got?1:0)};
   localStorage.setItem(SAVE_KEY,JSON.stringify(s));}catch(e){}}
 function loadGame(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem(OLD_SAVE_KEY)||"null");if(!s)return false;
   scatterPalms();rebuildPalms();resetWorld();
   for(const k of["vida","fome","sede","cocos","madeira","peixeCru","peixeCozido","agua","caranguejo","conchas",
-   "cristais","objetivo","totalCocos","px","pz","dayT","canoaX","canoaZ","playTime"])
+   "cristais","objetivo","totalCocos","px","pz","dayT","canoaX","canoaZ","playTime","dayCount","wreckDay"])
    if(isFinite(s[k]))G[k]=s[k];
   G.fogueira=!!s.fogueira;G.sinal=!!s.sinal;G.farol=!!s.farol;G.canoaOk=!!s.canoaOk;G.sound=s.sound!==false;
-  G.py=groundH(G.px,G.pz);G.naCanoa=false;G.over=false;if(G.vida<=0)G.vida=60;
+  G.objetivo=clamp(G.objetivo|0,0,7); /* objetivo sempre completável no mundo novo */
+  /* mundo cresceu na v1.8: posição antiga pode ter virado mar fundo */
+  const pos=clampSavePos(G.px,G.pz);G.px=pos.x;G.pz=pos.z;
+  const can=clampCanoePos(G.canoaX,G.canoaZ);G.canoaX=can.x;G.canoaZ=can.z;
+  if(pos.moved)setTimeout(()=>toast("🏝️ As ilhas cresceram! Você acordou na praia da primeira ilha"),600);
+  G.py=Math.max(groundH(G.px,G.pz),0);G.naCanoa=false;G.over=false;if(G.vida<=0)G.vida=60;
   if(Array.isArray(s.shells))shells.forEach((sh,i)=>sh.got=!!s.shells[i]);
   if(Array.isArray(s.crystals))crystals.forEach((cr,i)=>cr.got=!!s.crystals[i]);
   return true;}catch(e){return false;}}
@@ -806,7 +1076,7 @@ const OBJ=[
  ["Navegue até a segunda ilha 🏝️",()=>"Entre na canoa e siga o feixe de luz (cuidado com tubarões!)"],
  ["Pegue 3 conchas brilhantes 🐚",()=>Math.min(G.conchas,3)+" de 3 na segunda ilha"],
  ["Acenda o sinal 🔥",()=>"Na fogueira da segunda ilha, aperte AÇÃO (precisa de 2 madeiras)"],
- ["Explore livre! 🌴",()=>"Visite a ilha do farol a nordeste e pegue cristais 💎 ("+G.cristais+")"]];
+ ["Explore livre! 🌴",()=>"Lagoa, mirante, gruta, destroços e a ilha do farol 💎 ("+G.cristais+")"]];
 let toastT=null;
 function toast(msg){const t=$("toast");t.textContent=msg;t.style.opacity=1;
  clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity=0,2600);}
@@ -879,47 +1149,93 @@ $("btnVoltar").addEventListener("click",()=>{G.paused=false;$("pauseScreen").cla
 
 /* ---------- menu / perfil / personagem ---------- */
 function drawAvatar(cv){const x=cv.getContext("2d"),w=cv.width,h=cv.height,cx=w/2,cy=h/2,r=w*0.42;
- x.clearRect(0,0,w,h);x.fillStyle=css(CABELOS[P.cabeloCor]);
- x.beginPath();x.arc(cx,cy-r*0.12,r,0,TAU);x.fill();
- x.fillStyle=css(PELES[P.pele]);x.beginPath();x.arc(cx,cy+r*0.1,r*0.78,0,TAU);x.fill();
- x.fillStyle="#201510";
- x.beginPath();x.arc(cx-r*0.28,cy,r*0.09,0,TAU);x.arc(cx+r*0.28,cy,r*0.09,0,TAU);x.fill();
+ const pele=css(PELES[P.pele]),cab=css(CABELOS[P.cabeloCor]);
+ x.clearRect(0,0,w,h);
+ x.fillStyle=cab; /* cabelo atrás + mechas dos lados */
+ x.beginPath();x.ellipse(cx,cy-r*0.05,r*0.98,r*1.02,0,0,TAU);x.fill();
+ x.beginPath();x.ellipse(cx-r*0.82,cy+r*0.35,r*0.26,r*0.55,0.12,0,TAU);x.fill();
+ x.beginPath();x.ellipse(cx+r*0.82,cy+r*0.35,r*0.26,r*0.55,-0.12,0,TAU);x.fill();
+ if(P.estilo===1){x.beginPath();x.arc(cx,cy-r*1.02,r*0.42,0,TAU);x.fill();}
+ x.fillStyle=pele; /* rosto redondinho */
+ x.beginPath();x.ellipse(cx,cy+r*0.12,r*0.76,r*0.80,0,0,TAU);x.fill();
+ x.fillStyle=cab; /* franja em ondinhas */
+ for(const[fx,fy]of[[-0.45,-0.52],[0,-0.62],[0.45,-0.52]]){
+  x.beginPath();x.ellipse(cx+fx*r,cy+fy*r,r*0.42,r*0.34,0,0,TAU);x.fill();}
+ x.fillStyle="#2a1810"; /* olhos escuros ovais + brilhinho */
+ for(const sd of[-1,1]){
+  x.beginPath();x.ellipse(cx+sd*r*0.28,cy+r*0.08,r*0.075,r*0.115,0,0,TAU);x.fill();
+  x.fillStyle="#fff";x.beginPath();
+  x.arc(cx+sd*r*0.28-r*0.025,cy+r*0.03,r*0.028,0,TAU);x.fill();
+  x.fillStyle="#2a1810";}
+ x.strokeStyle=cab;x.lineWidth=Math.max(2,r*0.045);x.lineCap="round";
+ for(const sd of[-1,1]){x.beginPath();
+  x.arc(cx+sd*r*0.28,cy-r*0.10,r*0.13,Math.PI*1.15,Math.PI*1.85);x.stroke();}
+ x.fillStyle="rgba(250,120,130,.55)"; /* bochecha rosada */
+ x.beginPath();x.ellipse(cx-r*0.48,cy+r*0.34,r*0.16,r*0.10,0,0,TAU);x.fill();
+ x.beginPath();x.ellipse(cx+r*0.48,cy+r*0.34,r*0.16,r*0.10,0,0,TAU);x.fill();
+ x.strokeStyle="#a8433c";x.lineWidth=Math.max(2,r*0.05);
+ x.beginPath();x.arc(cx,cy+r*0.30,r*0.20,0.3,Math.PI-0.3);x.stroke();
  x.fillStyle=css(FLORES[P.flor]);
  for(let i=0;i<5;i++){const a=i/5*TAU;x.beginPath();
-  x.arc(cx+r*0.72+Math.cos(a)*r*0.2,cy-r*0.72+Math.sin(a)*r*0.2,r*0.2,0,TAU);x.fill();}
- x.fillStyle="#ffd166";x.beginPath();x.arc(cx+r*0.72,cy-r*0.72,r*0.15,0,TAU);x.fill();}
+  x.ellipse(cx+r*0.72+Math.cos(a)*r*0.2,cy-r*0.72+Math.sin(a)*r*0.2,r*0.19,r*0.19,0,0,TAU);x.fill();}
+ x.fillStyle="#ffd166";x.beginPath();x.arc(cx+r*0.72,cy-r*0.72,r*0.14,0,TAU);x.fill();}
 function drawPreview(){const cv=$("preview"),x=cv.getContext("2d");
  const pele=css(PELES[P.pele]),cab=css(CABELOS[P.cabeloCor]),r=ROUPAS[P.roupa];
  x.clearRect(0,0,300,380);
  x.fillStyle="rgba(255,255,255,.10)";x.beginPath();x.ellipse(150,352,86,16,0,0,TAU);x.fill();
- /* cabelo atrás */
+ /* cabelo atrás (formas macias, sem bloco) */
  x.fillStyle=cab;
- if(P.estilo===0){x.beginPath();x.ellipse(150,150,62,118,0,0,TAU);x.fill();}
- else if(P.estilo===2){x.beginPath();x.ellipse(150,108,60,66,0,0,TAU);x.fill();}
- /* pernas e braços */
+ if(P.estilo===0){for(const[hx,hy,hrx,hry]of[[150,140,60,86],[138,224,52,66],[162,286,44,52]]){
+   x.beginPath();x.ellipse(hx,hy,hrx,hry,0,0,TAU);x.fill();}}
+ else if(P.estilo===2){x.beginPath();x.ellipse(150,112,62,68,0,0,TAU);x.fill();}
+ /* pernas e braços arredondados */
  x.fillStyle=pele;
- x.fillRect(124,258,20,82);x.fillRect(156,258,20,82);
- x.save();x.translate(104,176);x.rotate(0.35);x.fillRect(-11,0,22,86);x.restore();
- x.save();x.translate(196,176);x.rotate(-0.35);x.fillRect(-11,0,22,86);x.restore();
- /* saia e blusa */
- x.fillStyle=css(r.skirt);x.beginPath();x.moveTo(112,206);x.lineTo(188,206);x.lineTo(204,276);x.lineTo(96,276);x.closePath();x.fill();
- x.fillStyle=css(r.skirt2);x.beginPath();x.moveTo(104,238);x.lineTo(196,238);x.lineTo(204,276);x.lineTo(96,276);x.closePath();x.fill();
- x.fillStyle=css(r.top);x.fillRect(112,150,76,62);
- x.fillStyle=css(r.band);x.fillRect(112,150,76,20);
- x.fillStyle="#ffd166";x.fillRect(110,204,80,12);
- /* cabeça */
- x.fillStyle=pele;x.beginPath();x.arc(150,102,46,0,TAU);x.fill();
- x.fillStyle=cab;x.beginPath();x.arc(150,84,48,Math.PI,TAU);x.fill();
- x.fillRect(102,78,14,P.estilo===0?96:44);x.fillRect(184,78,14,P.estilo===0?96:44);
- if(P.estilo===1){x.beginPath();x.arc(150,38,24,0,TAU);x.fill();}
- x.fillStyle="#fff";x.beginPath();x.arc(134,104,8,0,TAU);x.arc(166,104,8,0,TAU);x.fill();
- x.fillStyle="#201510";x.beginPath();x.arc(134,104,4,0,TAU);x.arc(166,104,4,0,TAU);x.fill();
- x.strokeStyle="#9c3d38";x.lineWidth=4;x.beginPath();x.arc(150,118,14,0.25,Math.PI-0.25);x.stroke();
- x.fillStyle="rgba(250,120,130,.75)";x.beginPath();x.arc(122,120,8,0,TAU);x.arc(178,120,8,0,TAU);x.fill();
- /* flor */
+ for(const lx of[134,166]){x.beginPath();x.ellipse(lx,300,12,44,0,0,TAU);x.fill();
+  x.beginPath();x.ellipse(lx,344,14,8,0,0,TAU);x.fill();}
+ for(const sd of[-1,1]){x.save();x.translate(150+sd*46,178);x.rotate(sd*-0.32);
+  x.beginPath();x.ellipse(0,40,12,44,0,0,TAU);x.fill();x.restore();}
+ /* saia com barrinha ondulada e blusa */
+ x.fillStyle=css(r.skirt);x.beginPath();x.moveTo(114,206);x.lineTo(186,206);
+ x.lineTo(202,272);x.lineTo(98,272);x.closePath();x.fill();
+ x.fillStyle=css(r.skirt2);
+ for(let i=0;i<7;i++){x.beginPath();x.ellipse(106+i*14.6,272,10,8,0,0,TAU);x.fill();}
+ x.beginPath();x.moveTo(106,240);x.lineTo(194,240);x.lineTo(202,272);x.lineTo(98,272);
+ x.closePath();x.globalAlpha=0.55;x.fill();x.globalAlpha=1;
+ x.fillStyle=css(r.top);x.beginPath();x.ellipse(150,182,40,36,0,0,TAU);x.fill();
+ x.fillStyle=css(r.band);x.beginPath();x.ellipse(150,162,40,17,0,0,TAU);x.fill();
+ x.fillStyle="#ffd166";x.beginPath();x.ellipse(150,210,38,8,0,0,TAU);x.fill();
+ /* cabeça redondinha, orelhas, bochechas */
+ x.fillStyle=pele;
+ x.beginPath();x.ellipse(104,106,9,12,0,0,TAU);x.fill();
+ x.beginPath();x.ellipse(196,106,9,12,0,0,TAU);x.fill();
+ x.beginPath();x.ellipse(150,102,47,50,0,0,TAU);x.fill();
+ /* mechas dos lados + franja em ondinhas (+ coque) */
+ x.fillStyle=cab;
+ const latH=P.estilo===0?88:P.estilo===2?52:34;
+ for(const sd of[-1,1]){x.beginPath();
+  x.ellipse(150+sd*46,92+latH/2,13,latH/2+10,sd*0.06,0,TAU);x.fill();}
+ for(const[fx,fy]of[[-30,66],[0,58],[30,66]]){
+  x.beginPath();x.ellipse(150+fx,fy,24,19,0,0,TAU);x.fill();}
+ if(P.estilo===1){x.beginPath();x.ellipse(150,34,25,22,0,0,TAU);x.fill();}
+ /* olhos escuros ovais com brilhinho (sem branco de olho) */
+ x.fillStyle="#2a1810";
+ for(const sd of[-1,1]){
+  x.beginPath();x.ellipse(150+sd*17,106,4.6,7,0,0,TAU);x.fill();
+  x.fillStyle="#fff";x.beginPath();x.arc(150+sd*17-1.6,103,1.7,0,TAU);x.fill();
+  x.fillStyle="#2a1810";}
+ x.strokeStyle=cab;x.lineWidth=3.4;x.lineCap="round";
+ for(const sd of[-1,1]){x.beginPath();
+  x.arc(150+sd*17,96,8,Math.PI*1.15,Math.PI*1.85);x.stroke();}
+ x.fillStyle="rgba(250,120,130,.55)";
+ x.beginPath();x.ellipse(122,122,10,6.5,0,0,TAU);x.fill();
+ x.beginPath();x.ellipse(178,122,10,6.5,0,0,TAU);x.fill();
+ x.strokeStyle="#a8433c";x.lineWidth=3.6;
+ x.beginPath();x.arc(150,118,13,0.3,Math.PI-0.3);x.stroke();
+ /* flor de pétalas redondinhas */
  x.fillStyle=css(FLORES[P.flor]);
- for(let i=0;i<5;i++){const a=i/5*TAU;x.beginPath();x.arc(190+Math.cos(a)*13,64+Math.sin(a)*13,11,0,TAU);x.fill();}
- x.fillStyle="#ffd166";x.beginPath();x.arc(190,64,8,0,TAU);x.fill();}
+ for(let i=0;i<5;i++){const a=i/5*TAU;x.beginPath();
+  x.ellipse(190+Math.cos(a)*12,62+Math.sin(a)*12,10.5,10.5,0,0,TAU);x.fill();}
+ x.fillStyle="#ffd166";x.beginPath();x.arc(190,62,7.5,0,TAU);x.fill();}
 const CHAR_OPTS=[
  {rot:"Pele",key:"pele",nomes:PELE_NOMES,cor:()=>PELES[P.pele]},
  {rot:"Cabelo",key:"cabeloCor",nomes:CABELO_NOMES,cor:()=>CABELOS[P.cabeloCor]},
@@ -945,7 +1261,7 @@ function refreshMenu(){
  $("btnCfgSom").textContent=G.sound?"🔊 Som: ligado":"🔇 Som: desligado";
  $("btnCfgQualidade").textContent="🎨 Qualidade: "+qualNome();
  $("btnCfgPerfil").textContent="👤 Perfil: "+(P.criado&&P.nome?P.nome:"sem perfil");}
-function showScreen(id){["startScreen","profileScreen","charScreen","helpScreen","configScreen","pauseScreen","endScreen"]
+function showScreen(id){["startScreen","profileScreen","charScreen","helpScreen","configScreen","pauseScreen","endScreen","mpScreen"]
  .forEach(s=>$(s).classList.toggle("hidden",s!==id));}
 let charVoltaPausa=false;
 $("chipPerfil").addEventListener("click",()=>{$("inPerfilNome").value=P.nome;
@@ -977,6 +1293,7 @@ $("btnCfgSom").addEventListener("click",()=>{G.sound=!G.sound;
 $("btnMenuPausa").addEventListener("click",()=>{saveGame();G.playing=false;G.paused=false;
  refreshMenu();showScreen("startScreen");});
 function startGame(continuar){initAudio();if(AC&&AC.state==="suspended")AC.resume();
+ tryLandscape();maybeShowRotateHint();
  if(continuar&&loadGame()){}else newGame();
  G.playing=true;G.paused=false;G.over=false;G.cd=0;G.cdBuffer=false;G.cdHeld=false;G.eatCd=0;G.drinkCd=0;
  showScreen("");updateHUD();toast(P.charNome+", explore a ilha! Siga o objetivo no topo 🌴");}
@@ -996,8 +1313,16 @@ function nearestPalm(){let best=null,bd=3.4;for(const p of palms){if(p.state!==0
  const d=dist(p.x,p.z);if(d<bd){bd=d;best=p;}}return best;}
 function nearestDig(){let best=null,bd=3;for(const d of digSpots){if(!d.active)continue;
  const dd=dist(d.x,d.z);if(dd<bd){bd=dd;best=d;}}return best;}
+function nearPoi(){for(const k in POIS){const q=POIS[k];
+  if(dist(q.x,q.z)<(k==="lagoa"?POIS.lagoa.r+2.5:5))return k;}return null;}
 function promptText(){
  if(G.naCanoa)return groundH(G.px,G.pz)>-1.3?"AÇÃO: desembarcar":"Navegue com o joystick 🛶";
+ const poi=nearPoi();
+ if(poi==="lagoa")return "💧 Lagoa de água doce — AÇÃO ou BEBER pra matar a sede";
+ if(poi==="destrocos")return G.wreckDay===G.dayCount?
+  "🚢 Destroços de barco — já vasculhou hoje, volte amanhã":"AÇÃO: vasculhar os destroços 🚢";
+ if(poi==="mirante")return "🔭 Mirante — que vista! Dá pra ver as outras ilhas";
+ if(poi==="gruta")return "🕳️ Gruta dos cristais — entra lá dentro 💎";
  if(G.fishState===2)return "🐟 FISGOU! Aperte AÇÃO!";
  if(G.fishState===1)return "🎣 Esperando o peixe…";
  if(crabs.some(c=>dist(c.x,c.z)<2.2))return "AÇÃO: pegar caranguejo 🦀";
@@ -1020,10 +1345,14 @@ function eat(){if(G.eatCd>0)return;G.eatCd=0.4;if(G.peixeCozido>0){G.peixeCozido
  else if(G.peixeCru>0){G.peixeCru--;G.fome=clamp(G.fome+14,0,100);G.vida=clamp(G.vida-4,0,100);toast("🐟 Peixe cru… melhor cozinhar!");}
  else{toast("Nada pra comer. Pegue cocos ou pesque!");return;}
  beep(520,0.14,"triangle",0.1);updateHUD();saveGame();}
-function drink(){if(G.drinkCd>0)return;G.drinkCd=0.4;if(G.agua>0){G.agua--;G.sede=clamp(G.sede+55,0,100);toast("💧 Água bebida!");}
+function drink(){if(G.drinkCd>0)return;G.drinkCd=0.4;
+ if(dist(POIS.lagoa.x,POIS.lagoa.z)<POIS.lagoa.r+2.5){
+  G.sede=100;toast("💧 Água doce da lagoa! Sede zerada");
+  beep(600,0.14,"triangle",0.1);updateHUD();saveGame();return;}
+ if(G.agua>0){G.agua--;G.sede=clamp(G.sede+55,0,100);toast("💧 Água bebida!");}
  else if(G.cocos>0){G.cocos--;G.sede=clamp(G.sede+32,0,100);G.fome=clamp(G.fome+10,0,100);toast("🥥 Água de coco!");}
  else if(groundH(G.px,G.pz)<0.7){G.sede=clamp(G.sede+22,0,100);toast("💧 Bebeu da beira do mar (salgada!)");}
- else{toast("Sem água. Pegue cocos ou cave na areia!");return;}
+ else{toast("Sem água. Pegue cocos, cave na areia ou ache a lagoa 💧");return;}
  beep(600,0.14,"triangle",0.1);updateHUD();saveGame();}
 /* Cooldown amigável: tempinho entre ações, casando com a animação.
    Toque um pouquinho adiantado fica guardado e dispara quando libera;
@@ -1032,6 +1361,7 @@ function actionContext(){ /* {cd, repetir} da ação que sairia agora */
  if(G.fishState===2)return{cd:0,repetir:false};        /* fisgou: puxar é na hora */
  if(G.fishState===1)return{cd:0.30,repetir:false};     /* cancelar a pesca */
  if(G.naCanoa)return{cd:0.60,repetir:false};           /* desembarcar */
+ if(nearPoi())return{cd:0.60,repetir:false};           /* lagoa/destroços/mirante/gruta */
  if(crabs.some(c=>dist(c.x,c.z)<2.2))return{cd:0.45,repetir:false}; /* pegar caranguejo */
  if(nearestPalm())return{cd:0.55,repetir:true};        /* golpe no coqueiro */
  if(nearestDig())return{cd:0.55,repetir:true};         /* cavada na areia */
@@ -1073,10 +1403,26 @@ function performAction(){
    toast("Desembarcou!");beep(480,0.15,"triangle",0.1);
    if(G.objetivo===4&&dist(ISLANDS[1].x,ISLANDS[1].z)<ISLANDS[1].r)completeObjective();
    updateHUD();saveGame();}return;}
+ const poi=nearPoi();
+ if(poi==="lagoa"){G.sede=100;toast("💧 Bebeu água doce da lagoa! Sede zerada");
+  beep(600,0.16,"triangle",0.12);burst(G.px,G.py+0.8,G.pz,[0.5,0.85,1],14,2);
+  updateHUD();saveGame();return;}
+ if(poi==="destrocos"){
+  if(G.wreckDay===G.dayCount){toast("🚢 Nada novo nos destroços hoje. Volte amanhã!");return;}
+  G.wreckDay=G.dayCount;G.cocos+=2;G.totalCocos+=2;G.madeira+=2;
+  toast("🚢 Achou nos destroços: +2 cocos 🥥 +2 madeiras 🪵");
+  beep(760,0.2,"triangle",0.13);
+  if(G.objetivo===0&&G.totalCocos>=3)completeObjective();
+  updateHUD();saveGame();return;}
+ if(poi==="mirante"){toast("🔭 Do mirante dá pra ver a ilha das conchas e a do farol!");
+  beep(880,0.18,"triangle",0.1);return;}
+ if(poi==="gruta"){toast("🕳️ A gruta brilha por dentro… pega o cristal 💎");return;}
  const ci=crabs.findIndex(c=>dist(c.x,c.z)<2.2);
  if(ci>=0){crabs.splice(ci,1);G.caranguejo++;toast("🦀 Pegou um caranguejo!");beep(700,0.15,"triangle",0.12);
-  setTimeout(()=>{const I=ISLANDS[Math.floor(rnd()*2)],a=rr(0,TAU),d=I.r*rr(0.55,0.78);
-   crabs.push({x:I.x+Math.cos(a)*d,z:I.z+Math.sin(a)*d,dir:rr(0,TAU),t:0,island:0});},20000);
+  setTimeout(()=>{const ii=Math.floor(rnd()*3),I=ISLANDS[ii];
+   for(let t=0;t<40;t++){const a=rr(0,TAU),d=I.r*rr(0.58,0.8);
+    const x=I.x+Math.cos(a)*d,z=I.z+Math.sin(a)*d,h=groundH(x,z);
+    if(h>0.1&&h<1.7){crabs.push({x,z,dir:rr(0,TAU),t:0,island:ii});break;}}},20000);
   updateHUD();saveGame();return;}
  const p=nearestPalm();
  if(p){G.actionKind="chop";G.heading=Math.atan2(p.x-G.px,p.z-G.pz);p.hp--;beep(180,0.1,"square",0.08);
@@ -1118,7 +1464,7 @@ function performAction(){
 function winGame(){G.paused=true;$("btnExplorar").classList.remove("hidden");
  $("endTitle").textContent="🎉 Sinal aceso! Você venceu!";
  $("endText").innerHTML="A exploradora acendeu o sinal na segunda ilha em <b>"+Math.round(G.playTime/60)+" min</b>.<br>"+
-  "Na versão Android a jornada continua: terceira ilha com farol, tempestade, tubarões e cabana!";
+  "Continua explorando: lagoa, mirante, gruta, destroços, a ilha do farol — e chama os amigos pra jogar junto 🌐";
  $("endScreen").classList.remove("hidden");saveGame();}
 function gameOver(){G.over=true;G.paused=true;
  $("endTitle").textContent="💀 A ilha venceu desta vez";
@@ -1129,10 +1475,12 @@ function gameOver(){G.over=true;G.paused=true;
 /* ---------- atualização ---------- */
 let sharkT=0;
 function update(dt){
- G.time+=dt;G.playTime+=dt;G.dayT=(G.dayT+dt/240)%1;
+ G.time+=dt;G.playTime+=dt;
+ const dayAntes=G.dayT;G.dayT=(G.dayT+dt/240)%1;
+ if(G.dayT<dayAntes)G.dayCount++; /* virou o dia (loot dos destroços renova) */
  updateCooldowns(dt);
  G.weatherT-=dt;
- if(G.weatherT<=0){G.weatherT=rr(55,95);const r=rnd();
+ if(G.weatherT<=0&&!mpIsGuest()){G.weatherT=rr(55,95);const r=rnd();
   G.weather=r<0.55?0:(r<0.85?1:2);
   if(G.weather===2){toast("⛈️ Tempestade chegando!");setTimeout(thunder,700);}
   else if(G.weather===1)toast("🌧️ Começou a chover");
@@ -1144,7 +1492,7 @@ function update(dt){
  if(keys.KeyA||keys.ArrowLeft)ix-=1;if(keys.KeyD||keys.ArrowRight)ix+=1;
  if(keys.KeyW||keys.ArrowUp)iy-=1;if(keys.KeyS||keys.ArrowDown)iy+=1;
  const il=Math.hypot(ix,iy);if(il>1){ix/=il;iy/=il;}
- const running=il>0.92,speed=G.naCanoa?11:(running?8.6:5.6);
+ const running=il>0.92,speed=G.naCanoa?14.5:(running?8.6:5.6); /* canoa mais rápida: travessias maiores */
  const sin=Math.sin(G.camYaw),cos=Math.cos(G.camYaw);
  /* câmera atrás: frente = direção do olhar projetada */
  const fx=Math.sin(G.camYaw),fz=Math.cos(G.camYaw);
@@ -1155,7 +1503,7 @@ function update(dt){
  if(moving){
   const nx=G.px+mx*speed*dt*Math.min(il,1),nz=G.pz+mz*speed*dt*Math.min(il,1);
   const nh=groundH(nx,nz);
-  if(G.naCanoa||nh>-1.15){G.px=clamp(nx,-150,150);G.pz=clamp(nz,-205,80);}
+  if(G.naCanoa||nh>-1.15){G.px=clamp(nx,WORLD.x0+2,WORLD.x1-2);G.pz=clamp(nz,WORLD.z0+2,WORLD.z1-2);}
   else toast("🌊 Água funda! Precisa da canoa");
   G.heading=angLerp(G.heading,Math.atan2(mx,mz),Math.min(1,dt*10));
   G.animT+=dt*(running?11:8);
@@ -1212,7 +1560,7 @@ function update(dt){
   const h=groundH(nx,nz);if(h>0.05&&h<1.8){c.x=nx;c.z=nz;}else c.dir+=Math.PI;
   if(!G.naCanoa&&d<1.15&&rnd()<dt*0.7){/* encostou: foge rápido */c.dir=rr(0,TAU);}}
  for(const b of birds)b.a+=b.sp*dt;
- for(const c of clouds){c.x+=c.v*dt*(G.weather===2?3:1);if(c.x>170)c.x=-170;}
+ for(const c of clouds){c.x+=c.v*dt*(G.weather===2?3:1);if(c.x>280)c.x=-180;}
  /* partículas */
  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=6*dt;if(p.life<=0)particles.splice(i,1);}
@@ -1237,6 +1585,12 @@ function update(dt){
   cy=G.py+2.2+Math.sin(G.camPitch)*cd;
  const k=1-Math.pow(0.0018,dt);
  G.camX=lerp(G.camX,cx,k);G.camY=lerp(G.camY,Math.max(cy,groundH(cx,cz)+1.2),k);G.camZ=lerp(G.camZ,cz,k);
+ const poiNow=nearPoi();
+ if(poiNow&&poiNow!==G._poiSeen){G._poiSeen=poiNow;
+  toast(POIS[poiNow].nome+" — "+({lagoa:"água doce pra beber 💧",
+   mirante:"vista pras outras ilhas 🔭",gruta:"tem cristal lá dentro 💎",
+   destrocos:"vasculha com AÇÃO 🚢"})[poiNow]);}
+ else if(!poiNow)G._poiSeen=null;
  const pr=promptText(),pe=$("prompt");
  pe.style.display=pr?"block":"none";pe.textContent=pr;
  if(Math.floor(G.time*2)!==Math.floor((G.time-dt)*2))updateHUD();
@@ -1244,99 +1598,158 @@ function update(dt){
 }
 
 /* ---------- desenho das entidades ---------- */
-function drawCharacter(b){
- const moving=Math.hypot(joy.x,joy.y)>0.12||keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD;
- const sw=moving?Math.sin(G.animT):0,sw2=moving?Math.sin(G.animT+Math.PI):0;
- const bob=moving?Math.abs(Math.cos(G.animT))*0.09:Math.sin(G.time*2)*0.03;
- const act=G.actionAnim>0?Math.sin((0.45-G.actionAnim)/0.45*Math.PI):0;
- b.push();b.tr(G.px,G.py+bob,G.pz);b.rotY(G.heading);
- b.mat(TILE.plain,0.16,0,0.6);
- if(G.naCanoa)b.tr(0,0.25,0);
- /* pernas articuladas */
+/* who: {x,y,z,heading,animT,moving,actionAnim,actionKind,naCanoa,fishState,
+   look:{pele,cabeloCor,estilo,roupa,flor}} — serve pra você e pros amigos */
+function drawCharacter(b,who){
+ const moving=who.moving,animT=who.animT;
+ const sw=moving?Math.sin(animT):0,sw2=moving?Math.sin(animT+Math.PI):0;
+ const bob=moving?Math.abs(Math.cos(animT))*0.09:Math.sin(G.time*2+who.x)*0.03;
+ const act=who.actionAnim>0?Math.sin((0.45-who.actionAnim)/0.45*Math.PI):0;
+ const sway=moving?Math.sin(animT)*0.10:Math.sin(G.time*1.6+who.z)*0.03;
+ const look=who.look,roupa=ROUPAS[look.roupa];
+ const skin=PELES[look.pele],hair=CABELOS[look.cabeloCor];
+ const top=roupa.top,topBand=roupa.band,skirt=roupa.skirt,skirt2=roupa.skirt2;
+ const flower=FLORES[look.flor];
+ /* cores derivadas: brilho do cabelo, bochecha e lábio combinando com a pele */
+ const hairL=hair.map(v=>clamp(v*1.5+0.09,0,1));
+ const hairD=hair.map(v=>v*0.72);
+ const blush=mixc(skin,[1,0.52,0.58],0.55);
+ const lip=mixc(skin,[0.72,0.30,0.32],0.75);
+ const skinD=skin.map(v=>v*0.92);
+ const eye=[0.16,0.09,0.06];
+ const ell=(x,y,z,rx,ry,rz,c,la,lo)=>b.ellipsoid(x,y,z,rx,ry,rz,c,la,lo);
+ b.push();b.tr(who.x,who.y+bob,who.z);b.rotY(who.heading);
+ if(who.naCanoa)b.tr(0,0.25,0);
+ /* pele com emissivo leve: o rosto continua legível à noite */
+ const matSkin=()=>b.mat(TILE.plain,0.04,0.08,0.6);
+ const matCloth=()=>b.mat(TILE.fabric,0.06,0.03,1.6,true);
+ matSkin();
+ /* pernas articuladas + pezinhos arredondados */
  for(const s of[-1,1]){const ph=s<0?sw:sw2;
-  b.push();b.tr(0.17*s,0.98,0);if(!G.naCanoa)b.rotX(ph*0.75);else b.rotX(-1.25);
-  b.cyl(0,-0.46,0,0.13,0.16,0.46,C.skin,7);
-  b.push();b.tr(0,-0.46,0);b.rotX(G.naCanoa?1.15:Math.max(0,-ph)*0.8);
-  b.cyl(0,-0.44,0,0.1,0.13,0.44,C.skin,7);
-  b.box(0,-0.48,0.09,0.17,0.09,0.34,C.skin);b.pop();b.pop();}
- /* saia em camadas (tecido) */
- b.mat(TILE.fabric,0.08,0,1.6,true);
- b.push();b.tr(0,1.02,0);b.rotX(moving?sw*0.06:0);
- b.cyl(0,-0.34,0,0.52,0.3,0.36,C.skirt,11);
- b.cyl(0,-0.12,0,0.4,0.29,0.16,C.skirt2,11);b.pop();
- /* tronco + blusa + faixa (tecido) */
- b.mat(TILE.fabric,0.08,0,1.6,true);
- b.cyl(0,1.0,0,0.3,0.36,0.62,C.top,10);
- b.cyl(0,1.42,0,0.37,0.34,0.2,C.topBand,10);
- b.cyl(0,0.98,0,0.33,0.31,0.14,C.yellow,10);
+  b.push();b.tr(0.17*s,0.98,0);if(!who.naCanoa)b.rotX(ph*0.75);else b.rotX(-1.25);
+  b.cyl(0,-0.46,0,0.13,0.16,0.46,skin,7);
+  b.push();b.tr(0,-0.46,0);b.rotX(who.naCanoa?1.15:Math.max(0,-ph)*0.8);
+  b.cyl(0,-0.44,0,0.10,0.13,0.44,skin,7);
+  ell(0,-0.48,0.10,0.10,0.06,0.19,skin,4,7);b.pop();b.pop();}
+ /* saia em camadas com barrinha de bolinhas, balançando */
+ matCloth();
+ b.push();b.tr(0,1.04,0);b.rotX(moving?sw*0.06:0);b.rotZ(moving?sw*0.04:sway*0.3);
+ b.cyl(0,-0.36,0,0.54,0.31,0.38,skirt,12);
+ b.cyl(0,-0.14,0,0.42,0.30,0.18,skirt2,12);
+ for(let i=0;i<10;i++){const a=i/10*TAU;
+  ell(Math.cos(a)*0.52,-0.37,Math.sin(a)*0.52,0.11,0.055,0.11,
+   i%2?skirt2:skirt,3,5);}
+ b.pop();
+ /* tronco macio (elipsoides, sem tubo) + faixa + cinto */
+ matCloth();
+ ell(0,1.32,0,0.34,0.36,0.27,top,SPH[0],SPH[1]);
+ ell(0,1.52,0,0.355,0.17,0.285,topBand,SPH[0],SPH[1]);
+ ell(0,1.02,0,0.335,0.10,0.275,C.yellow,5,9);
  for(let i=0;i<5;i++){const a=-0.7+i*0.35;
-  b.sphere(Math.sin(a)*0.34,1.3+((i%2)*0.14),Math.cos(a)*0.34,0.045,C.white);}
- b.mat(TILE.shell,0.5,0.08,2.2);
- /* colar de conchinhas */
+  ell(Math.sin(a)*0.33,1.28+((i%2)*0.13),Math.cos(a)*0.27,0.04,0.04,0.03,C.shell,3,5);}
+ /* colar de conchinhas miúdas */
+ b.mat(TILE.shell,0.45,0.10,2.2);
  for(let i=0;i<7;i++){const a=-0.85+i*0.28;
-  b.sphere(Math.sin(a)*0.27,1.58-Math.abs(i-3)*0.035,Math.cos(a)*0.27,0.05,C.shell);}
- b.sphere(0,1.44,0.36,0.09,C.pink);
- b.mat(TILE.plain,0.16,0,0.6);
- /* braços articulados */
+  ell(Math.sin(a)*0.26,1.60-Math.abs(i-3)*0.035,Math.cos(a)*0.24,0.04,0.045,0.035,C.shell,3,5);}
+ ell(0,1.45,0.31,0.07,0.08,0.05,C.pink,4,6);
+ /* braços articulados, manga fofa e mãozinha redonda */
  for(const s of[-1,1]){const ph=s<0?sw2:sw;
   b.push();b.tr(0.42*s,1.52,0);
-  if(G.actionKind==="chop"&&G.actionAnim>0&&s>0)b.rotX(-2.1*act);
-  else if(G.actionKind==="dig"&&G.actionAnim>0)b.rotX(-1.2*act+(s>0?0.3:-0.3)*act);
-  else if(G.fishState>0)b.rotX(-0.95);
-  else if(G.naCanoa)b.rotX(-0.7+sw*0.55*(s>0?1:-1));
+  if(who.actionKind==="chop"&&who.actionAnim>0&&s>0)b.rotX(-2.1*act);
+  else if(who.actionKind==="dig"&&who.actionAnim>0)b.rotX(-1.2*act+(s>0?0.3:-0.3)*act);
+  else if(who.fishState>0)b.rotX(-0.95);
+  else if(who.naCanoa)b.rotX(-0.7+sw*0.55*(s>0?1:-1));
   else b.rotX(ph*0.7);
   b.rotZ(0.16*s);
-  b.mat(TILE.fabric,0.08,0,1.6,true);b.sphere(0,0,0,0.17,C.top);
-  b.mat(TILE.plain,0.16,0,0.6);
-  b.cyl(0,-0.42,0,0.1,0.13,0.42,C.skin,7);
-  b.push();b.tr(0,-0.42,0);b.rotX(-0.45-(G.actionAnim>0?act*0.7:0));
-  b.cyl(0,-0.4,0,0.085,0.105,0.4,C.skin,7);
-  b.sphere(0,-0.46,0.02,0.12,C.skin);
-  if(s>0&&(G.actionKind==="chop"||G.actionKind==="dig")&&G.actionAnim>0){
+  matCloth();ell(0,0.02,0,0.18,0.16,0.18,top,5,8);
+  matSkin();
+  b.cyl(0,-0.42,0,0.10,0.13,0.42,skin,7);
+  b.push();b.tr(0,-0.42,0);b.rotX(-0.45-(who.actionAnim>0?act*0.7:0));
+  b.cyl(0,-0.40,0,0.085,0.105,0.40,skin,7);
+  ell(0,-0.46,0.02,0.11,0.13,0.11,skin,5,7);
+  if(s>0&&(who.actionKind==="chop"||who.actionKind==="dig")&&who.actionAnim>0){
    b.push();b.tr(0,-0.46,0.05);b.rotX(1.2);b.mat(TILE.wood,0.05,0,1.4);
    b.cyl(0,-0.05,0,0.045,0.045,0.55,C.wood,6);b.mat(TILE.rock,0.1,0,1.2);
    b.box(0,0.52,0,0.1,0.24,0.34,C.rock);b.pop();}
   b.pop();b.pop();}
- /* cabeça, rosto, cabelo, flor */
- b.push();b.tr(0,1.78,0);
- b.mat(TILE.plain,0.2,0,0.6);
- b.sphere(0,0.16,0,0.34,C.skin,1.08);
- b.mat(TILE.plain,0.85,0,0.6); /* olhos brilham */
- b.sphere(-0.13,0.22,0.3,0.075,C.white);b.sphere(0.13,0.22,0.3,0.075,C.white);
- b.sphere(-0.13,0.22,0.365,0.038,[0.08,0.06,0.05]);b.sphere(0.13,0.22,0.365,0.038,[0.08,0.06,0.05]);
- b.mat(TILE.plain,0.2,0,0.6);
- b.box(-0.13,0.35,0.31,0.13,0.035,0.03,C.hair);b.box(0.13,0.35,0.31,0.13,0.035,0.03,C.hair);
- b.sphere(0,0.12,0.34,0.045,C.skin);
- b.sphere(-0.21,0.05,0.27,0.07,C.pink);b.sphere(0.21,0.05,0.27,0.07,C.pink);
- for(let i=0;i<5;i++){const a=-0.6+i*0.3;
-  b.sphere(Math.sin(a)*0.13,-0.02-Math.cos(a)*0.035,0.325,0.028,[0.55,0.2,0.18]);}
- b.sphere(-0.34,0.16,0,0.08,C.skin);b.sphere(0.34,0.16,0,0.08,C.skin);
- const sway=moving?Math.sin(G.animT)*0.1:Math.sin(G.time*1.6)*0.03;
- b.mat(TILE.plain,0.65,0,0.8); /* cabelo com brilho */
- b.push();b.tr(0,0.3,-0.05);b.sphere(0,0.08,0,0.37,C.hair,0.92);
- b.box(0,0.2,0.24,0.62,0.24,0.24,C.hair);b.pop();
- if(P.estilo===1)b.sphere(0,0.62,-0.18,0.2,C.hair); /* coque */
- const camadas=P.estilo===0?3:1,comp=P.estilo===0?1.15:0.5;
- for(let i=0;i<camadas;i++){b.push();b.tr((i-(camadas-1)/2)*0.2,0.34,-0.3);b.rotX(0.16+sway*(i+1)*0.4);
-  b.box(0,-comp/2,0,0.24,comp,0.16,C.hair);b.pop();}
- const lat=P.estilo===0?0.85:0.45;
- b.box(-0.36,-lat/2+0.24,0.08,0.16,lat,0.2,C.hair);b.box(0.36,-lat/2+0.24,0.08,0.16,lat,0.2,C.hair);
- b.mat(TILE.plain,0.25,0.05,0.8);
- b.push();b.tr(0.3,0.42,0.2);
- for(let i=0;i<5;i++){const a=i/5*TAU;b.sphere(Math.cos(a)*0.11,Math.sin(a)*0.11,0,0.085,C.flower);}
- b.sphere(0,0,0.05,0.07,C.yellow);b.pop();
- b.pop();b.pop();
+ /* cabeça: balanço leve andando, cabelo segue atrás */
+ b.push();b.tr(0,1.84+(moving?Math.abs(Math.cos(animT))*0.03:0),0);
+ b.rotZ(moving?Math.sin(animT)*0.045:Math.sin(G.time*1.3)*0.015);
+ b.rotX(moving?0.05:0);
+ const matHair=()=>b.mat(TILE.plain,0.28,0.04,0.8);
+ /* cabelo de trás primeiro (profundidade resolve o resto) */
+ matHair();
+ if(look.estilo===0){ /* longo: 4 elipsoides achatados ondulando */
+  const backY=[0.30,0.02,-0.28,-0.55],backR=[0.34,0.33,0.30,0.26];
+  for(let i=0;i<4;i++)
+   ell((i%2?0.04:-0.04)+sway*0.35*i,backY[i],-0.30,backR[i],0.25,0.16,hair,5,8);}
+ else if(look.estilo===2){ /* curto: bob até o queixo */
+  ell(0,0.14,-0.22,0.39,0.36,0.22,hair,SPH[0],SPH[1]);
+  ell(sway*0.2,-0.12,-0.24,0.34,0.20,0.18,hair,5,8);}
+ else{ /* coque: atrás curto + coque redondo */
+  ell(0,0.22,-0.26,0.36,0.30,0.20,hair,5,8);
+  ell(0,0.66,-0.20,0.21,0.19,0.21,hair,5,8);
+  ell(0,0.57,-0.15,0.17,0.10,0.17,hairL,4,7);}
+ /* rosto redondinho: cabeça + bochechas + queixo macio + orelhas */
+ matSkin();
+ ell(0,0.18,0,0.36,0.38,0.34,skin,SPH[0],SPH[1]);
+ ell(-0.17,0.02,0.18,0.16,0.14,0.09,skin,5,7);
+ ell(0.17,0.02,0.18,0.16,0.14,0.09,skin,5,7);
+ ell(0,-0.10,0.10,0.18,0.14,0.13,skin,5,7);
+ ell(-0.36,0.14,0,0.07,0.10,0.09,skin,4,6);
+ ell(0.36,0.14,0,0.07,0.10,0.09,skin,4,6);
+ /* olhos: oval marrom escuro (sem branco), brilhinho e cílios */
+ b.mat(TILE.plain,0.04,0.10,0.6);
+ for(const s of[-1,1]){
+  ell(s*0.125,0.19,0.315,0.045,0.065,0.03,eye,5,7);
+  b.push();b.tr(s*0.168,0.252,0.30);b.rotZ(s*-0.7);
+  ell(0,0,0,0.045,0.012,0.012,eye,3,5);b.pop();}
+ b.mat(TILE.plain,0.04,0.35,0.6); /* brilhinho acende sozinho */
+ for(const s of[-1,1])
+  ell(s*0.125-s*0.015,0.225,0.345,0.014,0.020,0.010,[0.98,0.98,0.96],3,5);
+ /* sobrancelhas em arco (3 bolinhas), narizinho, sorriso, bochecha rosada */
+ matHair();
+ for(const s of[-1,1])for(let i=0;i<3;i++)
+  ell(s*(0.07+i*0.055),0.315+(i===1?0.02:0),0.29,0.035,0.013,0.013,hairD,3,5);
+ matSkin();
+ ell(0,0.09,0.345,0.035,0.045,0.035,skinD,4,6);
+ b.mat(TILE.plain,0.04,0.14,0.6);
+ for(let i=0;i<5;i++){const t=-1+i*0.5;
+  ell(t*0.10,-0.02+0.035*t*t,0.29-0.005*t*t,0.022,0.014,0.012,lip,3,5);}
+ for(const s of[-1,1])ell(s*0.23,0.03,0.255,0.075,0.045,0.025,blush,4,6);
+ /* topo do cabelo: calota pra trás/cima + franja em ondinhas */
+ matHair();
+ ell(0,0.30,-0.09,0.39,0.38,0.37,hair,SPH[0],SPH[1]);
+ ell(-0.22,0.50,0.24,0.17,0.13,0.13,hair,5,7);
+ ell(0.22,0.50,0.24,0.17,0.13,0.13,hair,5,7);
+ ell(0,0.54,0.22,0.18,0.13,0.13,hair,5,7);
+ ell(0,0.46,0.28,0.14,0.11,0.11,hair,5,7);
+ /* mechas dos lados em cadeia afunilando, com balanço */
+ const lockY=look.estilo===0?[0.28,0.02,-0.24]:look.estilo===2?[0.30,0.08,-0.08]:[0.28,0.06];
+ const lockR=look.estilo===2?0.15:0.125;
+ for(const s of[-1,1])lockY.forEach((ly,i)=>{
+  ell(s*0.37+sway*0.3*i,ly,0.09,lockR-i*0.015,0.21,lockR+0.03,hair,5,7);});
+ /* faixa de brilho no topo */
+ for(const hx of[-0.24,-0.08,0.08,0.24])
+  ell(hx,0.62-Math.abs(hx)*0.35,0.08,0.09,0.035,0.07,hairL,3,6);
+ /* florzinha de pétalas redondas */
+ b.mat(TILE.plain,0.10,0.10,0.8);
+ b.push();b.tr(0.30,0.50,0.22);b.rotY(0.5);
+ for(let i=0;i<5;i++){const a=i/5*TAU;
+  ell(Math.cos(a)*0.10,Math.sin(a)*0.10,0,0.075,0.075,0.04,flower,4,6);}
+ ell(0,0,0.045,0.055,0.055,0.04,C.yellow,4,6);
+ b.pop();b.pop();b.pop();
 }
-function drawCanoe(b){b.push();b.tr(G.canoaX,0.12+Math.sin(G.time*1.8)*0.07,G.canoaZ);b.rotY(G.canoaDir);
+function drawCanoe(b,x,z,dir,ok){b.push();b.tr(x,0.12+Math.sin(G.time*1.8+x)*0.07,z);b.rotY(dir);
  b.rotZ(Math.sin(G.time*1.5)*0.03);
- const hull=G.canoaOk?C.wood:[0.45,0.34,0.24];
+ const hull=ok?C.wood:[0.45,0.34,0.24];
  b.mat(TILE.wood,0.12,0,0.55);
  b.box(0,0.22,0,1.05,0.42,4.4,hull);
  b.push();b.tr(0,0.3,2.45);b.rotX(-0.5);b.box(0,0,0,0.8,0.36,1.1,hull);b.pop();
  b.push();b.tr(0,0.3,-2.45);b.rotX(0.5);b.box(0,0,0,0.8,0.36,1.1,hull);b.pop();
  b.box(0,0.46,0,0.82,0.1,3.6,[0.35,0.24,0.15]);
  b.box(0,0.5,-0.6,0.9,0.12,0.4,C.trunk);b.box(0,0.5,0.9,0.9,0.12,0.4,C.trunk);
- if(!G.canoaOk){b.mat(TILE.rock,0.08,0,0.8);b.box(0.2,0.55,0.4,0.5,0.08,1.4,C.rockD);}
+ if(!ok){b.mat(TILE.rock,0.08,0,0.8);b.box(0.2,0.55,0.4,0.5,0.08,1.4,C.rockD);}
  /* bandeirinha de lona na popa, balançando */
  b.mat(TILE.bark,0.05,0,1);b.cyl(0,0.4,-2.15,0.045,0.04,1.25,C.trunk,6);
  b.push();b.tr(0,1.5,-2.15);b.rotY(Math.sin(G.time*3.2)*0.35);
@@ -1361,7 +1774,7 @@ function drawFire(b,x,z,lit,scale){const h=groundH(x,z);
 function blobQuad(b,x,y,z,rx,rz,rot,strength){
  b.mat(TILE.blob,0,strength,1,true);
  b.push();b.tr(x,y,z);b.rotY(rot);
- b.quad([-rx,0,-rz],[rx,0,-rz],[rx,0,rz],[-rx,0,rz],[0.04,0.07,0.09],[0,1,0]);
+ b.quad([-rx,0,-rz],[rx,0,-rz],[rx,0,rz],[-rx,0,rz],[0.10,0.14,0.16],[0,1,0]);
  b.pop();}
 function drawBlobShadows(){const b=dyn,lvl=effLevel();b.reset();
  const sx=sunDir[0],sz=sunDir[2],sl=Math.hypot(sx,sz)||1;
@@ -1371,6 +1784,8 @@ function drawBlobShadows(){const b=dyn,lvl=effLevel();b.reset();
   blobQuad(b,G.px,gy+0.05,G.pz,0.62+alt*0.12,0.62+alt*0.12,0,1-alt*0.18);}
  /* canoa sobre a água */
  blobQuad(b,G.canoaX,0.15,G.canoaZ,1.05,3.1,G.canoaDir,0.7);
+ for(const r of mpRemotes()){const gy=Math.max(groundH(r.x,r.z),0.02);
+  blobQuad(b,r.x,gy+0.05,r.z,0.62,0.62,0,0.9);}
  /* palmeiras em pé, dentro do alcance da qualidade */
  const maxD=QTY.shadowDist[lvl];
  palms.forEach((p,i)=>{if(p.state!==0)return;
@@ -1386,27 +1801,31 @@ function drawBlobShadows(){const b=dyn,lvl=effLevel();b.reset();
   if(h>0.1)blobQuad(b,x,h+0.05,z,0.55,0.38,-bd.a,0.32);}
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
  gl.depthMask(false);
- flushDyn(Math.max(shadowAlpha,0.07),0);
+ flushDyn(Math.max(shadowAlpha,0.05),0);
  gl.depthMask(true);gl.disable(gl.BLEND);}
 /* nuvens: vários tufos translúcidos, cor conforme hora/clima */
 function drawClouds(){const b=dyn,lvl=effLevel();b.reset();
+ /* nuvem é branca de dia; pôr do sol só tinge de rosa, temporal é
+    cinza-azulado (nunca marrom). O emissivo segura o lado de baixo
+    clarinho — sem ele a barriga da nuvem virava pedra marrom. */
  let cc=[1,1,1];
- cc=cc.map((v,i)=>lerp(v,[1,0.72,0.55][i],sunsetF*0.65));
- cc=cc.map((v,i)=>lerp(v,[0.15,0.19,0.3][i],nightF));
- if(G.weather===2)cc=cc.map(v=>v*0.45+0.08);
- else if(G.weather===1)cc=cc.map(v=>v*0.72+0.14);
+ cc=cc.map((v,i)=>lerp(v,[1,0.80,0.72][i],sunsetF*0.55));
+ cc=cc.map((v,i)=>lerp(v,[0.36,0.43,0.60][i],nightF));
+ if(G.weather===2)cc=cc.map((v,i)=>lerp(v,[0.60,0.66,0.77][i],0.85));
+ else if(G.weather===1)cc=cc.map((v,i)=>lerp(v,[0.86,0.89,0.95][i],0.8));
  const puffs=QTY.puffs[lvl],mid=(puffs-1)/2;
- b.mat(TILE.plain,0,0,0.05);
+ b.mat(TILE.plain,0,0.50,0.05);
  clouds.slice(0,QTY.clouds[lvl]).forEach(c=>{
   if(Math.hypot(c.x-G.camX,c.z-G.camZ)>250)return;
   b.push();b.tr(c.x,c.y,c.z);
   for(let k=0;k<puffs;k++){const off=k-mid;
-   b.sphere(off*c.s*0.34,Math.sin(k*2.1)*c.s*0.06-Math.abs(off)*c.s*0.045,
-    Math.cos(k*1.7)*c.s*0.16,c.s*(0.36-Math.abs(off)*0.04),cc,0.45);}
+   b.ellipsoid(off*c.s*0.30,Math.sin(k*2.1)*c.s*0.05-Math.abs(off)*c.s*0.03,
+    Math.cos(k*1.7)*c.s*0.13,c.s*(0.44-Math.abs(off)*0.045),
+    c.s*0.20,c.s*0.31,cc,5,8);}
   b.pop();});
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
  gl.depthMask(false);
- flushDyn(0.88,0,{noFog:1});
+ flushDyn(0.82,0,{noFog:1});
  gl.depthMask(true);gl.disable(gl.BLEND);}
 function drawEntities(){
  const b=dyn;b.reset();
@@ -1416,9 +1835,11 @@ function drawEntities(){
   else if(p.state===2){b.push();b.tr(p.x,p.h,p.z);b.mat(TILE.bark,0.05,0,0.9);
    b.cyl(0,0,0,0.3,0.25,0.55,C.trunk,9);
    if(p.regrow<40){const s=1-p.regrow/40;b.push();b.scl(s,s,s);b.tr(0,0.4,0);
-    b.cyl(0,0,0,0.12,0.09,1.6,C.trunk,6);b.mat(TILE.leaf,0.14,0,1,true);
-    for(let i=0;i<6;i++){b.push();b.tr(0,1.65,0);b.rotY(i/6*TAU);b.rotZ(-0.7);
-     b.quad([0,0,-0.2],[1.5,-0.6,0],[0,0,0.2],[0,0,0],C.leaf2,[0,1,0]);b.pop();}
+    b.cyl(0,0,0,0.12,0.09,1.6,C.trunk,6);b.mat(TILE.leaf,0.12,0.02,1,true);
+    b.ellipsoid(0,1.62,0,0.16,0.14,0.16,[0.34,0.44,0.20],3,6);
+    for(let i=0;i<6;i++)
+     frond(b,0,1.68,0,i/6*TAU+0.3,1.55,0.55,-0.55,5,
+      Math.round(p.x*13+p.z*7)*31+i*17);
     b.pop();}
    b.pop();}}
  /* drops */
@@ -1455,7 +1876,7 @@ function drawEntities(){
   b.cyl(0,4.8,0,1.2,1.14,1.3,C.red,10);
   b.mat(TILE.plain,0.3,0.85,0.5);b.cyl(0,7,0,0.85,0.85,1.1,C.yellow,9);
   b.mat(TILE.rock,0.08,0,0.7);b.cone(0,8.1,0,1.15,1.2,C.rockD,9);b.pop();}
- drawCanoe(b);
+ drawCanoe(b,G.canoaX,G.canoaZ,G.canoaDir,G.canoaOk);
  /* caranguejos */
  for(const c of crabs){const h=Math.max(groundH(c.x,c.z),0.05);
   b.push();b.tr(c.x,h+0.18,c.z);b.rotY(c.dir+Math.PI/2);b.mat(TILE.plain,0.35,0,1);
@@ -1475,8 +1896,21 @@ function drawEntities(){
   for(const s of[-1,1]){b.push();b.rotZ(s*flap);
    b.quad([0,0,-0.22],[1.35*s,0.15,-0.05],[1.35*s,0.15,0.3],[0,0,0.3],C.white,[0,1,0]);b.pop();}
   b.pop();}
+ drawPOIs(b);
+ /* barbatana de tubarão rondando na travessia (água funda de canoa) */
+ if(G.naCanoa&&groundH(G.px,G.pz)<-2.6){
+  const a=G.time*0.55,fx=G.px+Math.cos(a)*7,fz=G.pz+Math.sin(a)*7;
+  b.push();b.tr(fx,0.05+Math.sin(G.time*2.2)*0.08,fz);b.rotY(-a);
+  b.mat(TILE.plain,0.35,0,0.8);
+  b.quad([0,0,-0.9],[0,0,0.9],[0,0.95,0.25],[0,0.95,0.25],[0.32,0.42,0.52],[1,0,0]);
+  b.quad([0,0,0.9],[0,0,-0.9],[0,0.95,0.25],[0,0.95,0.25],[0.26,0.35,0.45],[-1,0,0]);
+  b.pop();}
+ drawRemotePlayers(b);
  /* feixe do objetivo */
- drawCharacter(b);
+ drawCharacter(b,{x:G.px,y:G.py,z:G.pz,heading:G.heading,animT:G.animT,
+  moving:Math.hypot(joy.x,joy.y)>0.12||keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD,
+  actionAnim:G.actionAnim,actionKind:G.actionKind,naCanoa:G.naCanoa,
+  fishState:G.fishState,look:P});
  flushDyn();
  drawClouds();
  const t=objectiveTarget();
@@ -1521,6 +1955,77 @@ function drawPoints(){let n=0;
    ptCol[n*3]=1;ptCol[n*3+1]=1;ptCol[n*3+2]=0.92;n++;}
   flushPoints(n,nightF*0.95,Math.max(3,canvas.height*0.007));}}
 
+/* ---------- pontos de interesse (v1.8) ---------- */
+function drawPOIs(b){
+ /* 💧 lagoa: disco azul na depressão + vitórias-régias + pedras na borda */
+ {const q=POIS.lagoa,gy=groundH(q.x,q.z);
+  b.push();b.tr(q.x,gy+0.22,q.z);
+  b.mat(TILE.water,0.85,0.10,0.35);
+  b.cyl(0,-0.06,0,q.r*0.92,q.r*0.92,0.10,[0.16,0.62,0.88],22);
+  b.mat(TILE.leaf,0.25,0.04,1,true);
+  for(let i=0;i<6;i++){const a=i*1.13+0.4,d=q.r*(0.3+0.13*(i%3));
+   b.cyl(Math.cos(a)*d,0.05,Math.sin(a)*d,0.55,0.55,0.05,[0.22,0.68,0.34],9);}
+  b.mat(TILE.plain,0.1,0.12,0.8);
+  for(let i=0;i<4;i++){const a=i*1.7+1;
+   b.sphere(Math.cos(a)*q.r*0.55,0.16,Math.sin(a)*q.r*0.55,0.16,C.flower,0.7,4,7);}
+  b.pop();
+  b.mat(TILE.rock,0.12,0,0.8);
+  for(let i=0;i<9;i++){const a=i/9*TAU+0.25;
+   const x=q.x+Math.cos(a)*(q.r+0.6),z=q.z+Math.sin(a)*(q.r+0.6);
+   b.sphere(x,groundH(x,z)+0.15,z,0.55+0.3*Math.sin(i*2.4),C.rock,0.72,5,8);}}
+ /* 🔭 mirante: plataforma de madeira no alto + bandeira */
+ {const q=POIS.mirante,gy=groundH(q.x,q.z);
+  b.push();b.tr(q.x,gy,q.z);
+  b.mat(TILE.bark,0.05,0,1);
+  for(const sx of[-1,1])for(const sz of[-1,1])
+   b.cyl(sx*1.5,0,sz*1.5,0.14,0.12,1.5,C.trunk,7);
+  b.mat(TILE.wood,0.08,0,0.7);
+  b.box(0,1.55,0,3.9,0.22,3.9,C.wood);
+  b.box(0,1.72,-1.85,3.9,0.12,0.14,C.trunk);
+  b.box(-1.85,1.72,0,0.14,0.12,3.9,C.trunk);
+  b.box(1.85,1.72,0,0.14,0.12,3.9,C.trunk);
+  for(let i=0;i<3;i++)b.box(0,0.35+i*0.42,2.35-i*0.42,1.5,0.16,0.5,C.wood);
+  b.mat(TILE.bark,0.05,0,1);b.cyl(1.55,1.6,-1.55,0.05,0.04,2.6,C.trunk,6);
+  b.push();b.tr(1.55,4.05,-1.55);b.rotY(Math.sin(G.time*2.6)*0.4);
+  b.mat(TILE.sail,0.03,0.06,1,true);
+  b.quad([0,0,0],[1.15,-0.2,0],[1.15,-0.62,0],[0,-0.48,0],[0.95,0.55,0.15],[0,0,1]);
+  b.quad([0,-0.48,0],[1.15,-0.62,0],[1.15,-0.2,0],[0,0,0],[0.95,0.55,0.15],[0,0,-1]);
+  b.pop();b.mat();b.pop();}
+ /* 🕳️ gruta: arco de pedra com interior escuro (cristal dentro) */
+ {const q=POIS.gruta,gy=groundH(q.x,q.z);
+  b.push();b.tr(q.x,gy,q.z);b.rotY(0.7);
+  b.mat(TILE.rock,0.1,0,0.65);
+  b.ellipsoid(-2.1,1.3,0,1.5,1.9,1.6,C.rockD,6,9);
+  b.ellipsoid(2.1,1.3,0,1.5,1.9,1.6,C.rockD,6,9);
+  b.ellipsoid(0,3.1,-0.3,3.0,1.3,2.0,C.rock,6,10);
+  b.ellipsoid(-1.2,2.6,0.5,1.6,1.0,1.4,C.rock,5,8);
+  b.ellipsoid(1.4,2.7,0.4,1.5,0.95,1.3,C.rock,5,8);
+  b.mat(TILE.plain,0,0,0.5); /* fundo escuro da caverna */
+  b.box(0,1.35,-1.7,4.4,2.9,0.4,[0.10,0.10,0.14]);
+  b.mat(TILE.rock,0.1,0,0.8);
+  b.sphere(-3.1,0.3,1.6,0.7,C.rock,0.7,5,8);
+  b.sphere(3.2,0.25,1.4,0.55,C.rock,0.7,5,8);
+  b.mat();b.pop();}
+ /* 🚢 destroços: casco quebrado inclinado na praia + mastro caído */
+ {const q=POIS.destrocos,gy=Math.max(groundH(q.x,q.z),0.05);
+  b.push();b.tr(q.x,gy+0.15,q.z);b.rotY(-0.65);b.rotZ(0.16);
+  b.mat(TILE.wood,0.1,0,0.55);
+  b.box(0,0.55,0,2.3,1.1,6.4,[0.50,0.36,0.24]);
+  b.push();b.tr(0,0.85,3.7);b.rotX(-0.55);b.box(0,0,0,1.7,0.9,1.9,[0.55,0.40,0.27]);b.pop();
+  b.box(0,1.16,0,1.9,0.14,5.6,[0.36,0.25,0.16]);
+  b.box(-0.55,1.45,-1.4,0.85,0.85,0.85,C.wood);       /* caixote */
+  b.cyl(0.6,1.2,0.9,0.42,0.42,0.95,[0.58,0.42,0.27],9); /* barril */
+  b.mat(TILE.rock,0.08,0,0.8);
+  b.box(0.4,1.0,2.2,0.9,0.5,1.3,C.rockD);              /* buraco tampado de pedra */
+  b.push();b.tr(0.9,0.5,-3.4);b.rotZ(1.15);            /* mastro caído */
+  b.mat(TILE.bark,0.05,0,1);b.cyl(0,0,0,0.11,0.08,5.2,C.trunk,7);
+  b.push();b.tr(0,4.4,0);b.rotY(Math.sin(G.time*2.2)*0.3);
+  b.mat(TILE.sail,0.03,0,1,true);
+  b.quad([0,0,0],[1.3,-0.35,0],[1.05,-1.15,0],[0,-0.85,0],[0.92,0.88,0.78],[0,0,1]);
+  b.quad([0,-0.85,0],[1.05,-1.15,0],[1.3,-0.35,0],[0,0,0],[0.92,0.88,0.78],[0,0,-1]);
+  b.pop();b.pop();b.mat();b.pop();}
+}
+
 /* ---------- céu, minimapa, loop ---------- */
 function skyColors(){const t=G.dayT;
  const day=[0.45,0.76,0.96],sunset=[0.98,0.55,0.32],night=[0.07,0.13,0.28];
@@ -1549,24 +2054,31 @@ function skyColors(){const t=G.dayT;
  sunCol=sunCol.map((v,i)=>lerp(v,moonSun[i],nightF));
  sunCol=sunCol.map(v=>v*(0.35+0.65*sunI+nightF*0.5)); /* luar forte o bastante pra enxergar */
  hemiSky=horizonCol.map(v=>clamp(v*0.92+0.06,0,1));
- hemiGround=[0.52,0.48,0.34].map((v,i)=>lerp(v,[0.17,0.2,0.3][i],nightF));
+ hemiGround=[0.68,0.62,0.47].map((v,i)=>lerp(v,[0.20,0.23,0.33][i],nightF));
  if(G.weather>=1){hemiSky=hemiSky.map(v=>v*0.8+0.08);
   hemiGround=hemiGround.map(v=>v*0.8+0.04);}
- ambient=lerp(0.58,0.92,nightF);
- shadowAlpha=clamp(Math.sin(ang),0,1)*0.36*(1-nightF*0.75)*
+ ambient=lerp(0.72,0.92,nightF);
+ shadowAlpha=clamp(Math.sin(ang),0,1)*0.27*(1-nightF*0.75)*
   (G.weather===2?0.3:G.weather===1?0.55:1);
  const mang=(t-0.75)*TAU;
  moonPos=[G.px+Math.cos(mang)*240,Math.sin(mang)*170+14,G.pz-80];
  return c;}
 function drawMinimap(){const cv=$("minimap"),ctx=cv.getContext("2d"),W=cv.width,H=cv.height;
  ctx.clearRect(0,0,W,H);
- const map=(x,z)=>[W/2+x*0.62,H/2+(z+55)*0.62];
+ /* encaixa o mundo inteiro (x -110..220, z -260..90) no círculo */
+ const sc=Math.min(W/(WORLD.x1-WORLD.x0),H/(WORLD.z1-WORLD.z0))*0.94;
+ const map=(x,z)=>[W/2+(x-(WORLD.x0+WORLD.x1)/2)*sc,H/2+(z-(WORLD.z0+WORLD.z1)/2)*sc];
  for(const I of ISLANDS){const[x,y]=map(I.x,I.z);
-  ctx.fillStyle="#e8cf8f";ctx.beginPath();ctx.arc(x,y,I.r*0.62,0,TAU);ctx.fill();
-  ctx.fillStyle="#3fae5a";ctx.beginPath();ctx.arc(x,y,I.r*0.4,0,TAU);ctx.fill();}
+  ctx.fillStyle="#e8cf8f";ctx.beginPath();ctx.arc(x,y,I.r*0.76*sc,0,TAU);ctx.fill();
+  ctx.fillStyle="#3fae5a";ctx.beginPath();ctx.arc(x,y,I.r*0.48*sc,0,TAU);ctx.fill();}
  const dot=(x,z,c,r)=>{const[a,b]=map(x,z);ctx.fillStyle=c;ctx.beginPath();ctx.arc(a,b,r||4,0,TAU);ctx.fill();};
+ dot(POIS.lagoa.x,POIS.lagoa.z,"#2ea8ff",4);
+ dot(POIS.mirante.x,POIS.mirante.z,"#fff",3.5);
+ dot(POIS.gruta.x,POIS.gruta.z,"#9adcff",4);
+ dot(POIS.destrocos.x,POIS.destrocos.z,"#c98a4b",4);
  dot(G.canoaX,G.canoaZ,"#8a5a2b",5);dot(fireSpot.x,fireSpot.z,"#ff7a1a",5);
  const t=objectiveTarget();if(t)dot(t[0],t[2],"#ffd166",6);
+ for(const r of mpRemotes()){dot(r.x,r.z,"#fff",5);dot(r.x,r.z,"#2ea8ff",3.5);}
  dot(G.px,G.pz,"#fff",6);dot(G.px,G.pz,"#e84393",4);
  ctx.fillStyle="#fff";ctx.font="bold 17px system-ui";ctx.fillText("N",W/2-6,20);}
 let lastT=performance.now(),emaFps=60,lowT=0,highT=0,qualCooldown=0;
@@ -1610,7 +2122,8 @@ function drawSky(){gl.disable(gl.DEPTH_TEST);gl.depthMask(false);
     moonPos[2]+rz*ca+uz*cb-fz*depth,cr,[0.82,0.86,0.95],1,10,14);}
   flushDyn(1,0.85,{noFog:1});}
  gl.depthMask(true);gl.enable(gl.DEPTH_TEST);}
-function frame(now){requestAnimationFrame(frame);
+function frame(now){
+requestAnimationFrame(frame);
  const rawDt=(now-lastT)/1000;
  let dt=Math.min(rawDt,0.05);lastT=now;if(!(dt>0))dt=0.016;
  /* qualidade automática: fps médio (EMA), desce se <45 por 2,5s,
@@ -1623,7 +2136,7 @@ function frame(now){requestAnimationFrame(frame);
   else if(qualCooldown<=0&&highT>5&&autoLevel<2){autoLevel++;highT=0;qualCooldown=4;applyQuality(false);}}
  if(G.playing&&!G.paused)update(dt);
  else{G.time+=dt;for(const b of birds)b.a+=b.sp*dt;
-  for(const c of clouds){c.x+=c.v*dt;if(c.x>170)c.x=-170;}
+  for(const c of clouds){c.x+=c.v*dt;if(c.x>280)c.x=-180;}
   const cd=15;G.camYaw+=dt*0.07;
   G.camX=G.px-Math.sin(G.camYaw)*cd;G.camZ=G.pz-Math.cos(G.camYaw)*cd;G.camY=G.py+6.5;}
  const sky=skyColors();
@@ -1631,18 +2144,375 @@ function frame(now){requestAnimationFrame(frame);
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.enable(gl.DEPTH_TEST);
  const asp=canvas.width/Math.max(canvas.height,1);
- const proj=mPersp(1.08,asp,0.1,420);
+ const proj=mPersp(1.08,asp,0.1,760);
  const look=[G.px,G.py+1.7,G.pz];
  viewProj=mMul(proj,mLook([G.camX,G.camY,G.camZ],look,[0,1,0]));
  drawSky();
- drawMesh(terrainMesh,mIdent(),0,1);
- drawMesh(decorMesh,mIdent(),0,1,
-  {count:Math.floor(decorMesh.count*QTY.decor[effLevel()]/3)*3});
- if(palmMesh)drawMesh(palmMesh,mIdent(),0,1);
+ /* culling por centro do lote: ilha longe nem entra no desenho */
+ const perto=(m,d)=>Math.hypot(m.cx-G.camX,m.cz-G.camZ)<d;
+ for(const m of terrainMeshes)if(perto(m,340))drawMesh(m,mIdent(),0,1);
+ for(const m of decorMeshes)if(perto(m,250))drawMesh(m,mIdent(),0,1,
+  {count:Math.floor(m.count*QTY.decor[effLevel()]/3)*3});
+ for(const pm of palmMeshes)if(perto(pm,260))drawMesh(pm,mIdent(),0,1);
  drawWater(G.time,G.weather===2);
  drawBlobShadows();
  drawEntities();
- if(G.playing)drawMinimap();}
+ if(G.playing)drawMinimap();
+ mpFrame(dt);}
+/* =====================================================================
+   v1.8 — PWA (instalar, offline, paisagem) + MULTIPLAYER aberto (web)
+   ---------------------------------------------------------------------
+   Multiplayer sem servidor nosso e sem conta: WebRTC DataChannels
+   (conexão direta entre os aparelhos). A sinalização (troca inicial de
+   endereços) usa o broker público e gratuito do PeerJS, carregado por
+   CDN SÓ quando o jogador abre o multiplayer — se a CDN ou o broker
+   estiverem fora do ar, mostra erro em português e o jogo sozinho
+   continua normal. Topologia estrela: quem cria a sala (anfitrião) é a
+   autoridade de dia/clima e repassa o estado de todo mundo (máx. 8).
+   Recursos (cocos, madeira…) são locais de cada jogador.
+   ===================================================================== */
+/*MP-PURE-START*/
+const MP_EMOTES=["👋","❤️","😂","🎉","Vem cá!","Achei coco! 🥥","Socorro! 🦈","Bora pra outra ilha! 🛶"];
+const MP_CODE_CHARS="ABCDEFGHJKMNPQRSTUVWXYZ23456789"; /* sem I/L/O/0/1: não confunde */
+function mpGenCode(rand){const r=rand||Math.random;let c="";
+ for(let i=0;i<6;i++)c+=MP_CODE_CHARS[Math.floor(r()*MP_CODE_CHARS.length)%MP_CODE_CHARS.length];
+ return c;}
+function mpValidCode(c){return typeof c==="string"&&/^[A-HJ-NP-Z2-9]{6}$/.test(c);}
+function mpSanitizeNick(s){
+ const limpo=String(s==null?"":s).replace(/[<>&"'`\\]/g,"")
+  .replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim().slice(0,14);
+ return limpo||"Náufraga";}
+function mpClampLook(a){const L=Array.isArray(a)?a:[];
+ const c=(v,max)=>Math.min(Math.max(Math.round(+v)||0,0),max);
+ return{pele:c(L[0],3),cabeloCor:c(L[1],3),estilo:c(L[2],2),roupa:c(L[3],2),flor:c(L[4],3)};}
+const MP_ACTIONS=["","chop","dig","fish"];
+/* estado compacto pra rede (~10x/s): arredondado pra gastar pouca banda */
+function mpEncodeState(st){const r2=v=>Math.round(v*100)/100;
+ return{n:mpSanitizeNick(st.nick),
+  l:[st.look.pele,st.look.cabeloCor,st.look.estilo,st.look.roupa,st.look.flor],
+  x:r2(st.x),y:r2(st.y),z:r2(st.z),h:r2(st.heading),
+  m:st.moving?1:0,a:MP_ACTIONS.indexOf(st.actionKind||""),
+  aa:st.actionAnim>0?1:0,b:st.naCanoa?1:0,f:st.fishState|0};}
+function mpDecodeState(o){ /* valida/clampa tudo que vem da rede */
+ if(!o||typeof o!=="object")return null;
+ const num=(v,a,b)=>{v=+v;return isFinite(v)?Math.min(Math.max(v,a),b):null;};
+ const x=num(o.x,-140,250),y=num(o.y,-2,30),z=num(o.z,-290,120),h=num(o.h,-20,20);
+ if(x===null||y===null||z===null||h===null)return null;
+ return{nick:mpSanitizeNick(o.n),look:mpClampLook(o.l),x,y,z,heading:h,
+  moving:!!o.m,actionKind:MP_ACTIONS[Math.min(Math.max(o.a|0,0),3)]||"",
+  actionAnim:o.aa?0.45:0,naCanoa:!!o.b,fishState:Math.min(Math.max(o.f|0,0),2)};}
+function mpInterp(a,b,t){ /* suaviza entre pacotes (posição + giro pelo caminho curto) */
+ let d=(b.heading-a.heading)%(Math.PI*2);
+ if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;
+ return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t,
+  heading:a.heading+d*t};}
+/*MP-PURE-END*/
+
+const MP={peer:null,conns:new Map(),remotes:new Map(),isHost:false,code:"",
+ connected:false,syncTimer:null,connecting:false,myId:""};
+function mpIsGuest(){return MP.connected&&!MP.isHost;}
+function mpRemotes(){return Array.from(MP.remotes.values()).map(r=>r.cur);}
+function mpNick(){return mpSanitizeNick(P.nome||P.charNome);}
+function mpLocalState(){return mpEncodeState({nick:mpNick(),look:P,
+ x:G.px,y:G.py,z:G.pz,heading:G.heading,
+ moving:Math.hypot(joy.x,joy.y)>0.12||keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD,
+ actionKind:G.actionKind,actionAnim:G.actionAnim,naCanoa:G.naCanoa,
+ fishState:G.fishState});}
+function mpStatus(msg){$("mpStatus").textContent=msg||"";}
+function mpEnsureGame(){if(!G.playing)startGame(hasSave());
+ else if(G.paused){G.paused=false;showScreen("");}}
+let peerJsPromise=null;
+function mpLoadPeerJS(){ /* CDN só quando precisa; single player nem encosta */
+ if(window.Peer)return Promise.resolve();
+ if(peerJsPromise)return peerJsPromise;
+ peerJsPromise=new Promise((resolve,reject)=>{
+  const sc=document.createElement("script");
+  sc.src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js";
+  const to=setTimeout(()=>reject(new Error("timeout")),14000);
+  sc.onload=()=>{clearTimeout(to);window.Peer?resolve():reject(new Error("sem Peer"));};
+  sc.onerror=()=>{clearTimeout(to);peerJsPromise=null;reject(new Error("cdn"));};
+  document.head.appendChild(sc);});
+ return peerJsPromise;}
+function mpErroRede(){mpStatus("😕 Não deu pra conectar no serviço de salas agora. Confere a internet e tenta de novo — jogar sozinho continua normal.");
+ toast("🌐 Multiplayer indisponível agora, tenta de novo daqui a pouco");}
+function mpUpsertRemote(id,decoded){
+ if(!decoded||id===MP.myId)return;
+ let r=MP.remotes.get(id);
+ if(!r){r={id,cur:Object.assign({},decoded,{animT:0}),target:decoded,
+   bubble:"",bubbleT:0,label:null};
+  MP.remotes.set(id,r);}
+ r.target=decoded;r.cur.nick=decoded.nick;r.cur.look=decoded.look;
+ r.cur.moving=decoded.moving;r.cur.actionKind=decoded.actionKind;
+ r.cur.naCanoa=decoded.naCanoa;r.cur.fishState=decoded.fishState;
+ if(decoded.actionAnim>0&&r.cur.actionAnim<=0)r.cur.actionAnim=0.45;
+ mpSyncLabels();mpUpdateList();}
+function mpRemoveRemote(id){const r=MP.remotes.get(id);
+ if(r&&r.label)r.label.remove();MP.remotes.delete(id);mpUpdateList();}
+function mpSyncLabels(){const box=$("nameTags");
+ for(const r of MP.remotes.values()){
+  if(!r.label){r.label=document.createElement("div");
+   r.label.className="nameTag";box.appendChild(r.label);}
+  const bub=r.bubbleT>0?'<span class="bubble"></span>':"";
+  const html=bub+'<span class="nm"></span>';
+  if(r.label._html!==html){r.label.innerHTML=html;r.label._html=html;}
+  if(r.bubbleT>0)r.label.querySelector(".bubble").textContent=r.bubble;
+  r.label.querySelector(".nm").textContent=r.cur.nick;}}
+function mpUpdateList(){const el=$("mpList");
+ if(!MP.connected){el.style.display="none";$("mpJogadores").textContent="";return;}
+ const nomes=[mpNick()+" (você)"+(MP.isHost?" 👑":"")];
+ for(const r of MP.remotes.values())nomes.push(r.cur.nick);
+ el.style.display="block";
+ el.innerHTML="🌐 Sala "+MP.code+"<br>"+nomes.map(n=>{
+  const d=document.createElement("div");d.textContent="🧍 "+n;return d.outerHTML;}).join("");
+ $("mpJogadores").textContent="Na sala ("+nomes.length+"/8): "+nomes.join(", ");}
+function mpShowBubble(id,text){const r=MP.remotes.get(id);
+ if(r){r.bubble=text;r.bubbleT=3.2;mpSyncLabels();}}
+function mpBroadcast(msg){for(const c of MP.conns.values())
+ try{if(c.open)c.send(msg);}catch(e){}}
+function mpSendEmote(i){const text=MP_EMOTES[i];if(!text||!MP.connected)return;
+ toast("Você: "+text);
+ if(MP.isHost)mpBroadcast({t:"emote",id:MP.myId,nick:mpNick(),e:i});
+ else{const c=MP.conns.values().next().value;
+  try{if(c&&c.open)c.send({t:"emote",e:i});}catch(e){}}}
+function mpSyncTick(){if(!MP.connected)return;
+ if(MP.isHost){const players=[Object.assign({id:MP.myId},mpLocalState())];
+  for(const[id,c]of MP.conns)if(c._state)players.push(Object.assign({id},c._state));
+  mpBroadcast({t:"world",dayT:G.dayT,weather:G.weather,players});}
+ else{const c=MP.conns.values().next().value;
+  try{if(c&&c.open)c.send({t:"s",s:mpLocalState()});}catch(e){}}}
+function mpStartSync(){mpStopSync();MP.syncTimer=setInterval(mpSyncTick,100);}
+function mpStopSync(){if(MP.syncTimer)clearInterval(MP.syncTimer);MP.syncTimer=null;}
+function mpCleanup(aviso){mpStopSync();
+ for(const c of MP.conns.values())try{c.close();}catch(e){}
+ MP.conns.clear();
+ if(MP.peer)try{MP.peer.destroy();}catch(e){}
+ MP.peer=null;MP.connected=false;MP.isHost=false;MP.code="";MP.myId="";
+ MP.connecting=false;
+ for(const id of Array.from(MP.remotes.keys()))mpRemoveRemote(id);
+ $("mpSalaBox").classList.add("hidden");$("mpCriarBox").classList.remove("hidden");
+ $("btnEmote").classList.add("hidden");$("emoteBar").style.display="none";
+ mpUpdateList();if(aviso)toast(aviso);}
+function mpConnectedUI(){MP.connected=true;mpStartSync();mpUpdateList();
+ $("btnEmote").classList.remove("hidden");
+ $("mpCriarBox").classList.add("hidden");$("mpSalaBox").classList.remove("hidden");
+ $("mpCodigo").textContent=MP.code;}
+/* ---- anfitrião ---- */
+function mpHostConn(conn){
+ if(MP.conns.size>=7){conn.on("open",()=>{
+   try{conn.send({t:"full"});}catch(e){}setTimeout(()=>conn.close(),400);});return;}
+ MP.conns.set(conn.peer,conn);conn._nick="Alguém";
+ conn.on("data",msg=>{if(!msg||typeof msg!=="object")return;
+  if(msg.t==="hello"){conn._nick=mpSanitizeNick(msg.nick);
+   const look=mpClampLook(msg.l);
+   conn._state=mpEncodeState({nick:conn._nick,look,x:SPAWN.x,y:groundH(SPAWN.x,SPAWN.z),
+    z:SPAWN.z,heading:Math.PI,moving:false,actionKind:"",actionAnim:0,
+    naCanoa:false,fishState:0});
+   mpUpsertRemote(conn.peer,mpDecodeState(conn._state));
+   try{conn.send({t:"welcome",code:MP.code,dayT:G.dayT,weather:G.weather});}catch(e){}
+   toast("🧍 "+conn._nick+" entrou na sala! 🎉");beep(880,0.18,"triangle",0.12);
+   mpBroadcast({t:"sys",msg:"🧍 "+conn._nick+" entrou na sala! 🎉"});}
+  else if(msg.t==="s"){const d=mpDecodeState(msg.s);
+   if(d){conn._nick=d.nick;conn._state=mpEncodeState(d);mpUpsertRemote(conn.peer,d);}}
+  else if(msg.t==="emote"&&MP_EMOTES[msg.e|0]){
+   const text=MP_EMOTES[msg.e|0];
+   mpShowBubble(conn.peer,text);toast(conn._nick+": "+text);
+   mpBroadcast({t:"emote",id:conn.peer,nick:conn._nick,e:msg.e|0});}});
+ const sair=()=>{if(!MP.conns.has(conn.peer))return;
+  MP.conns.delete(conn.peer);mpRemoveRemote(conn.peer);
+  toast("👋 "+conn._nick+" saiu da sala");
+  mpBroadcast({t:"sys",msg:"👋 "+conn._nick+" saiu da sala"});};
+ conn.on("close",sair);conn.on("error",sair);}
+async function mpCreateRoom(){if(MP.connecting||MP.connected)return;
+ MP.connecting=true;mpStatus("⏳ Criando a sala…");
+ try{await mpLoadPeerJS();}catch(e){MP.connecting=false;mpErroRede();return;}
+ const tenta=(vez)=>{
+  const code=mpGenCode();
+  const peer=new window.Peer("naufraga-"+code);
+  MP.peer=peer;
+  peer.on("open",()=>{MP.isHost=true;MP.code=code;MP.myId="host";
+   MP.connecting=false;mpConnectedUI();mpEnsureGame();
+   mpStatus("✅ Sala criada! Passa o código pros amigos e toca em Voltar pra jogar.");
+   toast("🏝️ Sala "+code+" criada! Passa o código pros amigos");});
+  peer.on("connection",mpHostConn);
+  peer.on("error",err=>{
+   if(err&&err.type==="unavailable-id"&&vez<3){try{peer.destroy();}catch(e){}tenta(vez+1);return;}
+   if(MP.connected){toast("🌐 A conexão da sala caiu — o jogo continua sozinho");
+    mpCleanup();mpStatus("A conexão caiu. Cria outra sala quando quiser.");return;}
+   MP.connecting=false;mpCleanup();mpErroRede();});
+  peer.on("disconnected",()=>{try{peer.reconnect();}catch(e){}});};
+ tenta(0);}
+/* ---- convidado ---- */
+async function mpJoinRoom(codeRaw){
+ const code=String(codeRaw||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+ if(!mpValidCode(code)){mpStatus("✏️ O código tem 6 letras/números, tipo K7PX2A. Confere e tenta de novo.");return;}
+ if(MP.connecting||MP.connected)return;
+ MP.connecting=true;mpStatus("⏳ Entrando na sala "+code+"…");
+ try{await mpLoadPeerJS();}catch(e){MP.connecting=false;mpErroRede();return;}
+ const peer=new window.Peer();MP.peer=peer;
+ const falhou=msg=>{if(MP.connected)return;MP.connecting=false;mpCleanup();mpStatus(msg);};
+ const to=setTimeout(()=>falhou("😕 Demorou demais. A sala "+code+" ainda tá aberta? Confere o código e tenta de novo."),16000);
+ peer.on("open",id=>{MP.myId=id;
+  const conn=peer.connect("naufraga-"+code,{reliable:true});
+  MP.conns.set("host",conn);
+  conn.on("open",()=>{clearTimeout(to);MP.isHost=false;MP.code=code;
+   MP.connecting=false;mpConnectedUI();mpEnsureGame();showScreen("");
+   try{conn.send({t:"hello",nick:mpNick(),
+    l:[P.pele,P.cabeloCor,P.estilo,P.roupa,P.flor]});}catch(e){}
+   toast("🎉 Você entrou na sala "+code+"! Procura teus amigos no minimapa");});
+  conn.on("data",msg=>{if(!msg||typeof msg!=="object")return;
+   if(msg.t==="welcome"){if(isFinite(msg.dayT))G.dayT=msg.dayT;
+    if(isFinite(msg.weather))G.weather=clamp(msg.weather|0,0,2);updateHUD();}
+   else if(msg.t==="full"){clearTimeout(to);
+    mpCleanup();mpStatus("😅 A sala tá cheia (8 pessoas). Pede pra criarem outra!");
+    showScreen("mpScreen");}
+   else if(msg.t==="world"){
+    if(isFinite(msg.dayT))G.dayT=((msg.dayT%1)+1)%1;
+    if(isFinite(msg.weather))G.weather=clamp(msg.weather|0,0,2);
+    const vistos=new Set();
+    for(const p of(msg.players||[])){if(!p||p.id===MP.myId)continue;
+     vistos.add(p.id);mpUpsertRemote(p.id,mpDecodeState(p));}
+    for(const id of Array.from(MP.remotes.keys()))
+     if(!vistos.has(id))mpRemoveRemote(id);}
+   else if(msg.t==="emote"&&MP_EMOTES[msg.e|0]){
+    const text=MP_EMOTES[msg.e|0];
+    if(msg.id&&msg.id!==MP.myId){mpShowBubble(msg.id,text);
+     toast(mpSanitizeNick(msg.nick)+": "+text);}}
+   else if(msg.t==="sys"&&typeof msg.msg==="string")
+    toast(msg.msg.slice(0,90));});
+  const caiu=()=>{clearTimeout(to);
+   if(MP.connected){mpCleanup("👋 O anfitrião saiu — a sessão acabou, mas teu jogo continua!");
+    mpStatus("O anfitrião saiu da sala.");}
+   else falhou("😕 Não achei a sala "+code+". Confere o código e se teu amigo já criou a sala.");};
+  conn.on("close",caiu);conn.on("error",caiu);});
+ peer.on("error",err=>{clearTimeout(to);
+  if(err&&err.type==="peer-unavailable")
+   falhou("😕 Não achei a sala "+code+". Confere o código e se teu amigo já criou a sala.");
+  else if(!MP.connected){MP.connecting=false;mpCleanup();mpErroRede();}});
+ peer.on("disconnected",()=>{try{peer.reconnect();}catch(e){}});}
+/* ---- desenho/interpolação dos remotos + etiquetas ---- */
+function drawRemotePlayers(b){
+ for(const r of MP.remotes.values()){const c=r.cur;
+  if(Math.hypot(c.x-G.camX,c.z-G.camZ)>240)continue;
+  if(c.naCanoa)drawCanoe(b,c.x,c.z,c.heading,true);
+  drawCharacter(b,{x:c.x,y:c.y,z:c.z,heading:c.heading,animT:c.animT,
+   moving:c.moving,actionAnim:c.actionAnim,actionKind:c.actionKind,
+   naCanoa:c.naCanoa,fishState:c.fishState,look:c.look});}}
+function mpFrame(dt){
+ if(MP.remotes.size===0)return;
+ const t=1-Math.exp(-dt*10);
+ for(const r of MP.remotes.values()){
+  const s=mpInterp(r.cur,r.target,t);
+  r.cur.x=s.x;r.cur.y=s.y;r.cur.z=s.z;r.cur.heading=s.heading;
+  if(r.cur.moving)r.cur.animT+=dt*9;
+  r.cur.actionAnim=Math.max(0,r.cur.actionAnim-dt);
+  if(r.bubbleT>0){r.bubbleT-=dt;if(r.bubbleT<=0)mpSyncLabels();}
+  if(r.label){const m=viewProj,x=r.cur.x,y=r.cur.y+2.75,z=r.cur.z;
+   const w=m[3]*x+m[7]*y+m[11]*z+m[15];
+   if(w<=0.1||!G.playing){r.label.style.display="none";continue;}
+   const cx=(m[0]*x+m[4]*y+m[8]*z+m[12])/w;
+   const cy=(m[1]*x+m[5]*y+m[9]*z+m[13])/w;
+   if(cx<-1.1||cx>1.1||cy<-1.1||cy>1.1){r.label.style.display="none";continue;}
+   r.label.style.display="block";
+   r.label.style.left=((cx*0.5+0.5)*innerWidth)+"px";
+   r.label.style.top=((0.5-cy*0.5)*innerHeight)+"px";}}}
+/* ---- UI do multiplayer ---- */
+function mpOpen(){showScreen("mpScreen");mpUpdateList();
+ if(!MP.connected)mpStatus("");}
+$("btnMulti").addEventListener("click",mpOpen);
+$("btnMultiPausa").addEventListener("click",mpOpen);
+$("btnMpVoltar").addEventListener("click",()=>{
+ if(G.playing)showScreen("");else showScreen("startScreen");});
+$("btnCriarSala").addEventListener("click",mpCreateRoom);
+$("btnEntrarSala").addEventListener("click",()=>mpJoinRoom($("inSalaCodigo").value));
+$("inSalaCodigo").addEventListener("keydown",e=>{
+ if(e.key==="Enter")mpJoinRoom($("inSalaCodigo").value);});
+$("btnSairSala").addEventListener("click",()=>{
+ mpCleanup("👋 Você saiu da sala. O jogo continua sozinho!");
+ mpStatus("Você saiu da sala.");});
+$("btnCopiarConvite").addEventListener("click",async()=>{
+ const url=location.origin+location.pathname+"?sala="+MP.code;
+ try{await navigator.clipboard.writeText(url);
+  toast("🔗 Link de convite copiado! Manda pros amigos");}
+ catch(e){prompt("Copia o link de convite:",url);}});
+{const bar=$("emoteBar");
+ MP_EMOTES.forEach((text,i)=>{const btn=document.createElement("button");
+  btn.textContent=text;
+  btn.addEventListener("click",()=>{mpSendEmote(i);bar.style.display="none";});
+  bar.appendChild(btn);});
+ $("btnEmote").addEventListener("click",()=>{
+  bar.style.display=bar.style.display==="flex"?"none":"flex";});}
+addEventListener("beforeunload",()=>{if(MP.peer)try{MP.peer.destroy();}catch(e){}});
+/* convite por link ?sala=CODIGO: abre já com o código preenchido */
+{const sala=new URLSearchParams(location.search).get("sala");
+ if(sala&&mpValidCode(sala.toUpperCase())){
+  $("inSalaCodigo").value=sala.toUpperCase();mpOpen();
+  mpStatus("🎉 Te chamaram pra sala "+sala.toUpperCase()+"! Toca em Entrar na sala 👇");}}
+
+/* ---------- PWA: instalar, offline, paisagem ---------- */
+let deferredInstall=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();
+ deferredInstall=e;$("btnInstalar").classList.remove("hidden");});
+$("btnInstalar").addEventListener("click",async()=>{
+ if(!deferredInstall)return;
+ deferredInstall.prompt();
+ const escolha=await deferredInstall.userChoice.catch(()=>null);
+ if(escolha&&escolha.outcome==="accepted"){
+  $("btnInstalar").classList.add("hidden");
+  toast("📲 Instalando… depois é só abrir pelo ícone 🌴");}
+ deferredInstall=null;});
+addEventListener("appinstalled",()=>{
+ $("btnInstalar").classList.add("hidden");
+ toast("🎉 Náufraga instalada! Abre pelo ícone na tela inicial");});
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&
+   !window.matchMedia("(display-mode: standalone)").matches&&
+   !window.matchMedia("(display-mode: fullscreen)").matches)
+ $("iosHint").classList.remove("hidden");
+/* service worker: offline + aviso de versão nova */
+if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
+ let recarregando=false;
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{
+  if(recarregando)return;recarregando=true;location.reload();});
+ navigator.serviceWorker.register("sw.js").then(reg=>{
+  const avisa=worker=>{if(!worker)return;
+   const btn=$("updateBtn");btn.style.display="block";
+   btn.onclick=()=>{btn.style.display="none";
+    worker.postMessage({type:"SKIP_WAITING"});};};
+  if(reg.waiting&&navigator.serviceWorker.controller)avisa(reg.waiting);
+  reg.addEventListener("updatefound",()=>{
+   const novo=reg.installing;if(!novo)return;
+   novo.addEventListener("statechange",()=>{
+    if(novo.state==="installed"&&navigator.serviceWorker.controller)avisa(novo);});});
+ }).catch(()=>{});}
+/* paisagem: tela cheia + trava horizontal quando dá (sem brigar se não der) */
+function tryLandscape(){
+ if(!(navigator.maxTouchPoints>0))return;
+ const trava=()=>{try{const p=screen.orientation&&screen.orientation.lock("landscape");
+   if(p&&p.catch)p.catch(()=>{});}catch(e){}};
+ try{const el=document.documentElement;
+  const p=el.requestFullscreen&&el.requestFullscreen({navigationUI:"hide"});
+  if(p&&p.then)p.then(trava).catch(trava);else trava();
+ }catch(e){trava();}}
+function maybeShowRotateHint(){
+ try{if(sessionStorage.getItem("naufragaRetratoOk"))return;}catch(e){}
+ if(navigator.maxTouchPoints>0&&innerHeight>innerWidth)
+  $("rotateHint").style.display="flex";}
+$("btnContinuarRetrato").addEventListener("click",()=>{
+ try{sessionStorage.setItem("naufragaRetratoOk","1");}catch(e){}
+ $("rotateHint").style.display="none";});
+$("btnVirar").addEventListener("click",()=>{tryLandscape();
+ setTimeout(()=>{if(innerWidth>=innerHeight)
+  $("rotateHint").style.display="none";},450);});
+addEventListener("resize",()=>{if(innerWidth>=innerHeight)
+ $("rotateHint").style.display="none";});
+/* ganchos pra teste automatizado (harness em node) */
+globalThis.__NAUFRAGA__={ISLANDS,POIS,SPAWN,groundH,clampSavePos,clampCanoePos,
+ mpGenCode,mpValidCode,mpSanitizeNick,mpEncodeState,mpDecodeState,mpInterp,MP_EMOTES,
+ G,P,MP,setQuality,meshStats:()=>({
+  terrain:terrainMeshes.map(m=>m.nv),decor:decorMeshes.map(m=>m.nv),
+  palmChunks:palmMeshes.map(m=>m.nv),
+  palmsPorIlha:[0,1,2].map(i=>palms.filter(q=>q.island===i).length),
+  dig:digSpots.length,crabs:crabs.length,shells:shells.length,
+  crystals:crystals.length})};
 requestAnimationFrame(frame);
 addEventListener("beforeunload",saveGame);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame();});

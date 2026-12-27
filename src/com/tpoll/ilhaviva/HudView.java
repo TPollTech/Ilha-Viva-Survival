@@ -31,7 +31,7 @@ public class HudView extends View {
     private final RectF btnMain = new RectF(), btnSecond = new RectF();
     private final RectF btnUpdate = new RectF();
     // Menu inicial (v1.5): botões principais, perfil, personagem, ajuda, config
-    private final RectF[] mainBtns = new RectF[6];
+    private final RectF[] mainBtns = new RectF[7];
     private final RectF[] profBtns = new RectF[3];
     private final RectF[] setBtns = new RectF[4];
     private final RectF[] charL = new RectF[6];
@@ -78,9 +78,9 @@ public class HudView extends View {
         float mw2 = Math.min(w * 0.44f, 520f), mh2 = Math.min(h * 0.105f, 78f);
         for (int i = 0; i < mainBtns.length; i++) {
             if (mainBtns[i] == null) mainBtns[i] = new RectF();
-            float mh3 = Math.min(h * 0.088f, 68f);
-            mainBtns[i].set(w / 2f - mw2 / 2, h * 0.355f + i * (mh3 + h * 0.014f),
-                    w / 2f + mw2 / 2, h * 0.355f + i * (mh3 + h * 0.014f) + mh3);
+            float mh3 = Math.min(h * 0.078f, 64f);
+            mainBtns[i].set(w / 2f - mw2 / 2, h * 0.325f + i * (mh3 + h * 0.011f),
+                    w / 2f + mw2 / 2, h * 0.325f + i * (mh3 + h * 0.011f) + mh3);
         }
         chipRect.set(w - Math.min(w * 0.34f, 400f) - w * 0.02f, h * 0.03f, w - w * 0.02f, h * 0.03f + uh);
         // perfil / configurações: coluna central
@@ -232,14 +232,18 @@ public class HudView extends View {
         paint.setColor(0xFF9ADBE8); paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(u * 0.45f);
         c.drawCircle(cx, cy, r, paint);
         paint.setStyle(Paint.Style.FILL);
-        // mundo x[-45,95] z[-225,35] -> mapa (norte pra cima)
-        float[][] ilhas = {{0,0,15},{0,-130,11},{58,-198,12}};
+        // mundo x[-60,175] z[-215,55] -> mapa (norte pra cima, mesma escala nos 2 eixos)
+        float[][] ilhas = {{0,0,40},{Game.ISLE2_X,Game.ISLE2_Z,28},{Game.ISLE3_X,Game.ISLE3_Z,27}};
         paint.setColor(0xFF7ED957);
         for (float[] il : ilhas) {
-            float mx = cx + (il[0] - 25f) / 150f * r * 2f;
-            float my = cy + (il[1] + 95f) / 270f * r * 2f;
-            c.drawCircle(mx, my, il[2] / 150f * r * 2f, paint);
+            float mx = cx + (il[0] - 57.5f) / 270f * r * 2f;
+            float my = cy + (il[1] + 80f) / 270f * r * 2f;
+            c.drawCircle(mx, my, il[2] / 270f * r * 2f, paint);
         }
+        dot(c, cx, cy, r, game.lagoaX, game.lagoaZ, 0xFF38BDF8, u * 0.8f);
+        dot(c, cx, cy, r, game.miranteX, game.miranteZ, 0xFFFFFFFF, u * 0.7f);
+        if (!game.grutaLoot) dot(c, cx, cy, r, game.grutaX, game.grutaZ, 0xFFFFD166, u * 0.8f);
+        if (!game.destrocosLoot) dot(c, cx, cy, r, game.destrocosX, game.destrocosZ, 0xFFFFD166, u * 0.8f);
         dot(c, cx, cy, r, game.boatX, game.boatZ, 0xFFFFFFFF, u * 0.9f);
         if (game.fogueiraPronta) dot(c, cx, cy, r, game.fireX, game.fireZ, 0xFFFF8A3D, u * 0.9f);
         if (game.cabanaPronta) dot(c, cx, cy, r, game.cabanaX, game.cabanaZ, 0xFFFFD166, u * 0.9f);
@@ -248,8 +252,8 @@ public class HudView extends View {
         c.drawText("N", cx, cy - r - u * 0.8f, paint);
     }
     private void dot(Canvas c, float cx, float cy, float r, float wx, float wz, int color, float rad) {
-        float mx = cx + (wx - 25f) / 150f * r * 2f;
-        float my = cy + (wz + 95f) / 270f * r * 2f;
+        float mx = cx + (wx - 57.5f) / 270f * r * 2f;
+        float my = cy + (wz + 80f) / 270f * r * 2f;
         paint.setColor(color);
         c.drawCircle(Math.max(cx - r, Math.min(cx + r, mx)), Math.max(cy - r, Math.min(cy + r, my)), rad, paint);
     }
@@ -385,7 +389,7 @@ public class HudView extends View {
     }
     private void rodapeMenu(Canvas c, int w, int h, float u) {
         paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(u * 3.1f); paint.setColor(0xFFDFF6FF);
-        c.drawText("v1.6.1 • Um jogo de TPoll", w / 2f, h * 0.965f, paint);
+        c.drawText("v1.8 • Um jogo de TPoll", w / 2f, h * 0.965f, paint);
     }
 
     private void drawMenu(Canvas c, int w, int h, float u) {
@@ -393,16 +397,18 @@ public class HudView extends View {
         if (game.menuScreen == 2) { drawPersonagem(c, w, h, u); return; }
         if (game.menuScreen == 3) { drawAjuda(c, w, h, u); return; }
         if (game.menuScreen == 4) { drawConfig(c, w, h, u); return; }
+        if (game.menuScreen == 5) { drawMultiplayer(c, w, h, u); return; }
         tituloMenu(c, w, h, u, "Sobrevivência nas ilhas — " + game.charNome + " te espera");
         drawChip(c, u);
         String[] labels = {
             game.hasSave() ? "▶ Continuar" : "▶ Jogar",
             "🌱 Novo jogo",
             "🧍 Personagem: " + game.charNome,
+            "🌐 Multiplayer",
             "❓ Como jogar",
             "⚙ Configurações",
             "⟳ Atualização"};
-        int[] cores = {0xE622C55E, 0xE60EA5B7, 0xE6F59E0B, 0xE60EA5B7, 0xE6475690, 0xAA06222E};
+        int[] cores = {0xE622C55E, 0xE60EA5B7, 0xE6F59E0B, 0xE67C3AED, 0xE60EA5B7, 0xE6475690, 0xAA06222E};
         for (int i = 0; i < labels.length; i++)
             drawBtn(c, mainBtns[i], labels[i], cores[i], u * 1.15f, false);
         rodapeMenu(c, w, h, u);
@@ -466,11 +472,43 @@ public class HudView extends View {
             "🐟 Pesque na beira do mar e cozinhe o peixe na fogueira.",
             "🛶 Conserte a canoa e navegue: ilha das conchas e ilha do farol.",
             "🦈 Cuidado com tubarão e tempestade — a cabana protege.",
+            "💧 Lagoa na ilha 1: AÇÃO bebe água doce. Explore mirante, gruta e destroços!",
             "❤ Cuide de vida, fome e sede: coma, beba e descanse."};
         paint.setTextAlign(Paint.Align.CENTER); paint.setColor(0xFFFFFFFF); paint.setTextSize(u * 4f);
         for (int i = 0; i < linhas.length; i++)
-            c.drawText(linhas[i], w / 2f, h * (0.38f + i * 0.068f), paint);
+            c.drawText(linhas[i], w / 2f, h * (0.37f + i * 0.06f), paint);
         drawBtn(c, backRect, "← Voltar", 0xE60EA5B7, u * 1.1f, false);
+        rodapeMenu(c, w, h, u);
+    }
+
+    private void drawMultiplayer(Canvas c, int w, int h, float u) {
+        tituloMenu(c, w, h, u, "🌐 Multiplayer");
+        // cartão central com a explicação, em palavras simples
+        float cw = Math.min(w * 0.78f, 980f), ch = h * 0.44f;
+        float cx0 = w / 2f - cw / 2f, cy0 = h * 0.34f;
+        paint.setColor(0xCC06222E);
+        c.drawRoundRect(new RectF(cx0, cy0, cx0 + cw, cy0 + ch), u * 3.5f, u * 3.5f, paint);
+        paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(u * 0.5f);
+        paint.setColor(0xFF7C3AED);
+        c.drawRoundRect(new RectF(cx0, cy0, cx0 + cw, cy0 + ch), u * 3.5f, u * 3.5f, paint);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setTextAlign(Paint.Align.CENTER);
+        paint.setColor(0xFFFFFFFF); paint.setTextSize(u * 4.6f);
+        c.drawText("👥 Jogar junto com amigos", w / 2f, cy0 + h * 0.075f, paint);
+        paint.setTextSize(u * 3.9f); paint.setColor(0xFFDFF6FF);
+        String[] linhas = {
+            "O multiplayer aberto está na versão web/PWA do jogo.",
+            "É o mesmo mundo, com as três ilhas maiores.",
+            "Abre no navegador do celular e instala como app:",
+            "tpolltech.github.io/Ilha-Viva-Survival",
+            "Aqui no Android, por enquanto, é solo —",
+            "e o progresso daqui é separado do da web."};
+        for (int i = 0; i < linhas.length; i++) {
+            if (i == 3) { paint.setColor(0xFFFFE9A8); paint.setTextSize(u * 4.3f); }
+            else { paint.setColor(0xFFDFF6FF); paint.setTextSize(u * 3.9f); }
+            c.drawText(linhas[i], w / 2f, cy0 + h * (0.155f + i * 0.052f), paint);
+        }
+        drawBtn(c, backRect, "← Voltar", 0xE67C3AED, u * 1.1f, false);
         rodapeMenu(c, w, h, u);
     }
 
@@ -573,7 +611,7 @@ public class HudView extends View {
                             game.saveProfile();
                             break;
                         }
-                    } else if (game.menuScreen == 3) { // como jogar
+                    } else if (game.menuScreen == 3 || game.menuScreen == 5) { // como jogar / multiplayer
                         if (backRect.contains(x, y)) game.menuScreen = 0;
                     } else if (game.menuScreen == 4) { // configurações
                         if (setBtns[0].contains(x, y)) { game.somOn = !game.somOn; game.som.setMuted(!game.somOn); game.save(); }
@@ -585,9 +623,10 @@ public class HudView extends View {
                         else if (mainBtns[0].contains(x, y)) { if (game.hasSave()) game.load(); else game.newGame(); }
                         else if (mainBtns[1].contains(x, y)) game.newGame();
                         else if (mainBtns[2].contains(x, y)) game.menuScreen = 2;
-                        else if (mainBtns[3].contains(x, y)) game.menuScreen = 3;
-                        else if (mainBtns[4].contains(x, y)) game.menuScreen = 4;
-                        else if (mainBtns[5].contains(x, y)) updater.checkManual();
+                        else if (mainBtns[3].contains(x, y)) game.menuScreen = 5;
+                        else if (mainBtns[4].contains(x, y)) game.menuScreen = 3;
+                        else if (mainBtns[5].contains(x, y)) game.menuScreen = 4;
+                        else if (mainBtns[6].contains(x, y)) updater.checkManual();
                     }
                     return true;
                 }
