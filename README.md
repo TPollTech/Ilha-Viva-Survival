@@ -144,6 +144,18 @@ partículas pra manter o jogo liso; o HUD fica sempre nítido. Quem tinha
 escolhido "gráficos no baixo" na versão anterior continua no baixo. O padrão
 completo está em [MELHORIAS.md](MELHORIAS.md).
 
+## v1.9.2 — caverna refeita de verdade (só web)
+
+- **Boca natural no morro**: penhasco irregular de pedra com estratos,
+  musgo e cipós pendurados, entulho de pedras angulares e placa — nada
+  de túnel quadrado saindo da encosta nem bolas enfeitando.
+- **Interior orgânico**: túnel de paredes curvas e irregulares, câmara
+  em cúpula de pedra, piso com caminho pisado, lago interno, colunas
+  tortas, estalactites/estalagmites afuniladas e cristais facetados
+  brilhando. O terreno é escavado por baixo e coberto por um morro que
+  acompanha a encosta, então nada atravessa a caverna por dentro.
+- Gruta da ilha 2 com o mesmo tratamento. Por enquanto só web/PWA.
+
 ## v1.9.1 — caverna de verdade (só web)
 
 - **Caverna Cristal refeita**: túnel e câmara mais largos e altos, pedra

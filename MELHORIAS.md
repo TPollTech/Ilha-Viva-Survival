@@ -125,6 +125,10 @@ sem quebrar a estabilidade.
 - [x] **Caverna refeita** (v1.9.1, só web): mais larga/alta, pedra em
       faixas com relevo, lago interno, baú, luz de cristal/tocha/boca,
       morcegos, poeira e goteira — nunca preto chapado
+- [x] **Caverna refeita de verdade** (v1.9.2, só web): boca em penhasco
+  irregular com musgo/cipós, túnel orgânico de anéis deslocados, câmara
+  em cúpula, terreno escavado por baixo + morro de cobertura — sem caixa
+  quadrada, sem esferas decorativas, sem terreno fatiando o interior
 - [ ] Construir blocos/paredes com pedra e terra (tipo Minecraft)
 - [ ] Fornalha pra fundir ferro e fazer ferramentas melhores
 - [ ] Multiplayer também no Android
