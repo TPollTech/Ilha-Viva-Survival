@@ -122,6 +122,9 @@ sem quebrar a estabilidade.
       picareta de pedra e de ferro no Construir
 - [x] **Caverna Cristal** (v1.9): túnel e câmara exploráveis na ilha 1,
       escuro com tocha, cristais e ferro (gruta da ilha 2 também na web)
+- [x] **Caverna refeita** (v1.9.1, só web): mais larga/alta, pedra em
+      faixas com relevo, lago interno, baú, luz de cristal/tocha/boca,
+      morcegos, poeira e goteira — nunca preto chapado
 - [ ] Construir blocos/paredes com pedra e terra (tipo Minecraft)
 - [ ] Fornalha pra fundir ferro e fazer ferramentas melhores
 - [ ] Multiplayer também no Android

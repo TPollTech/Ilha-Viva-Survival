@@ -144,6 +144,20 @@ partículas pra manter o jogo liso; o HUD fica sempre nítido. Quem tinha
 escolhido "gráficos no baixo" na versão anterior continua no baixo. O padrão
 completo está em [MELHORIAS.md](MELHORIAS.md).
 
+## v1.9.1 — caverna de verdade (só web)
+
+- **Caverna Cristal refeita**: túnel e câmara mais largos e altos, pedra
+  em faixas com relevo, teto arqueado, caminho claro no piso, **lago
+  interno**, colunas, estalactites/estalagmites e **baú de tesouro** na
+  alcova. Boca com arco de pedra, musgo e placa com cristalzinho.
+- **Luz de verdade lá dentro**: clarão da boca derramado no piso,
+  cristais ciano/roxo acendendo o túnel e a câmara (com piscina de luz
+  no chão e pulso de brilho), tocha com clarão quente maior e um
+  preenchimento suave na personagem — nunca mais preto chapado.
+- **Clima**: morceguinhos voando no teto, poeira flutuando no clarão,
+  goteira com eco e névoa azul de profundidade.
+- Por enquanto o jogo é **só web/PWA** (sem APK novo).
+
 ## v1.9 — ilhas maiores, câmera nova, escavar, minerar e caverna
 
 - **Ilhas ainda maiores** (~1,5× de novo): mais morros, vales, coqueiros,

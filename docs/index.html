@@ -163,7 +163,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     </div>
     <p style="margin:4px 0 0;opacity:.92">Na versão Android tem cabana, rede, tocha e sons — e as <b>atualizações chegam dentro do jogo</b>.</p>
     <p class="cred hidden" id="iosHint">📲 No iPhone/iPad: toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b> pra instalar.</p>
-    <p class="cred">v1.9 • Um jogo de TPoll • <a href="https://github.com/TPollTech/Ilha-Viva-Survival" target="_blank" rel="noopener" style="color:#9adcff">projeto no GitHub</a></p>
+    <p class="cred">v1.9.1 • Um jogo de TPoll • <a href="https://github.com/TPollTech/Ilha-Viva-Survival" target="_blank" rel="noopener" style="color:#9adcff">projeto no GitHub</a></p>
   </div>
 </div>
 
@@ -224,7 +224,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     <button class="bigBtn blue" id="btnCfgShoulder">📷 Câmera: Centro</button>
     <button class="bigBtn blue" id="btnCfgPerfil">👤 Perfil</button>
     <button class="bigBtn" id="btnCfgVoltar">← Voltar</button>
-    <p class="cred">v1.9 • Um jogo de TPoll</p>
+    <p class="cred">v1.9.1 • Um jogo de TPoll</p>
   </div>
 </div>
 
@@ -365,13 +365,15 @@ uniform vec3 uFog;uniform vec3 uHorizon;uniform vec3 uZenith;uniform vec3 uCam;
 uniform float uAmb;uniform float uEmissive;uniform float uAlpha;uniform float uSpec;
 uniform float uTime;uniform float uWater;uniform float uSky;uniform float uNoFog;
 uniform float uNight;uniform float uSunI;uniform float uRain;uniform float uTilePx;
+uniform float uCave;uniform vec4 uPtPos[4];uniform vec3 uPtCol[4];
 uniform sampler2D uTex;
 `+FS_SAMPLE+`
 vec3 grade(vec3 c){float l=dot(c,vec3(0.299,0.587,0.114));
  c=mix(vec3(l),c,1.05);c=(c-0.5)*1.02+0.5;
  float vig=1.0-0.035*dot(vClip,vClip);return clamp(c*vig,0.0,1.0);}
 vec3 applyFog(vec3 c){if(uNoFog>0.5)return c;
- float f=smoothstep(95.0,360.0,vDist);return mix(c,uFog,f*f*0.88);}
+ float f=mix(smoothstep(95.0,360.0,vDist),smoothstep(16.0,64.0,vDist),uCave);
+ return mix(c,uFog,f*f*mix(0.88,0.55,uCave));}
 void main(){
  if(uSky>0.5){ /* cúpula do céu: gradiente + disco/brilho do sol */
   vec3 dir=normalize(vLocal);
@@ -421,8 +423,17 @@ void main(){
  vec3 hemi=mix(uHemiGround,uHemiSky,n.y*0.5+0.5);
  float wrap=clamp((dot(n,sunDir)+0.6)/1.6,0.0,1.0);
  vec3 light=hemi*uAmb+uSunCol*wrap*(0.35+0.65*wrap)*0.62;
- /* piso de luz: encosta de costas pro sol nunca vira silhueta preta */
- light=max(light,vec3(mix(0.58,0.22,uNight)));
+ /* piso de luz: encosta de costas pro sol nunca vira silhueta preta;
+    na caverna o piso é azulado e bem mais alto — pedra legível sempre,
+    nunca o preto chapado do print (v1.9.1) */
+ light=max(light,mix(vec3(mix(0.58,0.22,uNight)),vec3(0.36,0.42,0.55),uCave));
+ /* luzes pontuais: cristais, tocha/personagem e clarão da boca.
+    Atenuação quadrática até o raio; fora da caverna vêm zeradas. */
+ for(int i=0;i<4;i++){vec3 pd=uPtPos[i].xyz-vWorld;
+  float pdist=max(length(pd),0.001);
+  float att=clamp(1.0-pdist/max(uPtPos[i].w,0.1),0.0,1.0);att*=att;
+  float ndl=clamp(dot(n,pd/pdist)*0.5+0.5,0.0,1.0);
+  light+=uPtCol[i]*att*(0.38+0.62*ndl);}
  vec3 c=base*light;
  vec3 hv=normalize(sunDir+viewDir);
  float specPow=mix(16.0,90.0,vSpec);
@@ -430,6 +441,8 @@ void main(){
  float fres=pow(1.0-max(dot(n,viewDir),0.0),3.0);
  c+=uHemiSky*fres*0.10*(1.0-uNight*0.6);
  c+=base*(uEmissive+vEmi);
+ if(vTile>12.5&&vTile<13.5) /* cristal respira: pulso suave de brilho */
+  c+=base*0.22*(0.5+0.5*sin(uTime*2.3+vWorld.x*0.8+vWorld.z*0.6));
  c=mix(c,c*vec3(0.86,0.93,1.14),uNight*0.35);
  gl_FragColor=vec4(grade(applyFog(c)),alpha);}`;
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
@@ -439,7 +452,7 @@ gl.attachShader(prog,shader(gl.VERTEX_SHADER,VS));gl.attachShader(prog,shader(gl
 gl.linkProgram(prog);gl.useProgram(prog);
 const A={};["aPos","aCol","aNor","aUv","aTile","aSpec","aEmi"].forEach(n=>A[n]=gl.getAttribLocation(prog,n));
 const U={};["uMVP","uModel","uCam","uSun","uSunCol","uHemiSky","uHemiGround","uFog","uHorizon","uZenith",
- "uAmb","uEmissive","uAlpha","uSpec","uTime","uWater","uSky","uNoFog","uNight","uSunI","uRain","uTilePx","uTex"]
+ "uAmb","uEmissive","uAlpha","uSpec","uTime","uWater","uSky","uNoFog","uNight","uSunI","uRain","uTilePx","uTex","uCave","uPtPos[0]","uPtCol[0]"]
  .forEach(n=>U[n]=gl.getUniformLocation(prog,n));
 /* pontos (partículas/chuva/estrelas) */
 const PVS=`attribute vec3 aPos;attribute vec3 aCol;
@@ -642,6 +655,13 @@ let viewProj=mIdent(),sunDir=[0.5,0.8,0.3],fogCol=[0.62,0.82,0.94],ambient=0.58;
 let sunCol=[1.05,0.98,0.88],hemiSky=[0.55,0.8,0.95],hemiGround=[0.52,0.48,0.34];
 let horizonCol=[0.75,0.88,0.97],zenithCol=[0.45,0.76,0.96];
 let nightF=0,sunsetF=0,sunI=1,shadowAlpha=0.32,moonPos=[0,-60,0];
+/* v1.9.1: luz da caverna — 4 pontos (boca, cristal do túnel, cristal da
+   câmara, tocha/personagem). Recalculados por quadro em updateCaveLights;
+   zerados longe da caverna, então o mundo aberto não muda. */
+let caveLight=0;
+const ptPosArr=new Float32Array(16),ptColArr=new Float32Array(12);
+function setPointLight(i,x,y,z,radius,r,g,b){
+ ptPosArr.set([x,y,z,radius],i*4);ptColArr.set([r,g,b],i*3);}
 function drawMesh(mesh,model,emissive,alpha,opts){opts=opts||{};gl.useProgram(prog);
  gl.uniformMatrix4fv(U.uMVP,false,mMul(viewProj,model));
  gl.uniformMatrix4fv(U.uModel,false,model);
@@ -658,6 +678,9 @@ function drawMesh(mesh,model,emissive,alpha,opts){opts=opts||{};gl.useProgram(pr
  gl.uniform1f(U.uNight,nightF);gl.uniform1f(U.uSunI,sunI);
  gl.uniform1f(U.uRain,G.weather===2?1:G.weather===1?0.7:0);
  gl.uniform1f(U.uTilePx,atlasSize/4);
+ gl.uniform1f(U.uCave,caveLight);
+ if(U["uPtPos[0]"])gl.uniform4fv(U["uPtPos[0]"],ptPosArr);
+ if(U["uPtCol[0]"])gl.uniform3fv(U["uPtCol[0]"],ptColArr);
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
  gl.uniform1i(U.uTex,0);
  const bind=(buf,loc,size)=>{if(loc<0)return;gl.bindBuffer(gl.ARRAY_BUFFER,buf);
@@ -802,9 +825,9 @@ function editsLoad(arr){EDITS.clear();
    clamp na união corredor+câmara: não dá pra cair pra fora do mundo. */
 const CAVES=[
  {id:1,nome:"Caverna Cristal",ex:-30,ez:-34,dx:0.66,dz:0.75,
-  halfW:2.1,chamberS:24,chamberR:8.5,slope:0.085,ceil:3.0,chamberCeil:4.8},
+  halfW:2.7,chamberS:24,chamberR:9.5,slope:0.085,ceil:3.7,chamberCeil:5.6},
  {id:2,nome:"Gruta dos cristais",ex:43,ez:-272,dx:-0.92,dz:0.39,
-  halfW:1.9,chamberS:13,chamberR:5.5,slope:0.07,ceil:2.8,chamberCeil:3.2}];
+  halfW:2.3,chamberS:13,chamberR:6.5,slope:0.07,ceil:3.3,chamberCeil:4.4}];
 for(const c of CAVES){const l=Math.hypot(c.dx,c.dz);c.dx/=l;c.dz/=l;
  c.lx=-c.dz;c.lz=c.dx; /* vetor lateral */
  c.floorY=baseGroundH(c.ex,c.ez)-0.2;
@@ -1139,96 +1162,219 @@ let terrainMeshes=buildTerrain(),decorMeshes=buildDecor();rebuildPalms();
 function rebuildStatic(){
  for(const m of terrainMeshes)disposeMesh(m);
  for(const m of decorMeshes)disposeMesh(m);
- terrainMeshes=buildTerrain();decorMeshes=buildDecor();rebuildPalms();}
-/* Caverna desenhada uma vez (malha estática): piso/paredes/teto do
-   túnel, câmara redonda, estalactites, cristais brilhando, veios de
-   ferro e a boca de pedra na encosta. A casca externa de pedra cobre
-   o túnel onde ele sairia do morro (vira um afloramento rochoso). */
+ for(const m of caveMeshes){disposeMesh(m);disposeMesh(m.glow);}
+ terrainMeshes=buildTerrain();decorMeshes=buildDecor();rebuildPalms();
+ caveMeshes.length=0;for(const c of CAVES)caveMeshes.push(buildCaveMesh(c));}
+/* Caverna (v1.9.1): pedra legível em faixas (estratos) com relevo,
+   teto arqueado, caminho claro no piso, lago interno, cristais grandes
+   com piscina de luz no chão, colunas, baú na alcova e boca com arco,
+   musgo e placa. Malha estática + malha de brilho aditivo separada.
+   A casca externa de pedra cobre o túnel onde ele sairia do morro. */
 function buildCaveMesh(c){
- const b=new Builder();
+ const b=new Builder(),g=new Builder();
  const fy=sv=>c.floorY-c.slope*Math.min(Math.max(sv,0),c.chamberS);
- const hw=sv=>c.halfW+(sv<2?(2-sv)*0.28:0);
+ const hw=sv=>c.halfW+(sv<2?(2-sv)*0.30:0);
  const P=(sv,lat,y)=>{const q=cavePoint(c,sv,lat);return[q.x,y,q.z];};
- const rockD=[0.30,0.29,0.34],rockM=[0.42,0.41,0.45],floorC=[0.37,0.31,0.25];
- const step=2;
+ /* paleta de pedra clara o bastante pra ler no escuro azulado */
+ const strata=[[0.46,0.44,0.50],[0.56,0.52,0.55],[0.50,0.47,0.56],[0.62,0.58,0.58]];
+ const rockM=[0.58,0.55,0.58],floorC=[0.52,0.45,0.36],pathC=[0.66,0.58,0.44];
+ const shade=(col,f)=>col.map(v=>clamp(v*f,0,1));
+ const lvl=effLevel();
+ /* relevo da parede: só pra fora do corredor (nunca invade o caminho) */
+ const bulge=(sv,band,sd)=>0.10+0.30*phash(Math.round(sv*2),band*3+(sd>0?1:0),c.id*7);
+ const step=1.4;
  for(let sv=-2;sv<c.chamberS;sv+=step){const s2=Math.min(sv+step,c.chamberS);
   const w0=hw(sv),w1=hw(s2),f0=fy(sv),f1=fy(s2);
-  b.mat(TILE.dirt,0.03,0,0.8);
-  b.quad(P(sv,-w0,f0),P(sv,w0,f0),P(s2,w1,f1),P(s2,-w1,f1),floorC,[0,1,0]);
-  b.mat(TILE.rock,0.06,0,0.7);
-  b.quad(P(sv,-w0,f0-0.7),P(s2,-w1,f1-0.7),P(s2,-w1,f1+c.ceil),P(sv,-w0,f0+c.ceil),
-   rockD,[c.lx,0,c.lz]);
-  b.quad(P(s2,w1,f1-0.7),P(sv,w0,f0-0.7),P(sv,w0,f0+c.ceil),P(s2,w1,f1+c.ceil),
-   rockD,[-c.lx,0,-c.lz]);
-  b.quad(P(sv,-w0,f0+c.ceil),P(s2,-w1,f1+c.ceil),P(s2,w1,f1+c.ceil),P(sv,w0,f0+c.ceil),
-   rockD,[0,-1,0]);
+  /* piso em 3 faixas: caminho claro no meio, bordas mais escuras */
+  b.mat(TILE.dirt,0.04,0,0.8);
+  for(const[la,lb,col]of[[-1,-0.42,floorC],[-0.42,0.42,pathC],[0.42,1,floorC]]){
+   const cA=shade(col,0.94+phash(Math.round(sv*2),la>0?3:1,c.id)*0.12);
+   b.quadCols([P(sv,la*w0,f0),P(sv,lb*w0,f0),P(s2,lb*w1,f1),P(s2,la*w1,f1)],
+    [cA,cA,shade(cA,0.97),shade(cA,0.97)],[0,1,0]);}
+  /* paredes em 3 faixas de estrato com relevo e cor por vértice */
+  const bands=[[-0.7,1.15],[1.15,2.35],[2.35,c.ceil]];
+  for(const sd of[-1,1]){
+   bands.forEach(([yA,yB],bi)=>{
+    const col=strata[((bi+Math.floor(sv/step))%strata.length+strata.length)%strata.length];
+    const fA=0.92+phash(Math.round(sv*2),bi*5+(sd>0?2:0),c.id)*0.16;
+    const wa0=w0+bulge(sv,bi,sd),wa1=w1+bulge(s2,bi,sd);
+    const pts=[P(sv,sd*wa0,f0+yA),P(s2,sd*wa1,f1+yA),
+               P(s2,sd*wa1,f1+yB),P(sv,sd*wa0,f0+yB)];
+    if(sd<0)pts.reverse();
+    b.mat(TILE.rock,0.07,0,0.55);
+    b.quadCols(pts,[shade(col,fA),shade(col,fA*0.97),
+                    shade(col,fA*1.05),shade(col,fA*1.02)],
+     sd<0?[c.lx,0,c.lz]:[-c.lx,0,-c.lz]);});}
+  /* teto arqueado: mais alto no meio, faixas laterais */
+  b.mat(TILE.rock,0.05,0,0.55);
+  for(const[la,lb]of[[-1,-0.45],[-0.45,0.45],[0.45,1]]){
+   const arch=t=>c.ceil+0.75*(1-t*t);
+   const col=shade(strata[3],0.9+phash(Math.round(sv*2),la>0?4:2,c.id)*0.14);
+   b.quadCols([P(sv,la*w0,f0+arch(la)),P(s2,la*w1,f1+arch(la)),
+               P(s2,lb*w1,f1+arch(lb)),P(sv,lb*w0,f0+arch(lb))],
+    [col,col,shade(col,0.96),shade(col,0.96)],[0,-1,0]);}
   /* casca externa de pedra (só onde o túnel furaria o morro) */
-  if(sv< c.chamberS-4){const ew0=w0+1.15,ew1=w1+1.15;
-   const t0=f0+c.ceil+0.55,t1=f1+c.ceil+0.55;
-   b.mat(TILE.rock,0.1,0,0.65);
+  if(sv<c.chamberS-4){const ew0=w0+1.3,ew1=w1+1.3;
+   const t0=f0+c.ceil+1.15,t1=f1+c.ceil+1.15;
+   b.mat(TILE.rock,0.1,0,0.6);
    b.quad(P(sv,-ew0,t0),P(sv,ew0,t0),P(s2,ew1,t1),P(s2,-ew1,t1),rockM,[0,1,0]);
    b.quad(P(s2,-ew1,f1-0.9),P(sv,-ew0,f0-0.9),P(sv,-ew0,t0),P(s2,-ew1,t1),
     rockM,[-c.lx,0,-c.lz]);
    b.quad(P(sv,ew0,f0-0.9),P(s2,ew1,f1-0.9),P(s2,ew1,t1),P(sv,ew0,t0),
     rockM,[c.lx,0,c.lz]);}}
- /* pedras quebrando as quinas da casca + arco da boca */
- b.mat(TILE.rock,0.1,0,0.7);
- for(let sv=0;sv<c.chamberS-3;sv+=3.4){
-  for(const sd of[-1,1]){const q=cavePoint(c,sv,sd*(hw(sv)+1.0));
-   const r=0.9+phash(Math.round(sv*3),sd>0?1:2,c.id)*0.8;
-   b.ellipsoid(q.x,fy(sv)+c.ceil+0.35,q.z,r,r*0.75,r,rockM,5,8);}}
+ /* clarão da boca derramado no piso do túnel (brilho aditivo) */
+ g.mat(TILE.blob,0,1,1,true);
+ {const spill=(sA,sB,wA,wB,col)=>{
+   const ids=[g.vert(...P(sA,-wA,fy(sA)+0.06),col,0,1,0),
+              g.vert(...P(sA,wA,fy(sA)+0.06),col,0,1,0),
+              g.vert(...P(sB,wB,fy(sB)+0.06),col,0,1,0),
+              g.vert(...P(sB,-wB,fy(sB)+0.06),col,0,1,0)];
+   [[0,0],[1,0],[1,1],[0,1]].forEach((uv,k)=>{
+    g.uv[ids[k]*2]=uv[0];g.uv[ids[k]*2+1]=uv[1];});
+   g.tri(ids[0],ids[1],ids[2]);g.tri(ids[0],ids[2],ids[3]);};
+  spill(-2.4,3.5,hw(-2)*0.95,hw(3)*0.8,[0.85,0.72,0.45]);
+  spill(3.5,8,hw(3)*0.8,hw(8)*0.6,[0.45,0.42,0.34]);}
+ /* pedras quebrando as quinas da casca + arco da boca + musgo + placa */
+ b.mat(TILE.rock,0.1,0,0.65);
+ for(let sv=0;sv<c.chamberS-3;sv+=3.2){
+  for(const sd of[-1,1]){const q=cavePoint(c,sv,sd*(hw(sv)+1.15));
+   const r=1.0+phash(Math.round(sv*3),sd>0?1:2,c.id)*0.9;
+   b.ellipsoid(q.x,fy(sv)+c.ceil+0.7,q.z,r,r*0.78,r,rockM,5,8);}}
  {const ang=Math.atan2(c.dx,c.dz);
-  for(const sd of[-1,1]){const q=cavePoint(c,-1.3,sd*(c.halfW+1.15));
-   b.push();b.tr(q.x,c.floorY+1.15,q.z);b.rotY(ang);
-   b.ellipsoid(0,0,0,1.55,2.05,1.55,rockM,6,9);b.pop();}
+  for(const sd of[-1,1]){const q=cavePoint(c,-1.3,sd*(c.halfW+1.3));
+   b.push();b.tr(q.x,c.floorY+1.3,q.z);b.rotY(ang);
+   b.ellipsoid(0,0,0,1.7,2.3,1.7,rockM,6,9);b.pop();
+   /* musgo verdinho na base do arco */
+   b.mat(TILE.grass,0.05,0.03,1.2);
+   b.ellipsoid(q.x-c.dx*0.9,c.floorY+0.35,q.z-c.dz*0.9,0.85,0.5,0.85,
+    [0.30,0.62,0.30],4,7);b.mat(TILE.rock,0.1,0,0.65);}
   const q=cavePoint(c,-1.3,0);
-  b.push();b.tr(q.x,c.floorY+c.ceil+0.75,q.z);b.rotY(ang);
-  b.ellipsoid(0,0,0,c.halfW+1.7,1.25,1.7,rockM,6,10);b.pop();
-  for(const sd of[-1,1]){const q2=cavePoint(c,-2.6,sd*(c.halfW+1.9));
-   b.sphere(q2.x,baseGroundH(q2.x,q2.z)+0.25,q2.z,0.85,C.rock,0.72,5,8);}}
- /* câmara: parede redonda, piso e teto em leque */
- const cfy=fy(c.chamberS),R=c.chamberR,SEG=20;
- b.mat(TILE.rock,0.06,0,0.7);
- for(let i=0;i<SEG;i++){const a0=i/SEG*TAU,a1=(i+1)/SEG*TAU;
-  const p0=[c.cx+Math.cos(a0)*R,0,c.cz+Math.sin(a0)*R];
-  const p1=[c.cx+Math.cos(a1)*R,0,c.cz+Math.sin(a1)*R];
-  const am=(a0+a1)/2,n=[-Math.cos(am),0,-Math.sin(am)];
-  b.quad([p0[0],cfy-0.7,p0[2]],[p1[0],cfy-0.7,p1[2]],
-         [p1[0],cfy+c.chamberCeil,p1[2]],[p0[0],cfy+c.chamberCeil,p0[2]],rockD,n);}
- b.mat(TILE.dirt,0.03,0,0.8);
- {const centro=b.vert(c.cx,cfy+0.02,c.cz,floorC,0,1,0);
+  b.push();b.tr(q.x,c.floorY+c.ceil+1.0,q.z);b.rotY(ang);
+  b.ellipsoid(0,0,0,c.halfW+1.9,1.4,1.85,rockM,6,10);b.pop();
+  for(const sd of[-1,1]){const q2=cavePoint(c,-2.7,sd*(c.halfW+2.1));
+   b.sphere(q2.x,baseGroundH(q2.x,q2.z)+0.3,q2.z,0.95,C.rock,0.72,5,8);}
+  /* placa de madeira com cristalzinho: "é aqui" */
+  const pq=cavePoint(c,-3.4,c.halfW+1.6),py=baseGroundH(pq.x,pq.z);
+  b.push();b.tr(pq.x,py,pq.z);b.rotY(ang+Math.PI);
+  b.mat(TILE.bark,0.05,0,1);b.cyl(0,0,0,0.07,0.06,1.5,C.trunk,6);
+  b.mat(TILE.wood,0.08,0.04,0.8);b.box(0,1.35,0,1.15,0.62,0.09,C.wood);
+  b.mat(TILE.crystal,0.9,0.7,1.4);b.cone(0,1.18,0.10,0.16,0.42,C.crystal,6);
+  b.pop();}
+ /* câmara: parede redonda em faixas, piso com caminho, teto em cúpula */
+ const cfy=fy(c.chamberS),R=c.chamberR,SEG=[20,26,32][lvl];
+ const wallR=a=>R+0.25+0.45*phash(Math.round(a*10),3,c.id);
+ const cBands=[[-0.7,1.5],[1.5,3.1],[3.1,c.chamberCeil]];
+ cBands.forEach(([yA,yB],bi)=>{
   for(let i=0;i<SEG;i++){const a0=i/SEG*TAU,a1=(i+1)/SEG*TAU;
-   const v0=b.vert(c.cx+Math.cos(a0)*R,cfy+0.02,c.cz+Math.sin(a0)*R,floorC,0,1,0);
-   const v1=b.vert(c.cx+Math.cos(a1)*R,cfy+0.02,c.cz+Math.sin(a1)*R,floorC,0,1,0);
+   const r0=wallR(a0),r1=wallR(a1);
+   const p0=[c.cx+Math.cos(a0)*r0,0,c.cz+Math.sin(a0)*r0];
+   const p1=[c.cx+Math.cos(a1)*r1,0,c.cz+Math.sin(a1)*r1];
+   const am=(a0+a1)/2,n=[-Math.cos(am),0,-Math.sin(am)];
+   const col=strata[(bi+i)%strata.length];
+   const fA=0.92+phash(i,bi*7,c.id)*0.16;
+   b.mat(TILE.rock,0.07,0,0.55);
+   b.quadCols([[p0[0],cfy+yA,p0[2]],[p1[0],cfy+yA,p1[2]],
+               [p1[0],cfy+yB,p1[2]],[p0[0],cfy+yB,p0[2]]],
+    [shade(col,fA),shade(col,fA*0.97),shade(col,fA*1.06),shade(col,fA*1.03)],n);}});
+ b.mat(TILE.dirt,0.04,0,0.8);
+ {const centro=b.vert(c.cx,cfy+0.03,c.cz,pathC,0,1,0);
+  for(let i=0;i<SEG;i++){const a0=i/SEG*TAU,a1=(i+1)/SEG*TAU;
+   const col=shade(i%2?floorC:pathC,0.95+phash(i,21,c.id)*0.1);
+   const v0=b.vert(c.cx+Math.cos(a0)*R,cfy+0.03,c.cz+Math.sin(a0)*R,col,0,1,0);
+   const v1=b.vert(c.cx+Math.cos(a1)*R,cfy+0.03,c.cz+Math.sin(a1)*R,col,0,1,0);
    b.tri(centro,v1,v0);}}
- b.mat(TILE.rock,0.06,0,0.7);
- {const centro=b.vert(c.cx,cfy+c.chamberCeil+1.15,c.cz,rockD,0,-1,0);
+ b.mat(TILE.rock,0.05,0,0.55);
+ {const centro=b.vert(c.cx,cfy+c.chamberCeil+1.5,c.cz,strata[3],0,-1,0);
   for(let i=0;i<SEG;i++){const a0=i/SEG*TAU,a1=(i+1)/SEG*TAU;
-   const v0=b.vert(c.cx+Math.cos(a0)*R,cfy+c.chamberCeil,c.cz+Math.sin(a0)*R,rockD,0,-1,0);
-   const v1=b.vert(c.cx+Math.cos(a1)*R,cfy+c.chamberCeil,c.cz+Math.sin(a1)*R,rockD,0,-1,0);
+   const col=shade(strata[i%strata.length],0.92+phash(i,31,c.id)*0.14);
+   const v0=b.vert(c.cx+Math.cos(a0)*R,cfy+c.chamberCeil,c.cz+Math.sin(a0)*R,col,0,-1,0);
+   const v1=b.vert(c.cx+Math.cos(a1)*R,cfy+c.chamberCeil,c.cz+Math.sin(a1)*R,col,0,-1,0);
    b.tri(centro,v0,v1);}}
- /* estalactites e estalagmites (posições determinísticas) */
- b.mat(TILE.rock,0.08,0,0.9);
- for(let i=0;i<14;i++){const sv=3+phash(i,3,c.id)*(c.chamberS-2);
-  const lat=(phash(i,5,c.id)-0.5)*(c.halfW*1.5);
-  const q=cavePoint(c,sv,lat),h=0.7+phash(i,7,c.id)*1.1;
-  b.cyl(q.x,fy(sv)+c.ceil-h,q.z,0.03,0.22+phash(i,9,c.id)*0.16,h,rockM,6);}
- for(let i=0;i<10;i++){const a=phash(i,11,c.id)*TAU,d=R*(0.55+phash(i,13,c.id)*0.35);
-  const x=c.cx+Math.cos(a)*d,z=c.cz+Math.sin(a)*d,h=0.8+phash(i,15,c.id)*1.5;
-  b.cyl(x,cfy+c.chamberCeil+0.6-h,z,0.03,0.3,h,rockM,6);
-  if(i%2===0)b.cone(x+0.7,cfy,z+0.4,0.34,0.7+phash(i,17,c.id)*0.8,rockM,6);}
- /* cristais decorativos brilhando + veios de ferro na parede */
- for(let i=0;i<6;i++){const a=i/6*TAU+0.5;
-  const x=c.cx+Math.cos(a)*(R-1.1),z=c.cz+Math.sin(a)*(R-1.1);
-  b.mat(TILE.crystal,0.9,0.55,1.4);
-  b.cone(x,cfy,z,0.34,1.15,C.crystal,6);
-  b.cone(x+0.42,cfy,z+0.25,0.22,0.75,C.crystal,6);
-  b.mat(TILE.rock,0.25,0.06,1.2);
-  b.sphere(x-0.5,cfy+1.5,z-0.3,0.3,[0.62,0.38,0.24],0.8,4,7);}
- {const q=cavePoint(c,c.chamberS-4.5,c.halfW-0.35);
-  b.mat(TILE.crystal,0.9,0.5,1.4);
-  b.cone(q.x,fy(c.chamberS-4.5),q.z,0.28,0.95,C.crystal,6);}
+ /* lago interno: espelho azul-ciano com borda de pedras (reflete o brilho) */
+ {const lx=c.cx+c.lx*R*0.42,lz=c.cz+c.lz*R*0.42,lr=R*0.30;
+  b.mat(TILE.water,0.95,0.22,0.4);
+  b.cyl(lx,cfy+0.02,lz,lr,lr,0.07,[0.14,0.55,0.78],20);
+  b.mat(TILE.rock,0.12,0,0.8);
+  for(let i=0;i<10;i++){const a=i/10*TAU+0.3;
+   b.sphere(lx+Math.cos(a)*lr,cfy+0.10,lz+Math.sin(a)*lr,
+    0.34+phash(i,41,c.id)*0.25,rockM,0.65,4,7);}
+  g.mat(TILE.blob,0,1,1,true);
+  const ids=[g.vert(lx-lr,cfy+0.14,lz-lr,[0.25,0.65,0.85],0,1,0),
+             g.vert(lx+lr,cfy+0.14,lz-lr,[0.25,0.65,0.85],0,1,0),
+             g.vert(lx+lr,cfy+0.14,lz+lr,[0.25,0.65,0.85],0,1,0),
+             g.vert(lx-lr,cfy+0.14,lz+lr,[0.25,0.65,0.85],0,1,0)];
+  [[0,0],[1,0],[1,1],[0,1]].forEach((uv,k)=>{
+   g.uv[ids[k]*2]=uv[0];g.uv[ids[k]*2+1]=uv[1];});
+  g.tri(ids[0],ids[1],ids[2]);g.tri(ids[0],ids[2],ids[3]);}
+ /* colunas de pedra na câmara (piso→teto, nas bordas) */
+ b.mat(TILE.rock,0.08,0,0.6);
+ for(let i=0;i<5;i++){const a=i/5*TAU+0.9;
+  const x=c.cx+Math.cos(a)*(R-1.15),z=c.cz+Math.sin(a)*(R-1.15);
+  b.cyl(x,cfy,z,0.62,0.42,c.chamberCeil+0.7,shade(rockM,0.95+phash(i,51,c.id)*0.12),8);
+  b.sphere(x,cfy+0.25,z,0.78,rockM,0.6,5,8);}
+ /* estalactites e estalagmites (quantidade pela qualidade) */
+ const nEst=[10,16,24][lvl];
+ b.mat(TILE.rock,0.08,0,0.8);
+ for(let i=0;i<nEst;i++){const sv=2.5+phash(i,3,c.id)*(c.chamberS-1);
+  const lat=(phash(i,5,c.id)-0.5)*(c.halfW*1.55);
+  const q=cavePoint(c,sv,lat),h=0.8+phash(i,7,c.id)*1.5;
+  b.cyl(q.x,fy(sv)+c.ceil+0.55-h,q.z,0.03,0.24+phash(i,9,c.id)*0.18,h,rockM,6);}
+ for(let i=0;i<nEst;i++){const a=phash(i,11,c.id)*TAU,d=R*(0.5+phash(i,13,c.id)*0.42);
+  const x=c.cx+Math.cos(a)*d,z=c.cz+Math.sin(a)*d,h=1.0+phash(i,15,c.id)*2.0;
+  b.cyl(x,cfy+c.chamberCeil+1.0-h,z,0.03,0.34,h,rockM,6);
+  if(i%2===0)b.cone(x+0.8,cfy,z+0.45,0.4,0.9+phash(i,17,c.id)*1.1,rockM,6);}
+ /* cristais grandes brilhando (ciano e roxo) + piscina de luz no chão */
+ const crystalCluster=(x,y,z,scale,col,glowCol)=>{
+  b.mat(TILE.crystal,0.9,0.85,1.4);
+  b.cone(x,y,z,0.42*scale,1.7*scale,col,6);
+  b.push();b.tr(x+0.55*scale,y,z+0.3*scale);b.rotZ(-0.35);
+  b.cone(0,0,0,0.28*scale,1.1*scale,col,6);b.pop();
+  b.push();b.tr(x-0.5*scale,y,z-0.25*scale);b.rotZ(0.4);
+  b.cone(0,0,0,0.22*scale,0.85*scale,col,6);b.pop();
+  g.mat(TILE.blob,0,1,1,true);
+  const r=2.3*scale;
+  const ids=[g.vert(x-r,y+0.07,z-r,glowCol,0,1,0),
+             g.vert(x+r,y+0.07,z-r,glowCol,0,1,0),
+             g.vert(x+r,y+0.07,z+r,glowCol,0,1,0),
+             g.vert(x-r,y+0.07,z+r,glowCol,0,1,0)];
+  [[0,0],[1,0],[1,1],[0,1]].forEach((uv,k)=>{
+   g.uv[ids[k]*2]=uv[0];g.uv[ids[k]*2+1]=uv[1];});
+  g.tri(ids[0],ids[1],ids[2]);g.tri(ids[0],ids[2],ids[3]);};
+ const CYAN=[0.45,0.90,1.0],PURPLE=[0.72,0.50,1.0];
+ for(let i=0;i<7;i++){const a=i/7*TAU+0.5;
+  const x=c.cx+Math.cos(a)*(R-1.5),z=c.cz+Math.sin(a)*(R-1.5);
+  const roxo=i%3===2;
+  crystalCluster(x,cfy,z,0.95+phash(i,61,c.id)*0.5,
+   roxo?PURPLE:CYAN,roxo?[0.42,0.26,0.75]:[0.16,0.55,0.75]);
+  b.mat(TILE.rock,0.25,0.10,1.2);
+  b.sphere(x-0.7,cfy+1.7,z-0.4,0.36,[0.72,0.44,0.26],0.8,4,7);}
+ /* cristal marcando o caminho no túnel (farolzinho de quem entra) */
+ for(const sv of[c.chamberS*0.38,c.chamberS*0.68]){
+  const q=cavePoint(c,sv,-(c.halfW-0.55));
+  crystalCluster(q.x,fy(sv),q.z,0.8,CYAN,[0.16,0.55,0.75]);}
+ /* alcova do tesouro: baú com ouro brilhando no fundo da câmara */
+ {const bx=c.cx+c.dx*(R-2.2),bz=c.cz+c.dz*(R-2.2);
+  const ang=Math.atan2(c.dx,c.dz);
+  b.push();b.tr(bx,cfy,bz);b.rotY(ang+Math.PI);
+  b.mat(TILE.wood,0.1,0.05,0.7);
+  b.box(0,0.42,0,1.5,0.85,0.95,[0.48,0.32,0.18]);
+  b.push();b.tr(0,0.85,-0.48);b.rotX(-0.85);
+  b.box(0,0.22,0.48,1.5,0.45,0.95,[0.55,0.38,0.22]);b.pop();
+  b.mat(TILE.plain,0.6,0.55,0.8);
+  b.sphere(0,0.92,0,0.55,[1,0.80,0.25],0.45,5,8);
+  b.sphere(-0.4,0.86,0.15,0.34,[1,0.85,0.35],0.45,4,7);
+  b.sphere(0.42,0.86,-0.1,0.3,[1,0.75,0.2],0.45,4,7);
+  b.pop();
+  g.mat(TILE.blob,0,1,1,true);
+  const r=2.6,ids=[g.vert(bx-r,cfy+0.08,bz-r,[0.85,0.60,0.18],0,1,0),
+   g.vert(bx+r,cfy+0.08,bz-r,[0.85,0.60,0.18],0,1,0),
+   g.vert(bx+r,cfy+0.08,bz+r,[0.85,0.60,0.18],0,1,0),
+   g.vert(bx-r,cfy+0.08,bz+r,[0.85,0.60,0.18],0,1,0)];
+  [[0,0],[1,0],[1,1],[0,1]].forEach((uv,k)=>{
+   g.uv[ids[k]*2]=uv[0];g.uv[ids[k]*2+1]=uv[1];});
+  g.tri(ids[0],ids[1],ids[2]);g.tri(ids[0],ids[2],ids[3]);}
  const mesh=b.upload(false);
+ mesh.glow=g.upload(false);
  mesh.cx=c.cx;mesh.cz=c.cz;mesh.ex=c.ex;mesh.ez=c.ez;mesh.caveId=c.id;
  return mesh;}
 const caveMeshes=CAVES.map(buildCaveMesh);
@@ -1475,6 +1621,16 @@ function beep(freq,dur,type,vol){if(!AC||!G.sound)return;try{
  g.gain.setValueAtTime(vol||0.12,AC.currentTime);
  g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+(dur||0.15));
  o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(dur||0.15));}catch(e){}}
+function drip(){if(!AC||!G.sound)return;try{
+ const t0=AC.currentTime;
+ for(const[dt,vol]of[[0,0.10],[0.28,0.045],[0.55,0.02]]){
+  const o=AC.createOscillator(),g=AC.createGain();o.type="sine";
+  o.frequency.setValueAtTime(1250,t0+dt);
+  o.frequency.exponentialRampToValueAtTime(620,t0+dt+0.09);
+  g.gain.setValueAtTime(vol,t0+dt);
+  g.gain.exponentialRampToValueAtTime(0.001,t0+dt+0.12);
+  o.connect(g);g.connect(AC.destination);o.start(t0+dt);o.stop(t0+dt+0.14);}
+ }catch(e){}}
 function thunder(){if(!AC||!G.sound)return;try{
  const len=AC.sampleRate*1.4,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
  let last=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+0.04*w)/1.04;d[i]=last*4*(1-i/len);}
@@ -2086,14 +2242,14 @@ function gameOver(){G.over=true;G.paused=true;
 const _nearPalms=[];
 function snapCamera(){
  G.lookX=G.px;G.lookY=G.py+1.7;G.lookZ=G.pz;
- G.camDistCur=G.inCave?Math.min(G.camDist,6.5):G.camDist;
+ G.camDistCur=G.inCave?Math.min(G.camDist,7.6):G.camDist;
  G.camX=G.px-Math.sin(G.camYaw)*Math.cos(G.camPitch)*G.camDistCur;
  G.camZ=G.pz-Math.cos(G.camYaw)*Math.cos(G.camPitch)*G.camDistCur;
  G.camY=G.py+1.7+Math.sin(G.camPitch)*G.camDistCur;
  G.fovCur=1.08;}
 function updateCamera(dt,correndo){
  const cave=G.inCave?CAVES[G.inCave-1]:null;
- const distAlvo=cave?Math.min(G.camDist,6.5):G.camDist;
+ const distAlvo=cave?Math.min(G.camDist,7.6):G.camDist;
  G.camDistCur=lerp(G.camDistCur,distAlvo,1-Math.exp(-dt*5));
  const fx=Math.sin(G.camYaw),fz=Math.cos(G.camYaw);
  const ombro=CAMSET.shoulder?1.15:0;
@@ -2229,6 +2385,11 @@ function update(dt){
  /* partículas */
  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=6*dt;if(p.life<=0)particles.splice(i,1);}
+ if(G.inCave&&rnd()<dt*0.55){ /* goteira da caverna: cai, espirra, ecoa */
+  const c=CAVES[G.inCave-1],sv=rr(2,c.chamberS),q=cavePoint(c,sv,rr(-1,1)*c.halfW*0.7);
+  particles.push({x:q.x,y:caveCeilAt(c,q.x,q.z)-0.4,z:q.z,
+   vx:0,vy:-0.5,vz:0,life:1.1,c:[0.65,0.88,1],drip:true});
+  if(rnd()<0.6)drip();}
  if(G.weather>=1){const n=G.weather===2?26:14;
   for(let i=0;i<n;i++)if(particles.length<QTY.particles[effLevel()]+60)particles.push({x:G.px+rr(-22,22),y:G.py+rr(9,15),z:G.pz+rr(-22,22),
    vx:2.5,vy:-13,vz:0,life:0.6,c:[0.65,0.82,1],rain:true});}
@@ -2589,6 +2750,22 @@ function drawEntities(){
   b.quad([0,0,-0.9],[0,0,0.9],[0,0.95,0.25],[0,0.95,0.25],[0.32,0.42,0.52],[1,0,0]);
   b.quad([0,0,0.9],[0,0,-0.9],[0,0.95,0.25],[0,0.95,0.25],[0.26,0.35,0.45],[-1,0,0]);
   b.pop();}
+ if(G.inCave){ /* morceguinhos voando perto do teto da câmara */
+  const c=CAVES[G.inCave-1],cfy=caveFloorAt(c,c.cx,c.cz);
+  const nB=[3,5,7][effLevel()];
+  b.mat(TILE.plain,0.05,0.04,0.8);
+  for(let i=0;i<nB;i++){const a=G.time*(0.7+i*0.13)+i*2.4;
+   const r=c.chamberR*(0.45+0.3*Math.sin(i*3.1+G.time*0.4));
+   const x=c.cx+Math.cos(a)*r,z=c.cz+Math.sin(a)*r;
+   const y=cfy+c.chamberCeil-0.9+Math.sin(G.time*2.2+i*1.7)*0.45;
+   const flap=Math.sin(G.time*16+i*2.1)*0.85;
+   b.push();b.tr(x,y,z);b.rotY(-a+Math.PI/2);
+   b.sphere(0,0,0,0.16,[0.30,0.26,0.38],0.8,4,6);
+   b.sphere(0,0.08,0.16,0.10,[0.34,0.30,0.42],0.9,4,6);
+   for(const sd of[-1,1]){b.push();b.rotZ(sd*flap);
+    b.quad([0,0,-0.10],[0.62*sd,0.10,-0.22],[0.62*sd,0.10,0.14],[0,0,0.14],
+     [0.26,0.22,0.34],[0,1,0]);b.pop();}
+   b.pop();}}
  drawRemotePlayers(b);
  /* feixe do objetivo */
  drawCharacter(b,{x:G.px,y:G.py,z:G.pz,heading:G.heading,animT:G.animT,
@@ -2603,10 +2780,10 @@ function drawEntities(){
   b.mat(TILE.bark,0.05,0,1);b.cyl(0,-0.42,0,0.045,0.04,0.5,C.trunk,6);
   const f=1+Math.sin(G.time*12)*0.16;
   b.mat(TILE.plain,0,0.95,0.5);
-  b.cone(0,0.02,0,0.17*f,0.42*f,[1,0.5,0.12],8);
+  b.cone(0,0.02,0,0.21*f,0.52*f,[1,0.5,0.12],8);
   b.cone(0,0.06,0,0.10*f,0.28*f,[1,0.85,0.4],8);
   b.pop();}
- flushDyn(1,G.inCave&&G.tocha?0.20:0);
+ flushDyn(1,G.inCave?(G.tocha?0.22:0.10):0);
  drawClouds();
  const t=objectiveTarget();
  if(t&&G.playing){b.reset();b.mat(TILE.plain,0,0.6,0.3);b.push();b.tr(t[0],t[1],t[2]);
@@ -2641,6 +2818,17 @@ function drawPoints(){let n=0;
   ptPos[n*3]=p.x;ptPos[n*3+1]=p.y;ptPos[n*3+2]=p.z;
   ptCol[n*3]=p.c[0];ptCol[n*3+1]=p.c[1];ptCol[n*3+2]=p.c[2];n++;}
  flushPoints(n,0.38,Math.max(2.5,canvas.height*0.005));
+ if(G.inCave){ /* poeira flutuando no clarão dos cristais */
+  const c=CAVES[G.inCave-1],total=[26,44,64][effLevel()];n=0;
+  for(let i=0;i<total&&n<600;i++){
+   const sv=(i*7.31)%(c.chamberS+6)-1,lat=Math.sin(i*12.9)*c.halfW*1.6;
+   const q=cavePoint(c,Math.min(sv,c.chamberS),lat);
+   const drift=Math.sin(G.time*0.35+i*1.93)*0.7;
+   ptPos[n*3]=q.x+drift;
+   ptPos[n*3+1]=caveFloorAt(c,q.x,q.z)+0.6+((i*0.83+G.time*0.12)%2.6);
+   ptPos[n*3+2]=q.z+Math.cos(G.time*0.28+i*2.41)*0.7;
+   ptCol[n*3]=0.75;ptCol[n*3+1]=0.88;ptCol[n*3+2]=1;n++;}
+  flushPoints(n,0.5,Math.max(2.5,canvas.height*0.005));}
  /* estrelas cintilando, somem com o amanhecer/nuvem */
  if(nightF>0.05&&G.weather===0){n=0;
   const total=[70,100,140][effLevel()];
@@ -2806,6 +2994,31 @@ function drawSky(){gl.disable(gl.DEPTH_TEST);gl.depthMask(false);
     moonPos[2]+rz*ca+uz*cb-fz*depth,cr,[0.82,0.86,0.95],1,10,14);}
   flushDyn(1,0.85,{noFog:1});}
  gl.depthMask(true);gl.enable(gl.DEPTH_TEST);}
+/* luzes pontuais da caverna (v1.9.1): boca derrama luz do dia pra
+   dentro, cristais acendem túnel e câmara (ciano/roxo), e a personagem
+   carrega um clarão quente — forte com tocha, suave sem (fill pra nunca
+   sumir no escuro). Perto da boca, de fora, já acende: a entrada se lê. */
+function updateCaveLights(){
+ for(let i=0;i<4;i++)setPointLight(i,0,-50,0,0.1,0,0,0);
+ let c=G.inCave?CAVES[G.inCave-1]:null;
+ if(!c)for(const cv of CAVES)
+  if(Math.hypot(G.px-cv.ex,G.pz-cv.ez)<34){c=cv;break;}
+ if(!c)return;
+ const fy=sv=>c.floorY-c.slope*Math.min(Math.max(sv,0),c.chamberS);
+ const dia=clamp(sunI,0.15,1)*(1-nightF*0.55);
+ const boca=cavePoint(c,-1.5,0);
+ setPointLight(0,boca.x,c.floorY+2.6,boca.z,17,
+  1.05*dia,0.92*dia,0.72*dia);
+ const tun=cavePoint(c,c.chamberS*0.55,c.halfW-0.6);
+ const pulso=0.9+0.18*Math.sin(G.time*2.3);
+ setPointLight(1,tun.x,fy(c.chamberS*0.55)+1.5,tun.z,13,
+  0.30*pulso,0.75*pulso,0.95*pulso);
+ setPointLight(2,c.cx,fy(c.chamberS)+2.6,c.cz,c.chamberR+7,
+  0.42*pulso,0.72*pulso,1.05*pulso);
+ if(G.inCave){const flick=0.92+0.14*Math.sin(G.time*11)+0.06*Math.sin(G.time*23);
+  if(G.tocha)setPointLight(3,G.px,G.py+1.7,G.pz,12.5,
+   1.25*flick,0.72*flick,0.34*flick);
+  else setPointLight(3,G.px,G.py+1.8,G.pz,7.5,0.34,0.42,0.58);}}
 function frame(now){
 requestAnimationFrame(frame);
  const rawDt=(now-lastT)/1000;
@@ -2826,18 +3039,23 @@ requestAnimationFrame(frame);
   G.lookX=G.px;G.lookY=G.py+1.7;G.lookZ=G.pz;G.caveDark=0;G.fovCur=1.08;}
  const sky=skyColors();
  /* dentro da caverna escurece tudo; a tocha clareia de volta */
- if(G.caveDark>0.01){const f=G.caveDark*(G.tocha?0.52:0.92);
-  const dark=[0.045,0.055,0.085];
+ /* v1.9.1: caverna é azul-profunda e legível, nunca preto chapado.
+    O piso de luz do shader (uCave) + pontos de cristal/tocha fazem
+    o resto; aqui só o clima geral escurece de leve. */
+ caveLight=G.caveDark;
+ updateCaveLights();
+ if(G.caveDark>0.01){const f=G.caveDark*(G.tocha?0.38:0.66);
+  const dark=[0.10,0.15,0.24];
   for(let i=0;i<3;i++){sky[i]=lerp(sky[i],dark[i],f);
-   sunCol[i]=lerp(sunCol[i],dark[i]*2,f);
-   hemiSky[i]=lerp(hemiSky[i],dark[i]*1.6,f);
-   hemiGround[i]=lerp(hemiGround[i],dark[i],f);
-   fogCol[i]=lerp(fogCol[i],dark[i],f);
+   sunCol[i]=lerp(sunCol[i],[0.30,0.40,0.58][i],f);
+   hemiSky[i]=lerp(hemiSky[i],[0.34,0.46,0.64][i],G.caveDark);
+   hemiGround[i]=lerp(hemiGround[i],[0.24,0.22,0.26][i],G.caveDark);
+   fogCol[i]=lerp(fogCol[i],[0.13,0.20,0.32][i],G.caveDark);
    horizonCol[i]=lerp(horizonCol[i],dark[i],f);
    zenithCol[i]=lerp(zenithCol[i],dark[i],f);}
-  nightF=Math.max(nightF,G.caveDark*(G.tocha?0.5:0.95));
-  sunI*=1-G.caveDark*0.88;
-  ambient=lerp(ambient,G.tocha?0.95:0.62,G.caveDark);}
+  nightF=Math.max(nightF,G.caveDark*(G.tocha?0.30:0.55));
+  sunI*=1-G.caveDark*0.75;
+  ambient=lerp(ambient,G.tocha?1.05:0.92,G.caveDark);}
  gl.clearColor(sky[0],sky[1],sky[2],1);
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.enable(gl.DEPTH_TEST);
@@ -2851,8 +3069,11 @@ requestAnimationFrame(frame);
  const lvl=effLevel();
  for(const m of terrainMeshes)if(perto(m,[300,380,470][lvl]))drawMesh(m,mIdent(),0,1);
  for(const m of caveMeshes)
-  if(G.inCave===m.caveId||Math.hypot(m.ex-G.camX,m.ez-G.camZ)<240)
-   drawMesh(m,mIdent(),G.inCave===m.caveId&&G.tocha?0.16:0,1);
+  if(G.inCave===m.caveId||Math.hypot(m.ex-G.camX,m.ez-G.camZ)<240){
+   drawMesh(m,mIdent(),0,1);
+   if(m.glow){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
+    gl.depthMask(false);drawMesh(m.glow,mIdent(),0.35,0.5);
+    gl.depthMask(true);gl.disable(gl.BLEND);}}
  for(const m of decorMeshes)if(perto(m,[200,280,360][lvl]))drawMesh(m,mIdent(),0,1,
   {count:Math.floor(m.count*QTY.decor[lvl]/3)*3});
  for(const pm of palmMeshes)if(perto(pm,[210,300,380][lvl]))drawMesh(pm,mIdent(),0,1);
